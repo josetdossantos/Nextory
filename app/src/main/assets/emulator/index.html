@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f"><title>Emulador NEXORA 0.6.1</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#14283d;--line:#355773;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b6d,#07111f 70%);color:var(--text);font:15px system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:14px}.brand{color:var(--cyan);font-weight:900;letter-spacing:.22em}.tag{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 9px;color:var(--cyan);font-size:.78rem}
+h1{font-size:clamp(1.8rem,7vw,2.7rem);margin:10px 0}.muted{color:var(--muted);line-height:1.5}.card{background:linear-gradient(145deg,#172e47,#0d1a2a);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{border:1px solid #52748f;border-radius:10px;padding:10px 13px;background:#1d3c58;color:white;font:inherit;font-weight:750}button.primary{background:var(--cyan);color:#04121c;border-color:var(--cyan)}button.gold{background:var(--gold);color:#201704;border-color:var(--gold)}
+.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#091725;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:42px}.meter{height:9px;background:#091725;border:1px solid var(--line);border-radius:9px;overflow:hidden}.meter>i{display:block;height:100%;width:0;background:var(--cyan);transition:width .25s}
+#runtime{width:100%;height:min(64vh,620px);min-height:420px;border:1px solid #52748f;border-radius:12px;background:#091523}
+.small{font-size:.82rem}.pass{color:#8ce0a7}.pending{color:#ffd36a}
+</style></head><body><main>
+<div class="brand">N E X O R A</div><span class="tag">VIRTUAL DEVICE RUNTIME • 0.6.1</span>
+<h1>Emulador NEXORA</h1>
+<p class="muted">Ambiente interno de execução e diagnóstico de aplicativos web/jogos. Simula a inicialização do runtime e verifica a execução do Ninja Shobu dentro do WebView da NEXORA. Não virtualiza o Android completo, modem, chamadas, rede móvel ou hardware físico.</p>
+<section class="card">
+<h2>Perfil de teste</h2>
+<div class="row"><span class="tag">Perfil-alvo: Moto G04s</span><span class="tag">Android 14 (referência)</span><span class="tag">Viewport real do WebView</span></div>
+<p class="muted small">O perfil é uma referência de compatibilidade. Resolução, densidade e recursos reportados abaixo são medidos no aparelho em que a NEXORA está instalada.</p>
+<div id="device" class="status">Aguardando inicialização do ambiente.</div>
+<div class="meter"><i id="progress"></i></div>
+<div id="boot" class="status" aria-live="polite">Runtime desligado.</div>
+<div class="row"><button id="bootBtn" class="primary">Ligar emulador</button><button id="testBtn">Executar diagnóstico</button><button id="resetBtn">Reiniciar ambiente</button></div>
+</section>
+<section class="card">
+<h2>Aplicativo em execução</h2>
+<p class="muted">O jogo roda dentro deste ambiente, que por sua vez roda dentro do NEXORA. Nenhum instalador externo é necessário para este protótipo.</p>
+<div class="row"><button id="launchBtn" class="gold" disabled>Iniciar Ninja Shobu</button><button id="pauseBtn" disabled>Pausar / retomar</button></div>
+<iframe id="runtime" title="Aplicativo emulado pelo NEXORA" src="about:blank" allow="fullscreen"></iframe>
+</section>
+<section class="card">
+<h2>Diagnóstico do ambiente</h2><div id="report" class="status">Nenhum teste executado.</div>
+<ul id="issues" class="muted small"></ul>
+</section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),frame=$('runtime'),report=$('report'),boot=$('boot'),progress=$('progress');
+let running=false,gameReady=false,gameHealth=null,events=[],loaded=false,paused=false;
+function add(name,ok,detail=''){events.push({name,ok,detail});if(events.length>40)events.shift();const li=document.createElement('li');li.textContent=(ok?'PASSOU: ':'FALHOU/PENDENTE: ')+name+(detail?' — '+detail:'');$('issues').append(li)}
+function snapshot(){const d={ua:navigator.userAgent,viewport:innerWidth+'×'+innerHeight,dpr:devicePixelRatio||1,touch:('ontouchstart'in window)||navigator.maxTouchPoints>0,storage:!!window.localStorage,online:navigator.onLine};$('device').textContent='User-Agent: '+d.ua+'\nViewport: '+d.viewport+' px • DPR: '+d.dpr+'\nToque: '+d.touch+' • Armazenamento local: '+d.storage+' • Rede: '+(d.online?'conectada':'offline');return d}
+function bootRuntime(){running=false;gameReady=false;gameHealth=null;loaded=false;paused=false;$('launchBtn').disabled=true;$('pauseBtn').disabled=true;frame.src='about:blank';$('issues').replaceChildren();events=[];progress.style.width='0%';const steps=['Criando sessão isolada do jogo…','Lendo capacidades do WebView…','Verificando armazenamento local…','Preparando área de execução…','Runtime NEXORA inicializado.'];let i=0;function next(){boot.textContent=steps[i];progress.style.width=((i+1)/steps.length*100)+'%';if(i===steps.length-1){running=true;snapshot();add('runtime inicializado',true,'ambiente interno pronto');$('launchBtn').disabled=false;return}i++;setTimeout(next,180)}next()}
+function launch(){if(!running)return;gameReady=false;gameHealth=null;loaded=false;frame.src='../game/index.html?runtime=nexora-0.6.1';boot.textContent='Carregando aplicativo dentro do runtime…'}
+frame.addEventListener('load',()=>{if(frame.src!=='about:blank'){loaded=true;add('frame do jogo carregado',true)}});
+window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||!e.data||e.data.channel!=='NEXORA_GAME_LAB')return;const d=e.data;if(d.type==='ready'){gameReady=true;add('jogo inicializado',true,'versão '+(d.version||'não informada'));$('pauseBtn').disabled=false}else if(d.type==='health'){gameHealth=d.checks||{};add('sinal de saúde recebido',true)}else if(['error','unhandledrejection','diagnostic'].includes(d.type)){add('erro reportado pelo jogo',false,String(d.message||d.detail||d.type).slice(0,180))}else if(d.type==='event'){if(d.name==='game_paused')paused=true;if(d.name==='game_started')paused=false}});
+function diagnostics(){const d=snapshot();add('runtime ligado',running);add('frame do jogo carregado',loaded);add('jogo confirmou inicialização',gameReady);if(gameHealth){add('Canvas presente',!!gameHealth.canvas);add('contexto 2D',!!gameHealth.context2d);add('botão iniciar',!!gameHealth.startButton);add('controles de toque',!!gameHealth.touchControls)}else add('saúde interna do jogo',false,'inicie o jogo e repita o diagnóstico');try{const key='nexora-emulator-selftest';localStorage.setItem(key,'ok');const ok=localStorage.getItem(key)==='ok';localStorage.removeItem(key);add('leitura e gravação local',ok)}catch(e){add('leitura e gravação local',false,e.name)}add('entrada por toque suportada',d.touch||navigator.maxTouchPoints===0,'sem tela tátil também é permitido');report.textContent=events.map(x=>(x.ok?'PASSOU':'PENDENTE/FALHOU')+' — '+x.name+(x.detail?' ('+x.detail+')':'')).join('\n');try{if(window.NativeApp&&NativeApp.auditGameLab)NativeApp.auditGameLab('emulator_checks_'+events.filter(x=>x.ok).length+'_of_'+events.length)}catch(_){}}
+$('bootBtn').onclick=bootRuntime;$('resetBtn').onclick=bootRuntime;$('launchBtn').onclick=launch;$('testBtn').onclick=diagnostics;$('pauseBtn').onclick=()=>{if(!gameReady)return;paused=!paused;try{frame.contentWindow.postMessage({channel:'NEXORA_RUNTIME',action:paused?'pause':'resume'},'*')}catch(_){}$('pauseBtn').textContent=paused?'Retomar':'Pausar';add(paused?'pausa solicitada':'retomada solicitada',true)};
+snapshot();
+})();
+</script></body></html>
