@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -73,30 +74,45 @@ class MainActivity : Activity() {
 
     inner class AndroidBridge {
         @JavascriptInterface fun refreshDevice() {
-            val json = deviceModule.snapshot()
-            runOnUiThread { web.evaluateJavascript("""(function(){const d=$json;const e=document.getElementById('nativeStatus');if(e)e.textContent=d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null) }
+            val result = runCatching { deviceModule.snapshot() }
+                .getOrElse { JSONObject().put("error", true).toString() }
+            runOnUiThread {
+                web.evaluateJavascript("""(function(){const d=$result;const e=document.getElementById('nativeStatus');if(!e)return;e.textContent=d.error?'Falha ao consultar o aparelho. Consulte a auditoria.':d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null)
+            }
         }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
-            val apps = appModule.launcherApps()
-            runOnUiThread { web.evaluateJavascript("""(function(){const a=$apps;const e=document.getElementById('nativeApps');if(e)e.textContent='Apps com atalho visível: '+a.length+' — '+a.slice(0,10).map(x=>x.name).join(', ');})();""", null) }
+            val result = runCatching { appModule.launcherApps() }
+                .getOrElse { "[]" }
+            runOnUiThread {
+                web.evaluateJavascript("""(function(){const a=$result;const e=document.getElementById('nativeApps');if(e)e.textContent='Apps com atalho visível: '+a.length+' — '+a.slice(0,10).map(x=>x.name).join(', ');})();""", null)
+            }
         }
         @JavascriptInterface fun showAudit() {
-            val report = org.json.JSONObject.quote(permissionManager.auditSummary())
-            runOnUiThread { web.evaluateJavascript("""(function(){const e=document.getElementById('nativeStatus');if(e)e.textContent='Auditoria local (últimos registros): '+$report;})();""", null) }
+            val report = JSONObject.quote(permissionManager.auditSummary())
+            runOnUiThread {
+                web.evaluateJavascript("""(function(){const e=document.getElementById('nativeStatus');if(e)e.textContent='Auditoria local (últimos registros): '+$report;})();""", null)
+            }
         }
     }
 
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == PermissionManager.REQUEST_OPEN_DOCUMENT && resultCode == RESULT_OK) {
+        if (requestCode != PermissionManager.REQUEST_OPEN_DOCUMENT) return
+
+        if (resultCode == RESULT_OK) {
             val uris = mutableListOf<Uri>()
             data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
                 ?: data?.data?.let { uris.add(it) }
-            uris.forEach { uri -> runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
-            permissionManager.audit("files", "user_selected_${uris.size}_items")
-            Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). A NEXORA não lê o conteúdo sem uma ação posterior autorizada.", Toast.LENGTH_LONG).show()
+
+            // A seleção não lê o conteúdo nem retém acesso persistente nesta versão.
+            permissionManager.audit("files", "user_selected_${uris.size}_items_read_not_performed")
+            Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
+        } else if (resultCode == RESULT_CANCELED) {
+            permissionManager.audit("files", "picker_cancelled_by_user")
+        } else {
+            permissionManager.audit("files", "picker_finished_with_unexpected_result")
         }
     }
 
