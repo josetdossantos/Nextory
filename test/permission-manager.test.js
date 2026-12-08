@@ -41,10 +41,12 @@ test("denies a resource scope mismatch", () => {
   assert.equal(manager.authorize(baseRequest({ resource: "repo:other" })).allowed, false);
 });
 
-test("denies an expired grant", () => {
-  const manager = new PermissionManager({ clock: () => 100 });
+test("denies a grant after it expires", () => {
+  let now = 100;
+  const manager = new PermissionManager({ clock: () => now });
   const request = baseRequest();
-  manager.addGrant(grantFor(request, 99));
+  manager.addGrant(grantFor(request, 150));
+  now = 151;
   assert.equal(manager.authorize(request).code, "PERMISSION_DENIED");
 });
 
