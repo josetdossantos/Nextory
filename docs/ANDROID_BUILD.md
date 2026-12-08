@@ -18,7 +18,7 @@ O workflow GitHub Actions prepara o Gradle Wrapper e executa:
 - geração de SHA-256
 - publicação do APK como artefato do workflow
 
-A versão 0.5.1 registra início, conclusão e falha das consultas nativas. A seleção de arquivos não lê o conteúdo nem mantém permissão persistente nesta versão.
+A versão 0.5.1 registra início, conclusão e falha das consultas nativas. A seleção de arquivos não lê o conteúdo nem mantém permissão persistente nesta versão. No Ninja Shobu, salvar e carregar progresso exige toque explícito nos botões; não há leitura automática do armazenamento ao abrir o jogo.
 
 O APK debug serve para testes e não deve ser publicado na Google Play. A assinatura de release será configurada separadamente, com segredos protegidos e sem armazenar chaves no repositório.
 
