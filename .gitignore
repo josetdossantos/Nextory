@@ -5,3 +5,8 @@ coverage/
 !.env.example
 dist/
 *.log
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
