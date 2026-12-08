@@ -5,10 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import java.io.File
 import java.time.Instant
 
-/** Ponto central obrigatório para operações nativas sensíveis. */
+/** Ponto central obrigatório para operações nativas sensíveis e auditoria local. */
 class PermissionManager(private val activity: Activity) {
     fun openDocumentPicker() {
         audit("files", "picker_requested_after_user_action")
@@ -17,7 +18,12 @@ class PermissionManager(private val activity: Activity) {
             type = "*/*"
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
-        activity.startActivityForResult(intent, REQUEST_OPEN_DOCUMENT)
+        runCatching {
+            activity.startActivityForResult(intent, REQUEST_OPEN_DOCUMENT)
+        }.onFailure { error ->
+            audit("files", "picker_launch_failed_${error.javaClass.simpleName}")
+            Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+        }
     }
 
     fun openAppSettings() {
@@ -25,6 +31,19 @@ class PermissionManager(private val activity: Activity) {
         activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:${activity.packageName}")
         })
+    }
+
+    /** Registra início, sucesso ou falha sem armazenar dados pessoais nem mensagens de exceção. */
+    fun <T> track(module: String, action: String, operation: () -> T): T {
+        audit(module, "${action}_started")
+        return try {
+            val result = operation()
+            audit(module, "${action}_completed")
+            result
+        } catch (error: Exception) {
+            audit(module, "${action}_failed_${error.javaClass.simpleName}")
+            throw error
+        }
     }
 
     @Synchronized fun audit(module: String, action: String) {
@@ -38,7 +57,10 @@ class PermissionManager(private val activity: Activity) {
     fun auditSummary(): String {
         audit("audit", "summary_viewed")
         val file = File(activity.filesDir, "nexora-audit.log")
-        return if (file.exists()) file.readLines().takeLast(20).joinToString("\n") else "Nenhum registro ainda."
+        return if (file.exists()) {
+            runCatching { file.readLines().takeLast(20).joinToString("\n") }
+                .getOrDefault("Não foi possível ler o resumo da auditoria.")
+        } else "Nenhum registro ainda."
     }
 
     companion object { const val REQUEST_OPEN_DOCUMENT = 4102 }
