@@ -80,6 +80,26 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
 
+      - name: Android emulator smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.nexora.superapp/.MainActivity
+            sleep 12
+            adb logcat -d -t 5000 > /tmp/nexora-logcat.txt
+            if grep -E "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-logcat.txt; then
+              echo "Android smoke test failed: app process crashed."
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -q "com.nexora.superapp"
+
       - name: Upload APK and checksum
         uses: actions/upload-artifact@v4
         with:
