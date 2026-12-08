@@ -11,6 +11,7 @@ android {
         applicationId 'com.nexora.superapp'
         minSdk 26
         targetSdk 35
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         versionCode 10
         versionName '0.7.0'
     }
@@ -54,3 +55,9 @@ tasks.register('verifyWebAssets') {
     }
 }
 preBuild.dependsOn verifyWebAssets
+
+dependencies {
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+}
