@@ -2,7 +2,7 @@
 
 **NEXORA is an extensible software engineering and system-care platform.** Its purpose is to help people understand, build, test, diagnose, repair, and recover software through auditable, permission-controlled workflows.
 
-This repository contains the initial architecture and a small executable security core. It is a development prototype, not a finished product.
+This repository contains the initial architecture, a small executable security core, and an Android Kotlin/WebView prototype. It is a development prototype, not a finished product.
 
 ## Product principles
 
@@ -72,6 +72,11 @@ A capability is not considered complete until it has documented contracts, autho
 
 ## Current limitations
 
-The repository does not yet contain a production app builder, system repair engine, recovery engine, Android client, durable permission database, authenticated consent UI, or sandboxed execution service. The current in-memory core is a first implementation to test and harden, not a claim of production security.
+The repository does not yet contain a production app builder, system repair engine, recovery engine, durable permission database, authenticated consent UI, or sandboxed execution service. An initial Android Kotlin/WebView prototype is now included under the Gradle project at the repository root; it is not a production release and still requires CI build verification and physical-device testing. The current in-memory core is a first implementation to test and harden, not a claim of production security.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security model](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+
+
+## Android prototype
+
+See [Android build instructions](docs/ANDROID_BUILD.md). The Android app is built with JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Android SDK 35, and a Gradle 8.9 Wrapper bootstrapped in CI. The debug APK is published as a GitHub Actions artifact for device testing; it is not a Play Store release.
