@@ -9,8 +9,7 @@ import org.json.JSONObject
 
 class AppModule(private val activity: Activity, private val permissions: PermissionManager) {
     @Suppress("DEPRECATION")
-    fun launcherApps(): String {
-        permissions.audit("apps", "list_launcher_apps")
+    fun launcherApps(): String = permissions.track("apps", "list_launcher_apps") {
         val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
         val pm = activity.packageManager
         val results = if (Build.VERSION.SDK_INT >= 33)
@@ -23,6 +22,7 @@ class AppModule(private val activity: Activity, private val permissions: Permiss
             item.put("package", info.activityInfo.packageName)
             array.put(item)
         }
-        return array.toString()
+        permissions.audit("apps", "launcher_apps_count_${results.size}")
+        array.toString()
     }
 }
