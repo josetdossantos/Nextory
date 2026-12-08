@@ -24,7 +24,7 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 <section class="grid">
 <article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Organiza o ciclo de análise, testes e melhoria dos projetos.</p><span class="pill">Núcleo</span></article>
 <article class="card"><h2>🔐 Permission Manager</h2><p class="muted">As operações nativas e os registros passam pelo controle central.</p><span class="pill">Ativo</span></article>
-<article class="card"><h2>🧪 App & Game Lab</h2><p class="muted">Área de execução integrada, verificação de interface e coleta de falhas.</p><span class="pill">Teste local</span></article>
+<article class="card"><h2>🧪 App & Game Lab</h2><p class="muted">Área de execução integrada, verificação de interface e coleta de falhas.</p><span class="pill">Teste local</span></article>\n<article class="card"><h2>📚 Central de Pesquisa Android</h2><p class="muted">Base pesquisável de documentação, arquitetura, emulação, segurança e testes do Android.</p><a class="btn primary" href="./research/index.html">Abrir pesquisas</a></article>
 </section>
 <section class="card"><h2>📱 Emulador NEXORA — ambiente interno</h2><p class="muted">Inicie um runtime de teste dentro do próprio NEXORA. Ele mede as capacidades reais do WebView no aparelho e executa o Ninja Shobu em uma sessão interna. Não é uma virtualização completa do Android nem simula modem ou rede móvel.</p><div class="row"><button class="primary" id="openEmulator">Abrir emulador interno</button><button id="reloadEmulator">Reiniciar emulador</button></div><p class="status" id="emulatorStatus" aria-live="polite">Emulador ainda não iniciado.</p><iframe id="emulatorFrame" title="Emulador interno NEXORA" src="about:blank" allow="fullscreen"></iframe></section>
 <section class="card">
@@ -41,7 +41,7 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 </section>
 <section class="card" style="margin-top:14px">
 <h2>Recursos Android (sob ação explícita)</h2>
-<div class="grid"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
+<div class="grid"><button onclick="NativeApp.runPlatformSelfTest()">Autoteste Android</button><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
 <div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div><div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
 </section>
 </main><footer>NEXORA • App & Game Lab 0.6.1 • Segurança centralizada</footer>
