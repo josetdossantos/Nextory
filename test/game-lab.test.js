@@ -5,10 +5,10 @@ import vm from "node:vm";
 const appHtml = readFileSync(new URL("../app/src/main/assets/index.html", import.meta.url), "utf8");
 const gameHtml = readFileSync(new URL("../app/src/main/assets/game/index.html", import.meta.url), "utf8");
 function scripts(html) {
-  return [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map((m) => m[1]).filter((s) => s.trim());
+  return [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).filter((s) => s.trim());
 }
 test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
-  assert.match(appHtml, /NEXORA Super App 0\\.6\\.0/);
+  assert.match(appHtml, /NEXORA Super App 0\.6\.0/);
   assert.match(appHtml, /id="labFrame"/);
   assert.match(appHtml, /id="openGame"/);
   assert.match(appHtml, /id="runChecks"/);
@@ -16,14 +16,14 @@ test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
   assert.match(appHtml, /reportGameIssue/);
 });
 test("Ninja Shobu exposes readiness and health reports", () => {
-  assert.match(gameHtml, /Ninja Shobu 0\\.2\\.2/);
-  assert.match(gameHtml, /send\\('ready'/);
-  assert.match(gameHtml, /send\\('health'/);
+  assert.match(gameHtml, /Ninja Shobu 0\.2\.2/);
+  assert.match(gameHtml, /send\('ready'/);
+  assert.match(gameHtml, /send\('health'/);
   assert.match(gameHtml, /context2d/);
   assert.match(gameHtml, /touchControls/);
 });
 test("all inline JavaScript in app and game parses", () => {
   const all = [...scripts(appHtml), ...scripts(gameHtml)];
   assert.ok(all.length >= 2, "expected scripts in app and game");
-  all.forEach((source, index) => assert.doesNotThrow(() => new vm.Script(source), `inline script ${index + 1} must parse`));
+  all.forEach((source, index) => assert.doesNotThrow(() => new vm.Script(source), "inline script " + (index + 1) + " must parse"));
 });
