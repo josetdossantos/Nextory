@@ -7,7 +7,7 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "check": "node --check src/index.js && node --check src/permission-manager.js && node --check src/operation-gateway.js"
+    "check": "node --check src/index.js && node --check src/permission-manager.js && node --check src/audit-log.js && node --check src/operation-gateway.js"
   },
   "engines": {
     "node": ">=20"
