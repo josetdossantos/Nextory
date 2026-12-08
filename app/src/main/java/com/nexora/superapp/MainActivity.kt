@@ -82,8 +82,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
-            val result = runCatching { appModule.launcherApps() }
-                .getOrElse { "[]" }
+            val result = runCatching { appModule.launcherApps() }.getOrElse { "[]" }
             runOnUiThread {
                 web.evaluateJavascript("""(function(){const a=$result;const e=document.getElementById('nativeApps');if(e)e.textContent='Apps com atalho visível: '+a.length+' — '+a.slice(0,10).map(x=>x.name).join(', ');})();""", null)
             }
@@ -93,6 +92,10 @@ class MainActivity : Activity() {
             runOnUiThread {
                 web.evaluateJavascript("""(function(){const e=document.getElementById('nativeStatus');if(e)e.textContent='Auditoria local (últimos registros): '+$report;})();""", null)
             }
+        }
+        @JavascriptInterface fun auditGameStorage(action: String) {
+            val allowedActions = setOf("save_started", "save_completed", "save_failed", "load_started", "load_completed", "load_empty", "load_failed")
+            permissionManager.audit("game_storage", if (action in allowedActions) action else "blocked_invalid_action")
         }
     }
 
@@ -105,7 +108,6 @@ class MainActivity : Activity() {
             val uris = mutableListOf<Uri>()
             data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
                 ?: data?.data?.let { uris.add(it) }
-
             // A seleção não lê o conteúdo nem retém acesso persistente nesta versão.
             permissionManager.audit("files", "user_selected_${uris.size}_items_read_not_performed")
             Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
