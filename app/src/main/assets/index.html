@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.5.0</title>
+<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.5.1</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#13263b;--line:#31516d;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b6d,#07111f 65%);color:var(--text);font:16px system-ui,sans-serif}
@@ -18,15 +18,15 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 </style>
 </head>
 <body>
-<header><div class="brand">N E X O R A</div><span class="pill">SUPER APP • ANDROID 0.5.0</span><h1>Construir.<br>Diagnosticar.<br>Evoluir.</h1><p class="muted">Plataforma modular para criação, testes e cuidado de software. Cada recurso nativo passa pelo Permission Manager e gera registro de auditoria.</p></header>
+<header><div class="brand">N E X O R A</div><span class="pill">SUPER APP • ANDROID 0.5.1</span><h1>Construir.<br>Diagnosticar.<br>Evoluir.</h1><p class="muted">Plataforma modular para criação, testes e cuidado de software. As operações nativas passam pelo Permission Manager e geram registros de auditoria.</p></header>
 <main>
 <section class="grid">
 <article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Centro de orientação e organização dos módulos NEXORA.</p><span class="pill">Núcleo inicial</span></article>
 <article class="card"><h2>🛠️ Studio / BuildKit</h2><p class="muted">Ambiente inicial de criação e preparação de projetos. A compilação Android é feita pelo Gradle.</p><span class="pill">Protótipo</span></article>
-<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Controle central de ações nativas, escolha explícita de arquivos e auditoria local.</p><span class="pill">Ativo no protótipo</span></article>
+<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Controle central de operações nativas, seleção explícita de arquivos e auditoria local com resultados.</p><span class="pill">Ativo no protótipo</span></article>
 <article class="card"><h2>🥷 Ninja Shobu</h2><p class="muted">Protótipo 2D integrado ao ecossistema para testes de navegação e interação.</p><a class="btn primary" href="./game/index.html">Abrir Ninja Shobu</a></article>
 </section>
-<section class="card"><h2>Recursos Android (sob ação explícita)</h2><p class="muted">Os botões abaixo solicitam apenas as operações indicadas. Nenhum arquivo é lido automaticamente.</p>
+<section class="card"><h2>Recursos Android (sob ação explícita)</h2><p class="muted">Os botões abaixo solicitam apenas as operações indicadas. A seleção de arquivos não lê nem retém o conteúdo nesta versão.</p>
 <div class="grid">
 <button onclick="NativeApp.refreshDevice()">Status do aparelho</button>
 <button onclick="NativeApp.listApps()">Ver apps com atalho</button>
