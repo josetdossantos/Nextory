@@ -1596,6 +1596,7 @@
           </div>
           <div class="setRow"><div class="info"><b>Tela cheia ⛶</b><span>Esconde as barras do navegador e a barra de botões do celular, para nada ficar na frente do botão ATACAR. O jogo já pede a tela cheia sozinho ao começar.</span></div><button class="buyBtn" id="btnFullSet">⛶ Tela cheia</button></div>
           <div class="setRow"><div class="info"><b>Modo automático (AUTO)</b><span>O herói <b>anda E ataca sozinho</b>: ele procura o inimigo mais próximo, vai até ele, golpeia, pega os itens que caem e segue para a missão ativa da caixinha ✉️ no canto inferior esquerdo. Também dá para ligar e desligar na hora, no botão <b>AUTO</b> logo acima do ATACAR. Tocar no joystick ou no chão devolve o controle a você na hora.</span></div><button class="switch on" id="swAuto">Ligado</button></div>
+          <div class="setRow"><div class="info"><b>Perfil gráfico e desempenho 🎮</b><span>Escolha Automático para o jogo ajustar a imagem conforme os FPS; Desempenho para priorizar fluidez; Equilibrado para combinar nitidez e velocidade; ou Qualidade para usar o maior nível gráfico suportado. O regulador continua protegendo o aparelho contra quedas de desempenho.</span></div><button class="switch on" id="swPerf">Automático</button></div>
           <div class="setRow"><div class="info"><b>Resolução HD nítida 🔍</b><span>Imagem do mundo e dos personagens na maior nitidez que o seu aparelho aguenta (HD). Se o aparelho for simples, o regulador automático baixa um pouco sozinho para <b>não travar</b> — e sobe de novo quando sobra fôlego.</span></div><button class="switch on" id="swHd">Ligado</button></div>
           <div class="setRow"><div class="info"><b>Câmera — vista de cima 📷</b><span>A visão é <b>sempre de cima</b>, leve igual à dos roguelikes de celular: <b>Normal</b> mostra mais do mapa; <b>Perto</b> aproxima a câmera e desenha os personagens maiores e mais nítidos. A profundidade vem da ordem de desenho — quem está mais embaixo na tela passa na frente. Troque quando quiser, sem sair da partida.</span></div><button class="switch" id="swCam">Normal</button></div>
           <div class="setRow"><div class="info"><b>Joystick</b><span>Controle redondo para andar. Desligado, você anda tocando no chão.</span></div><button class="switch on" id="swJoy">Ligado</button></div>
@@ -2978,7 +2979,7 @@ S.eqKat = S.inv[0].id; S.eqArm = S.inv[1].id;
 var enemies = [], parts = [], dmgNums = [], petals = [], drops = [];
 var ghosts = [];            /* imagens-fantasma da esquiva */
 var shakeT = 0, shakeMag = 0, stepT = 0;  /* tremor de tela e poeira dos passos */
-var settings = { tips:true, sound:true, auto:true, joy:true, music:true, mtheme:'rock', hd:true, cam:'2.5d', dmg:true };
+var settings = { tips:true, sound:true, auto:true, joy:true, music:true, mtheme:'rock', hd:true, performance:'auto', cam:'2.5d', dmg:true };
 var pendingMode = 'open', pendingDiff = 0, pendingStyle = 'guerreiro';
 
 /* Slots do boneco: cada tipo de item tem a sua casa no estado.
@@ -3385,6 +3386,12 @@ var VW = 0, VH = 0, DPR = 1, rotated = false;
    regulador de desempenho (governor, no loop) pode baixar mais se precisar. */
 function baseDprCap(){
   var hd = !(typeof settings !== 'undefined' && settings && settings.hd === false);
+  var profile = (typeof settings !== 'undefined' && settings && settings.performance) || 'auto';
+  /* Perfis explícitos definem o teto de nitidez; o regulador automático ainda
+     pode reduzir esse teto se a taxa de quadros cair e recuperá-lo depois. */
+  if (profile === 'performance') return window.__EMBEDDED ? (hd ? 1 : 0.85) : (hd ? 1.25 : 1);
+  if (profile === 'balanced') return window.__EMBEDDED ? (hd ? 1.25 : 1) : (hd ? 1.75 : 1.25);
+  if (profile === 'quality') return window.__EMBEDDED ? (hd ? 1.5 : 1.15) : (hd ? 2.25 : 1.5);
   /* Janela embutida do aplicativo: o WebView do app rende um pouco abaixo
      do Chrome no mesmo aparelho — teto um pouco menor que o do navegador,
      mas agora em 1,5× com HD (antes 1,25×: era a "resolução em ~80%" que
@@ -7343,6 +7350,7 @@ function syncSettings(){
   syncSwitch($('swTips'), settings.tips, 'Ligado', 'Desligado');
   syncSwitch($('swSound'), settings.sound, 'Ligado', 'Desligado');
   syncSwitch($('swAuto'), settings.auto, 'Ligado', 'Desligado');
+  var perfEl = $('swPerf'); if (perfEl){ var perfNames = { auto:'Automático', performance:'Desempenho', balanced:'Equilibrado', quality:'Qualidade' }; perfEl.textContent = perfNames[settings.performance || 'auto'] || 'Automático'; perfEl.classList.toggle('on', settings.performance !== 'performance'); }
   var hdEl = $('swHd'); if (hdEl) syncSwitch(hdEl, settings.hd !== false, 'Ligado', 'Desligado');
   var dmgEl = $('swDmg'); if (dmgEl) syncSwitch(dmgEl, settings.dmg !== false, 'Ligados', 'Escondidos');
   var camEl = $('swCam'); if (camEl) syncSwitch(camEl, settings.cam === '3d', 'Perto', 'Normal');
@@ -7399,6 +7407,16 @@ $('swDmg').addEventListener('click', function(){
 $('swSound').addEventListener('click', function(){ settings.sound = !settings.sound; syncSettings(); if (settings.sound) sfx.coin(); });
 $('swMusic').addEventListener('click', function(){ settings.music = settings.music === false ? true : false; if (settings.music){ syncSettings(); musStart(); } else { musStop(); syncSettings(); } });
 $('swAuto').addEventListener('click', function(){ settings.auto = !settings.auto; syncSettings(); });
+$('swPerf').addEventListener('click', function(){
+  var modes = ['auto','performance','balanced','quality'];
+  var current = modes.indexOf(settings.performance || 'auto');
+  settings.performance = modes[(current + 1) % modes.length];
+  dprCap = baseDprCap();
+  FX.petals = settings.performance === 'quality' || (!window.__EMBEDDED && settings.performance !== 'performance');
+  FX.vignette = FX.petals;
+  if (!FX.petals) petals = [];
+  resize(); syncSettings(); saveGame(false); sfx.coin();
+});
 $('swHd').addEventListener('click', function(){
   settings.hd = settings.hd === false ? true : false;
   dprCap = baseDprCap();
@@ -7442,6 +7460,7 @@ function loadSave(){
     if (data.settings) settings = data.settings;
     if (typeof settings.mtheme !== 'string') settings.mtheme = 'rock'; /* saves antigos não tinham tema da música */
     if (typeof settings.hd !== 'boolean') settings.hd = true; /* saves antigos não tinham o HD */
+    if (['auto','performance','balanced','quality'].indexOf(settings.performance) < 0) settings.performance = 'auto';
     if (typeof settings.music !== 'boolean') settings.music = settings.music !== false;
     if (data.itemSeq) itemSeq = data.itemSeq;
     if (!S.heroes || !S.heroes.ninja) S.heroes = { ninja:{ owned:true, up:0, frag:0 } };
