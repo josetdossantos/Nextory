@@ -1,0 +1,15 @@
+{
+  "name": "nexora-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Permission-governed software engineering platform core",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "check": "node --check src/index.js && node --check src/permission-manager.js && node --check src/operation-gateway.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
