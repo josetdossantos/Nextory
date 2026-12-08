@@ -2,7 +2,7 @@
 
 **NEXORA is an extensible software engineering and system-care platform.** Its purpose is to help people understand, build, test, diagnose, repair, and recover software through auditable, permission-controlled workflows.
 
-This repository begins with the architecture and safety foundation. It is intentionally not presented as a finished product.
+This repository contains the initial architecture and a small executable security core. It is a development prototype, not a finished product.
 
 ## Product principles
 
@@ -14,6 +14,15 @@ This repository begins with the architecture and safety foundation. It is intent
 6. **Evidence-based engineering.** Generated code must be inspected, tested, and validated; AI confidence is not proof of correctness.
 7. **Modular and replaceable.** Models, runtimes, storage, builders, and integrations must be replaceable behind documented interfaces.
 8. **Privacy and transparency.** Explain what data is accessed, why, where it goes, and how long it is retained.
+
+## Implemented in the first prototype
+
+- **PermissionManager:** exact actor/capability/resource/access grants, expiration, deny-by-default decisions, and one-time operation-specific approval records.
+- **OperationGateway:** routes capability calls through the permission decision before an adapter can execute.
+- **AuditLog:** records outcomes and redacts common secret-like field names.
+- **Automated tests:** cover denied access, scope mismatch, expiry, approval requirements, approval replay, adapter blocking, successful gateway execution, and audit redaction.
+
+The approval records in this prototype are trusted in-process inputs. They are **not** yet backed by an authenticated user interface, signed approval service, durable storage, or a production identity system. Do not expose these classes as a security boundary to untrusted callers.
 
 ## Core architecture
 
@@ -36,29 +45,33 @@ This repository begins with the architecture and safety foundation. It is intent
 
 No module may bypass this lifecycle. Denial is the safe outcome when authorization or evidence is insufficient.
 
-## Initial delivery sequence
+## Run locally
 
-1. Architecture, threat model, permission model, and acceptance criteria.
-2. Minimal permission manager and operation gateway with deny-by-default tests.
-3. Read-only repository inspector and project analyzer.
-4. Sandboxed project generator with a small, reproducible template.
-5. Automated test runner and build verification.
-6. Controlled repair proposals with diff preview, explicit approval, and rollback.
-7. Android prototype and device validation.
-8. Additional operating-system, application, recovery, voice, local-AI, and spatial/AR capabilities.
+Requires Node.js 20 or newer. The initial core uses only Node.js built-in modules.
+
+```bash
+npm test
+npm run check
+```
+
+GitHub Actions CI is configured in `.github/workflows/ci.yml`. A workflow run must be observed as completed before claiming hosted CI has passed.
+
+## Delivery sequence
+
+1. Harden the permission manager with authenticated identity, trusted approval issuance, persistence, policy versioning, and security tests.
+2. Add a read-only repository inspector and project analyzer.
+3. Add a sandboxed project generator with reproducible templates.
+4. Add build and test orchestration with resource limits.
+5. Add controlled repair proposals with diff preview, explicit approval, and rollback.
+6. Build and validate an Android prototype on physical devices.
+7. Expand to supported operating-system, application, recovery, voice, local-AI, and spatial/AR capabilities.
 
 ## Quality gates
 
-A capability is not considered complete until it has:
-- documented inputs, outputs, permissions, and failure modes;
-- automated tests for allowed and denied paths;
-- safe handling of secrets and untrusted input;
-- observable execution and an audit trail;
-- reproducible build/test instructions;
-- a clear rollback or recovery strategy where changes are made.
+A capability is not considered complete until it has documented contracts, authorization requirements, automated tests for allowed and denied paths, safe handling of secrets and untrusted input, an audit trail, reproducible build/test instructions, and a rollback strategy where changes are made.
 
-## Status
+## Current limitations
 
-**Foundation / architecture stage.** This repository does not yet claim to contain a working app builder, system repair engine, recovery engine, or installable Android application. Those will be delivered incrementally and validated with real tests.
+The repository does not yet contain a production app builder, system repair engine, recovery engine, Android client, durable permission database, authenticated consent UI, or sandboxed execution service. The current in-memory core is a first implementation to test and harden, not a claim of production security.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security model](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
