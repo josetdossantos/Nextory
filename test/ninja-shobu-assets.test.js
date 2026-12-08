@@ -35,3 +35,13 @@ test('the game does not require remote scripts, stylesheets or images', () => {
   assert.doesNotMatch(html, /<link\b[^>]*\bhref\s*=\s*["']https?:[^>]*\bstylesheet/i);
   assert.doesNotMatch(html, /<img\b[^>]*\bsrc\s*=\s*["']https?:/i);
 });
+
+test('graphics profiles are selectable and saved', () => {
+  assert.match(html, /id="swPerf"/);
+  for (const profile of ['auto', 'performance', 'balanced', 'quality']) {
+    assert.ok(html.includes(profile), `missing graphics profile: ${profile}`);
+  }
+  assert.match(html, /settings\.performance = modes/);
+  assert.match(html, /function baseDprCap\(/);
+  assert.match(html, /localStorage\.setItem\(SAVE_KEY/);
+});
