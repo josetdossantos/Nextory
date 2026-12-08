@@ -12,7 +12,7 @@
 const send=(type,detail={})=>{try{if(parent!==window)parent.postMessage({channel:'NEXORA_GAME_LAB',type,...detail},'*')}catch(_){}};
 window.addEventListener('error',e=>send('error',{message:e.message||'Erro JavaScript',source:e.filename||'game',detail:'linha '+(e.lineno||0)}));
 window.addEventListener('unhandledrejection',e=>send('unhandledrejection',{message:String(e.reason||'Promise rejeitada')}));
-window.addEventListener('DOMContentLoaded',()=>send('ready',{version:'0.2.2'}),{once:true});
+window.addEventListener('DOMContentLoaded',()=>{send('ready',{version:'0.2.2'});send('health',{checks:{canvas:!!document.getElementById('world'),context2d:!!(document.getElementById('world')&&document.getElementById('world').getContext('2d')),startButton:!!document.getElementById('play'),touchControls:document.querySelectorAll('[data-key]').length===4}});},{once:true});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas 2D indisponível');
 let w=1,h=1,active=false,last=0,keys=new Set(),touch=new Set(),coins=0,level=1,hp=100;const p={x:0,y:0};const enemies=[{x:.2,y:.25,hp:2},{x:.75,y:.3,hp:2},{x:.55,y:.72,hp:2},{x:.85,y:.8,hp:2}];
 function audit(action){send('event',{name:action});try{if(window.NativeApp&&typeof NativeApp.auditGameStorage==='function')NativeApp.auditGameStorage(action)}catch(e){}}
@@ -29,5 +29,5 @@ $('attack').onclick=attack;$('dodge').onclick=()=>{if(active){p.x=Math.max(15,Ma
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys.add(k);if(k===' '){e.preventDefault();attack()}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();touch.add(k)});['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,()=>touch.delete(k)))});
 last=performance.now();requestAnimationFrame(tick);
-})().catch?(()=>{})():undefined;
+})();
 </script></body></html>
