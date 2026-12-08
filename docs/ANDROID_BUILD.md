@@ -1,4 +1,4 @@
-# Build Android — NEXORA 0.5.0
+# Build Android — NEXORA 0.5.1
 
 Projeto Android Kotlin/WebView preservando o núcleo Node.js existente no repositório.
 
@@ -11,10 +11,14 @@ Projeto Android Kotlin/WebView preservando o núcleo Node.js existente no reposi
 
 ## Compilar
 O workflow GitHub Actions prepara o Gradle Wrapper e executa:
-- `./gradlew clean verifyWebAssets assembleDebug`
+- `./gradlew verifyWebAssets`
+- testes do núcleo Node.js (`npm test` e `npm run check`)
+- `./gradlew clean assembleDebug`
 - validação do ZIP e da assinatura debug
 - geração de SHA-256
 - publicação do APK como artefato do workflow
+
+A versão 0.5.1 registra início, conclusão e falha das consultas nativas. A seleção de arquivos não lê o conteúdo nem mantém permissão persistente nesta versão.
 
 O APK debug serve para testes e não deve ser publicado na Google Play. A assinatura de release será configurada separadamente, com segredos protegidos e sem armazenar chaves no repositório.
 
