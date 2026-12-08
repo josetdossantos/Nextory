@@ -23,3 +23,7 @@ Executar o Ninja Shobu dentro da interface Android da NEXORA e recolher sinais t
 Executar npm test, npm run check, ./gradlew verifyWebAssets e ./gradlew clean assembleDebug.
 
 O workflow Android instala e abre o APK em emulador, verifica a assinatura e guarda o APK como artefato. Um resultado verde precisa ser observado antes de declarar o build aprovado.
+
+
+## Emulador interno 0.6.1
+O arquivo app/src/main/assets/emulator/index.html fornece um runtime de teste dentro da NEXORA. Ele simula a inicialização do ambiente de execução, mede viewport/DPR/toque/armazenamento/rede disponíveis no WebView real, carrega Ninja Shobu em um frame local e coleta sinais de inicialização, saúde e erros. É um harness de execução, não um emulador completo do Android; não virtualiza modem, SIM, chamadas ou rede móvel e não substitui testes de hardware.
