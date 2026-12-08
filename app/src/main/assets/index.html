@@ -47,7 +47,7 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 <script>
 (()=>{'use strict';
 const frame=document.getElementById('labFrame'),status=document.getElementById('labStatus'),summary=document.getElementById('testSummary'),list=document.getElementById('issueList');
-let issues=[],ready=false,lastLoaded=false;
+let issues=[],ready=false,lastLoaded=false,gameHealth=null;
 function record(type,message,source='game'){
  const item={time:new Date().toLocaleTimeString('pt-BR'),type:String(type).slice(0,48),message:String(message||'').slice(0,240),source};
  issues.push(item);if(issues.length>80)issues.shift();
@@ -63,15 +63,13 @@ window.addEventListener('message',event=>{
  if(event.source!==frame.contentWindow||!event.data||event.data.channel!=='NEXORA_GAME_LAB')return;
  const d=event.data;
  if(d.type==='ready'){ready=true;status.textContent='Jogo inicializado dentro da NEXORA. Versão '+String(d.version||'não informada')+'.';try{NativeApp.auditGameLab('game_ready')}catch(_){}}
+ else if(d.type==='health'){gameHealth=d.checks||null;}
  else if(d.type==='error'||d.type==='unhandledrejection'||d.type==='diagnostic'){record(d.type,d.message||d.detail||'Falha sem mensagem',d.source||'game')}
  else if(d.type==='event'){try{NativeApp.auditGameLab(String(d.name||'game_event').slice(0,48))}catch(_){}}
 });
 document.getElementById('runChecks').addEventListener('click',()=>{
- const checks=[['iframe carregado',lastLoaded],['jogo confirmou inicialização',ready]];
- let result=checks.map(([name,ok])=>(ok?'PASSOU':'PENDENTE')+' — '+name).join('\n');
- if(ready){try{const doc=frame.contentDocument;const canvas=doc&&doc.querySelector('canvas');checks.push(['canvas encontrado',!!canvas],['contexto 2D disponível',!!(canvas&&canvas.getContext('2d'))],['botão de iniciar presente',!!(doc&&doc.getElementById('play'))]);}catch(_){checks.push(['inspeção interna permitida',false])}}
- result=checks.map(([name,ok])=>(ok?'PASSOU':'FALHOU/PENDENTE')+' — '+name).join('\n');
- summary.textContent=result;
+ const checks=[['iframe carregado',lastLoaded],['jogo confirmou inicialização',ready],['canvas encontrado',!!(gameHealth&&gameHealth.canvas)],['contexto 2D disponível',!!(gameHealth&&gameHealth.context2d)],['botão de iniciar presente',!!(gameHealth&&gameHealth.startButton)],['controles de toque encontrados',!!(gameHealth&&gameHealth.touchControls)]];
+ summary.textContent=checks.map(([name,ok])=>(ok?'PASSOU':'FALHOU/PENDENTE')+' — '+name).join('\\n');
  try{NativeApp.auditGameLab('manual_checks_'+checks.filter(x=>x[1]).length+'_of_'+checks.length)}catch(_){}
  if(checks.some(x=>!x[1]))record('test_incomplete','Uma ou mais verificações não passaram. Veja o resumo.','nexora-lab');
 });
