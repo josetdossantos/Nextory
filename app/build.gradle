@@ -11,8 +11,8 @@ android {
         applicationId 'com.nexora.superapp'
         minSdk 26
         targetSdk 35
-        versionCode 7
-        versionName '0.5.1'
+        versionCode 8
+        versionName '0.5.2'
     }
 
     compileOptions {
@@ -34,7 +34,7 @@ tasks.register('verifyWebAssets') {
             if (!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}")
         }
         def html = file('src/main/assets/index.html').getText('UTF-8')
-        if (!html.contains('NEXORA Super App 0.5.1')) {
+        if (!html.contains('NEXORA Super App 0.5.2')) {
             throw new GradleException('A versão da interface web não corresponde à versão do app.')
         }
     }
