@@ -27,3 +27,7 @@ O workflow Android instala e abre o APK em emulador, verifica a assinatura e gua
 
 ## Emulador interno 0.6.1
 O arquivo app/src/main/assets/emulator/index.html fornece um runtime de teste dentro da NEXORA. Ele simula a inicialização do ambiente de execução, mede viewport/DPR/toque/armazenamento/rede disponíveis no WebView real, carrega Ninja Shobu em um frame local e coleta sinais de inicialização, saúde e erros. É um harness de execução, não um emulador completo do Android; não virtualiza modem, SIM, chamadas ou rede móvel e não substitui testes de hardware.
+
+
+## Autoteste nativo e Central de Pesquisa 0.7.0
+A Central de Pesquisa Android está empacotada em `app/src/main/assets/research/index.html`, com busca offline e links para documentação oficial. O autoteste nativo é exposto pela ponte `NativeApp.runPlatformSelfTest()` e verifica versão/API Android, fabricante/modelo, versão do pacote, gravação no armazenamento privado do próprio NEXORA e disponibilidade do WebView. O resultado é exibido no app e um resumo passa pelo Permission Manager. Isso não equivale a diagnóstico irrestrito de outros apps nem concede acesso root/ADB.
