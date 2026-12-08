@@ -13,7 +13,7 @@ on:
       - 'docs/ANDROID_BUILD.md'
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -72,3 +72,16 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
+
+      - name: Publish one-time public test release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-test-apk]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="nexora-android-0.5.1-debug-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/debug/SHA256SUMS.txt \
+            --title "NEXORA Android 0.5.1 — APK de teste" \
+            --notes "Pré-lançamento público de depuração para instalação e feedback. Não é uma versão de produção nem uma publicação na Google Play. SHA-256 incluído." \
+            --prerelease
