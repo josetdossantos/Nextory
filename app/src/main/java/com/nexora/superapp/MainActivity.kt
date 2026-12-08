@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
+import android.os.Bundle\nimport android.os.Build\nimport java.io.File
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -79,6 +79,34 @@ class MainActivity : Activity() {
             runOnUiThread {
                 web.evaluateJavascript("""(function(){const d=$result;const e=document.getElementById('nativeStatus');if(!e)return;e.textContent=d.error?'Falha ao consultar o aparelho. Consulte a auditoria.':d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null)
             }
+        }
+        @JavascriptInterface fun runPlatformSelfTest(): String {
+            val checks = JSONObject()
+            checks.put("androidApi", Build.VERSION.SDK_INT)
+            checks.put("manufacturer", Build.MANUFACTURER)
+            checks.put("model", Build.MODEL)
+            checks.put("packageName", packageName)
+            val appVersion = runCatching {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+            }.getOrDefault("unknown")
+            checks.put("appVersion", appVersion)
+            val storageWritable = runCatching {
+                val probe = File.createTempFile("nexora-selftest-", ".tmp", filesDir)
+                probe.writeText("nexora-self-test")
+                val valid = probe.readText() == "nexora-self-test"
+                probe.delete()
+                valid
+            }.getOrDefault(false)
+            checks.put("privateStorageWritable", storageWritable)
+            val webViewPackage = runCatching { WebView.getCurrentWebViewPackage()?.versionName ?: "unavailable" }
+                .getOrDefault("unavailable")
+            checks.put("webViewVersion", webViewPackage)
+            checks.put("webViewAvailable", webViewPackage != "unavailable")
+            val passed = listOf(storageWritable, webViewPackage != "unavailable", Build.VERSION.SDK_INT >= 26, appVersion != "unknown").count { it }
+            checks.put("passed", passed)
+            checks.put("total", 4)
+            permissionManager.audit("platform_self_test", "passed_${passed}_of_4")
+            return checks.toString()
         }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
