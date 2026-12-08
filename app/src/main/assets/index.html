@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.6.1</title>
+<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.7.0</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#13263b;--line:#31516d;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b6d,#07111f 65%);color:var(--text);font:16px system-ui,sans-serif}
@@ -17,7 +17,7 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 </style>
 </head>
 <body>
-<header><div class="brand">N E X O R A</div><span class="pill">APP & GAME LAB • ANDROID 0.6.1</span>
+<header><div class="brand">N E X O R A</div><span class="pill">APP & GAME LAB • ANDROID 0.7.0</span>
 <h1>Construir. Testar.<br>Diagnosticar. Corrigir.</h1>
 <p class="muted">O NEXORA App & Game Lab executa o Ninja Shobu dentro do próprio ambiente, coleta falhas reportadas pelo jogo e registra evidências para orientar correções. Nenhuma alteração no projeto é aplicada automaticamente.</p></header>
 <main>
@@ -44,13 +44,13 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 <div class="grid"><button onclick="runNexoraSelfTest()">Autoteste Android</button><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
 <div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div><div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
 </section>
-</main><footer>NEXORA • App & Game Lab 0.6.1 • Segurança centralizada</footer>
+</main><footer>NEXORA • App & Game Lab 0.7.0 • Segurança centralizada</footer>
 <script>
 window.runNexoraSelfTest=function(){const out=document.getElementById('nativeStatus');try{const d=JSON.parse(NativeApp.runPlatformSelfTest());out.textContent='AUTOTESTE ANDROID: '+d.passed+'/'+d.total+' verificações aprovadas\\nFabricante/modelo: '+d.manufacturer+' '+d.model+'\\nAndroid API: '+d.androidApi+' • NEXORA: '+d.appVersion+'\\nWebView: '+d.webViewVersion+'\\nArmazenamento privado gravável: '+d.privateStorageWritable;}catch(e){out.textContent='Falha no autoteste nativo: '+e.message;}};
 (()=>{'use strict';
 const emulatorFrame=document.getElementById('emulatorFrame'),emulatorStatus=document.getElementById('emulatorStatus');
-document.getElementById('openEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.6.1';emulatorStatus.textContent='Abrindo runtime interno NEXORA…';});
-document.getElementById('reloadEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.6.1&reload='+Date.now();emulatorStatus.textContent='Reiniciando runtime interno…';});
+document.getElementById('openEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.7.0';emulatorStatus.textContent='Abrindo runtime interno NEXORA…';});
+document.getElementById('reloadEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.7.0&reload='+Date.now();emulatorStatus.textContent='Reiniciando runtime interno…';});
 emulatorFrame.addEventListener('load',()=>{if(emulatorFrame.src!=='about:blank')emulatorStatus.textContent='Emulador carregado dentro do NEXORA. Toque em “Ligar emulador” no painel interno.';});
 const frame=document.getElementById('labFrame'),status=document.getElementById('labStatus'),summary=document.getElementById('testSummary'),list=document.getElementById('issueList');
 let issues=[],ready=false,lastLoaded=false,gameHealth=null;
