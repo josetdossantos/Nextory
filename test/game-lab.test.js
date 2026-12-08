@@ -5,12 +5,15 @@ import vm from "node:vm";
 const appHtml = readFileSync(new URL("../app/src/main/assets/index.html", import.meta.url), "utf8");
 const gameHtml = readFileSync(new URL("../app/src/main/assets/game/index.html", import.meta.url), "utf8");
 const emulatorHtml = readFileSync(new URL("../app/src/main/assets/emulator/index.html", import.meta.url), "utf8");
+const researchHtml = readFileSync(new URL("../app/src/main/assets/research/index.html", import.meta.url), "utf8");
 function scripts(html) {
   return [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).filter((s) => s.trim());
 }
 test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
   assert.match(appHtml, /NEXORA Super App 0\.6\.1/);
   assert.match(appHtml, /id="labFrame"/);
+  assert.match(appHtml, /Central de Pesquisa Android/);
+  assert.match(appHtml, /runNexoraSelfTest/);
   assert.match(appHtml, /id="openEmulator"/);
   assert.match(appHtml, /id="emulatorFrame"/);
   assert.match(appHtml, /id="openGame"/);
@@ -29,7 +32,10 @@ test("all inline JavaScript in app and game parses", () => {
   assert.match(emulatorHtml, /Emulador NEXORA/);
   assert.match(emulatorHtml, /NEXORA_RUNTIME/);
   assert.match(emulatorHtml, /id="bootBtn"/);
-  const all = [...scripts(appHtml), ...scripts(gameHtml), ...scripts(emulatorHtml)];
+  assert.match(researchHtml, /Android Developers/);
+  assert.match(researchHtml, /UI Automator/);
+  assert.match(researchHtml, /ADB/);
+  const all = [...scripts(appHtml), ...scripts(gameHtml), ...scripts(emulatorHtml), ...scripts(researchHtml)];
   assert.ok(all.length >= 2, "expected scripts in app and game");
   all.forEach((source, index) => assert.doesNotThrow(() => new vm.Script(source), "inline script " + (index + 1) + " must parse"));
 });
