@@ -11,8 +11,8 @@ android {
         applicationId 'com.nexora.superapp'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '0.6.1'
+        versionCode 10
+        versionName '0.7.0'
     }
 
     compileOptions {
@@ -30,13 +30,18 @@ tasks.register('verifyWebAssets') {
             'src/main/assets/index.html',
             'src/main/assets/game/index.html',
             'src/main/assets/emulator/index.html',
+            'src/main/assets/research/index.html',
             'src/main/java/com/nexora/superapp/PermissionManager.kt'
         ].each { path ->
             if (!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}")
         }
         def html = file('src/main/assets/index.html').getText('UTF-8')
-        if (!html.contains('NEXORA Super App 0.6.1')) {
+        if (!html.contains('NEXORA Super App 0.7.0')) {
             throw new GradleException('A versão da interface web não corresponde à versão do app.')
+        }
+        def research = file('src/main/assets/research/index.html').getText('UTF-8')
+        ['Central de Pesquisa Android','Android Emulator','UI Automator','ADB'].each { marker ->
+            if (!research.contains(marker)) throw new GradleException('Base de pesquisa Android incompleta: ' + marker)
         }
         def emulator = file('src/main/assets/emulator/index.html').getText('UTF-8')
         ['Emulador NEXORA','NEXORA_RUNTIME','Ligar emulador'].each { marker ->
