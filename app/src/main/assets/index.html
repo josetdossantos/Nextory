@@ -41,11 +41,12 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 </section>
 <section class="card" style="margin-top:14px">
 <h2>Recursos Android (sob ação explícita)</h2>
-<div class="grid"><button onclick="NativeApp.runPlatformSelfTest()">Autoteste Android</button><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
+<div class="grid"><button onclick="runNexoraSelfTest()">Autoteste Android</button><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
 <div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div><div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
 </section>
 </main><footer>NEXORA • App & Game Lab 0.6.1 • Segurança centralizada</footer>
 <script>
+window.runNexoraSelfTest=function(){const out=document.getElementById('nativeStatus');try{const d=JSON.parse(NativeApp.runPlatformSelfTest());out.textContent='AUTOTESTE ANDROID: '+d.passed+'/'+d.total+' verificações aprovadas\\nFabricante/modelo: '+d.manufacturer+' '+d.model+'\\nAndroid API: '+d.androidApi+' • NEXORA: '+d.appVersion+'\\nWebView: '+d.webViewVersion+'\\nArmazenamento privado gravável: '+d.privateStorageWritable;}catch(e){out.textContent='Falha no autoteste nativo: '+e.message;}};
 (()=>{'use strict';
 const emulatorFrame=document.getElementById('emulatorFrame'),emulatorStatus=document.getElementById('emulatorStatus');
 document.getElementById('openEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.6.1';emulatorStatus.textContent='Abrindo runtime interno NEXORA…';});
