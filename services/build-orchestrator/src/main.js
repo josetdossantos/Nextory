@@ -13,7 +13,7 @@ for (const key of required) if (!process.env[key]) throw new Error(`Missing requ
 
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="true"?{rejectUnauthorized:true}:undefined,max:10});
 const store=new PostgresBuildStore(pool);
-await store.migrate();
+if (process.env.MIGRATE_ON_START === "true") await store.migrate();
 const identityProvider=createOidcIdentityProvider({
   issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_AUDIENCE,
   jwksUrl:process.env.OIDC_JWKS_URL,
