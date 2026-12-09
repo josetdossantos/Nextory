@@ -61,7 +61,7 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  });
  assert.equal(approved.status,200);
  assert.equal((await approved.json()).status,"queued");
- const payload={repository:{full_name:"josetdossantos/Nextory"},workflow_run:{id:7654321,workflow_id:445384829,head_branch:"main",head_sha:"c".repeat(40),status:"completed",conclusion:"success",run_attempt:1}};
+ const payload={repository:{full_name:"josetdossantos/Nextory"},workflow_run:{id:7654321,workflow_id:445384829,event:"workflow_dispatch",head_branch:"main",head_sha:"c".repeat(40),status:"completed",conclusion:"success",run_attempt:1}};
  const raw=Buffer.from(JSON.stringify(payload));
  const signature="sha256="+createHmac("sha256",webhookSecret).update(raw).digest("hex");
  const webhook=await fetch(baseUrl+"/v1/github/webhooks",{
