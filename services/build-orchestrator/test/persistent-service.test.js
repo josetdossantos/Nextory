@@ -29,7 +29,7 @@ function fixture(){
  };
  const identities={requester:{id:"user-requester",active:true,roles:["build:request"]},approver:{id:"user-approver",active:true,roles:["build:approve"]}};
  const identityProvider={async authenticate(token){return identities[token]??null;}};
- const permissionManager={async authorize({requestId}){return {allow:requestId==="123e4567-e89b-42d3-a456-426614174000"};}};
+ const permissionManager={async checkGrant(){return {allow:true};},async authorize({requestId}){return {allow:requestId==="123e4567-e89b-42d3-a456-426614174000"};}};
  const operationGateway={async execute({operation}){return operation();}};
  const github={async dispatch(){calls.dispatch++;return {workflowRunId:987};},async getRunStatus(){return {};}};
  const service=createPersistentOrchestrator({store,identityProvider,permissionManager,operationGateway,github,artifactManager:{async processSuccessfulBuild(){}},artifactStorage:{async createDownloadUrl(){return "https://example.invalid/download";}},webhookSecret:"test-webhook-secret-that-is-32-bytes-minimum",workflowId:123});
