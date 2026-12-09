@@ -47,7 +47,7 @@ const artifactVerifier=createAndroidArtifactVerifier({
   },
   expectedCertificateSha256:process.env.EXPECTED_ANDROID_CERT_SHA256 || undefined
 });
-const artifactManager=createArtifactManager({github,store,storage:artifactStorage,verifier:artifactVerifier,retentionDays:Number(process.env.ARTIFACT_RETENTION_DAYS ?? 30)});
+const artifactManager=createArtifactManager({github,store,storage:artifactStorage,verifier:artifactVerifier,operationGateway,retentionDays:Number(process.env.ARTIFACT_RETENTION_DAYS ?? 30)});
 const orchestrator=createPersistentOrchestrator({
   store,identityProvider,permissionManager,operationGateway,github,artifactManager,artifactStorage,
   webhookSecret:process.env.GITHUB_WEBHOOK_SECRET,
