@@ -6,6 +6,8 @@ const appHtml = readFileSync(new URL("../app/src/main/assets/index.html", import
 const gameHtml = readFileSync(new URL("../app/src/main/assets/game/index.html", import.meta.url), "utf8");
 const emulatorHtml = readFileSync(new URL("../app/src/main/assets/emulator/index.html", import.meta.url), "utf8");
 const researchHtml = readFileSync(new URL("../app/src/main/assets/research/index.html", import.meta.url), "utf8");
+const manifestXml = readFileSync(new URL("../app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+const nativeActivity = readFileSync(new URL("../app/src/main/java/com/nexora/superapp/MainActivity.kt", import.meta.url), "utf8");
 function scripts(html) {
   return [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).filter((s) => s.trim());
 }
@@ -20,6 +22,15 @@ test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
   assert.match(appHtml, /id="runChecks"/);
   assert.match(appHtml, /NEXORA_GAME_LAB/);
   assert.match(appHtml, /reportGameIssue/);
+  assert.match(appHtml, /NEXORA Link Manager/);
+  assert.match(appHtml, /nexora:\\/\\/open/);
+  assert.match(appHtml, /createNexoraLink/);
+  assert.match(appHtml, /shareNexoraLink/);
+  assert.match(manifestXml, /android:scheme="nexora"/);
+  assert.match(manifestXml, /android:host="open"/);
+  assert.match(nativeActivity, /resolveNexoraRoute/);
+  assert.match(nativeActivity, /copyText/);
+  assert.match(nativeActivity, /shareText/);
 });
 test("Ninja Shobu exposes readiness and health reports", () => {
   assert.match(gameHtml, /NINJA <span class="accent">SHOBU/);
