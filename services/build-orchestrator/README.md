@@ -2,17 +2,20 @@
 
 Node.js 20+ service module. It is deliberately separate from the Android process.
 
-## Current implementation
+## Implemented in this branch
 
-- Deny-by-default identity and Permission Manager ports.
-- Operation Gateway is mandatory before GitHub dispatch.
-- Fixed repository, workflow, project, target and ref allowlists.
-- Server-generated request UUID; caller-supplied idempotency key is scoped to the authenticated actor.
-- GitHub dispatch, status-recovery and audit adapters are injected.
-- GitHub webhook HMAC-SHA256 validation over the exact raw request body and delivery deduplication.
-- Artifact manifest and SHA-256 checks before an injected archive/package/signature verifier can accept an APK.
-- Minimal HTTP endpoints for health, build request, status and GitHub webhook.
+- PostgreSQL migrations and durable storage for build requests, history, idempotency keys, approvals, audit events, webhook delivery IDs and artifact metadata.
+- OIDC JWT validation against a remote JWKS, issuer/audience validation and an explicit subject allowlist. The identity provider must issue the trusted `build:request` and `build:approve` roles.
+- Separate human approval; requester cannot approve their own request. Operation Gateway rechecks the persisted authorization before dispatch.
+- GitHub App installation authentication, repository-restricted installation token, Actions permission only, workflow dispatch and status polling.
+- HMAC-SHA256 webhook validation, delivery deduplication and run/ref/SHA/workflow correlation.
+- GitHub artifact download with size caps and a restricted HTTPS redirect host.
+- ZIP entry validation (path traversal, duplicate critical files, symlinks and expansion limits), APK package ID check and `apksigner verify`.
+- Private S3-compatible object storage with server-side encryption and authenticated 60-second presigned download URLs.
+- HTTP endpoints for build requests, approval, history, status, webhook and artifact download.
 
+The Studio is not connected and no production credentials or cloud resources have been created.
+ 
 ## Run tests
 
 From this directory:
