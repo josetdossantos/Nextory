@@ -12,7 +12,7 @@ export function createOidcIdentityProvider({
     async authenticate(token) {
       if (typeof token!=="string" || token.length>8192) return null;
       try {
-        const {payload}=await jwtVerify(token,jwks,{issuer,audience,algorithms:["RS256","ES256"]});
+        const {payload}=await jwtVerify(token,jwks,{issuer,audience,algorithms:["RS256","ES256"],maxTokenAge:"10m",clockTolerance:30});
         const subject=payload.sub;
         if (typeof subject!=="string" || !allowlist.has(subject)) return null;
         if (requiredClientId && payload.azp!==requiredClientId && payload.client_id!==requiredClientId) return null;
