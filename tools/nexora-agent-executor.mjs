@@ -57,12 +57,13 @@ export function matchesAllowedPath(file, patterns) {
     return new RegExp(re + "$").test(file);
   });
 }
-export function buildDockerArgs({ image, workspace, taskFile }) {
+export function buildDockerArgs({ image, workspace, taskFile, uid = 10001, gid = 10001 }) {
   validateImage(image);
+  if (!Number.isInteger(uid) || !Number.isInteger(gid) || uid <= 0 || gid < 0) fail("Container must run as a non-root host UID/GID.");
   return [
     "run", "--rm", "--network=none", "--read-only", "--cap-drop=ALL",
     "--security-opt=no-new-privileges:true", "--pids-limit=128", "--memory=2g", "--cpus=2",
-    "--user=10001:10001", "--env=HOME=/tmp", "--env=TMPDIR=/tmp",
+    "--user=" + uid + ":" + gid, "--env=HOME=/tmp", "--env=TMPDIR=/tmp",
     "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m",
     "--mount", "type=bind,src=" + workspace + ",dst=/workspace",
     "--mount", "type=bind,src=" + taskFile + ",dst=/run/nexora/task.json,readonly",
@@ -124,7 +125,10 @@ export async function runSandbox({ source, task, image, output, dryRun = false }
     await fs.mkdir(workspace);
     const baseCommit = await copyTracked(src, workspace);
     await fs.writeFile(taskFile, JSON.stringify({ ...safeTask, baseCommit }, null, 2), { mode: 0o600 });
-    const dockerArgs = buildDockerArgs({ image, workspace, taskFile });
+    const uid = typeof process.getuid === "function" ? process.getuid() : 10001;
+    const gid = typeof process.getgid === "function" ? process.getgid() : 10001;
+    if (uid === 0) fail("Do not run the NEXORA executor as root; use an unprivileged host account.");
+    const dockerArgs = buildDockerArgs({ image, workspace, taskFile, uid, gid });
     if (dryRun) return { status: "dry_run", baseCommit, dockerCommand: ["docker", ...dockerArgs] };
     const check = spawnSync("docker", ["version", "--format", "{{.Server.Version}}"], { encoding: "utf8" });
     if (check.error || check.status !== 0) fail("Docker Engine unavailable; unsafe fallback is disabled.");
