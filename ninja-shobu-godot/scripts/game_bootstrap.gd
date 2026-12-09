@@ -159,10 +159,10 @@ func _build_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, CAMERA_HEIGHT, CAMERA_DISTANCE)
-	camera.look_at(Vector3(0, 1, 0), Vector3.UP)
 	camera.current = true
 	camera.fov = 62.0
 	camera_pivot.add_child(camera)
+	camera.look_at(Vector3(0, 1, 0), Vector3.UP)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
