@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS build_approvals (
          (decision IN ('approved','denied') AND decided_by IS NOT NULL AND decided_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS build_approvals_request_idx ON build_approvals(request_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS build_approvals_one_pending_idx ON build_approvals(request_id) WHERE decision='pending';
 
 CREATE TABLE IF NOT EXISTS build_audit (
   sequence BIGSERIAL PRIMARY KEY,
@@ -146,3 +147,50 @@ DROP TRIGGER IF EXISTS build_permission_audit ON build_permission_grants;
 CREATE TRIGGER build_permission_audit
 AFTER INSERT OR UPDATE OR DELETE ON build_permission_grants
 FOR EACH ROW EXECUTE FUNCTION audit_build_permission_change();
+
+CREATE OR REPLACE FUNCTION protect_build_approval() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE request_actor TEXT;
+DECLARE request_status TEXT;
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'Approval records cannot be deleted';
+  END IF;
+  IF TG_OP='INSERT' THEN
+    SELECT actor_id,status INTO request_actor,request_status FROM build_requests WHERE id=NEW.request_id;
+    IF request_actor IS NULL OR request_actor<>NEW.requested_by OR request_status<>'awaiting_approval' OR
+       NEW.decision<>'pending' OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Only a pending approval for the owning requester may be created';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.decision<>'pending' OR NEW.decision NOT IN ('approved','denied') OR
+     NEW.request_id IS DISTINCT FROM OLD.request_id OR
+     NEW.requested_by IS DISTINCT FROM OLD.requested_by OR
+     NEW.created_at IS DISTINCT FROM OLD.created_at OR
+     NEW.decided_by IS NULL OR NEW.decided_by=NEW.requested_by OR NEW.decided_at IS NULL THEN
+    RAISE EXCEPTION 'Approval decision is immutable and must be made by a separate approver';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS protect_build_approval_trigger ON build_approvals;
+CREATE TRIGGER protect_build_approval_trigger
+BEFORE INSERT OR UPDATE OR DELETE ON build_approvals
+FOR EACH ROW EXECUTE FUNCTION protect_build_approval();
+
+CREATE OR REPLACE FUNCTION audit_build_approval_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+BEGIN
+  IF TG_OP='UPDATE' THEN
+    INSERT INTO build_audit(event_id,request_id,actor_id,event_type,decision,metadata)
+    VALUES(gen_random_uuid(),NEW.request_id,NEW.decided_by,'build.approval',NEW.decision,
+      jsonb_build_object('requesterId',NEW.requested_by,'reason',NEW.reason));
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS audit_build_approval_trigger ON build_approvals;
+CREATE TRIGGER audit_build_approval_trigger
+AFTER UPDATE ON build_approvals
+FOR EACH ROW EXECUTE FUNCTION audit_build_approval_change();
