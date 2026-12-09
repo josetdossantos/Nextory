@@ -65,9 +65,20 @@ export function createDatabaseOperationGateway(pool) {
         const error=new Error("Operation Gateway denied execution.");
         error.code="OPERATION_DENIED"; error.status=403; throw error;
       }
-      const request=await pool.query("SELECT status,actor_id FROM build_requests WHERE id=$1",[requestId]);
-      if (!request.rowCount || request.rows[0].status!=="authorized" || request.rows[0].actor_id!==actor.id) {
-        const error=new Error("Build request is not authorized at execution time.");
+      const request=await pool.query(
+        `SELECT 1 FROM build_requests r
+         JOIN build_approvals a ON a.request_id=r.id
+         JOIN build_permission_grants p ON p.actor_id=r.actor_id
+         WHERE r.id=$1 AND r.status='authorized' AND r.actor_id=$2
+         AND a.decision='approved' AND a.decided_by IS NOT NULL AND a.decided_by<>a.requested_by
+         AND p.capability='build:request' AND p.resource=$3
+         AND p.project_id=r.project_id AND p.target=r.target AND p.git_ref=r.git_ref
+         AND p.active=true AND (p.expires_at IS NULL OR p.expires_at>now())
+         LIMIT 1`,
+        [requestId,actor.id,resource]
+      );
+      if (!request.rowCount) {
+        const error=new Error("Operation Gateway execution-time authorization recheck failed.");
         error.code="EXECUTION_RECHECK_FAILED"; error.status=403; throw error;
       }
       return operation();
