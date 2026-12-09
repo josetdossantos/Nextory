@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle\nimport android.os.Build\nimport java.io.File
+import android.os.Bundle
+import android.os.Build
+import java.io.File
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
