@@ -77,7 +77,7 @@ class PermissionManager(private val activity: Activity) {
     fun resolveDeepLinkRoute(route: String?): String? {
         val allowedRoutes = setOf("home", "game", "emulator", "research", "links")
         val normalized = route?.lowercase()
-        if (normalized !in allowedRoutes) {
+        if (normalized == null || normalized !in allowedRoutes) {
             audit("deep_link", "blocked_invalid_route")
             return null
         }
