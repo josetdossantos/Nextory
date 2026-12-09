@@ -1,5 +1,6 @@
 const ACCESS_LEVELS = new Set(["read", "write", "execute"]);
 const RISK_LEVELS = new Set(["R0", "R1", "R2", "R3", "R4"]);
+const PERMISSION_MANAGER_INSTANCES = new WeakSet();
 
 function nonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -20,6 +21,11 @@ export class PermissionManager {
 
   constructor({ clock = () => Date.now() } = {}) {
     this.#clock = clock;
+    PERMISSION_MANAGER_INSTANCES.add(this);
+  }
+
+  static isInstance(value) {
+    return Boolean(value && PERMISSION_MANAGER_INSTANCES.has(value));
   }
 
   addGrant(grant) {
