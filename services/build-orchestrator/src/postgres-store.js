@@ -63,12 +63,12 @@ export class PostgresBuildStore {
   }
 
   async getRequest(id) {
-    const result = await this.pool.query("SELECT * FROM build_requests WHERE id=$1", [id]);
+    const result = await this.pool.query("SELECT r.*,a.expires_at AS artifact_expires_at FROM build_requests r LEFT JOIN build_artifacts a ON a.request_id=r.id WHERE r.id=$1", [id]);
     return result.rowCount ? mapRequest(result.rows[0]) : null;
   }
 
   async getOwnedRequest(id, actorId) {
-    const result = await this.pool.query("SELECT * FROM build_requests WHERE id=$1 AND actor_id=$2", [id, actorId]);
+    const result = await this.pool.query("SELECT r.*,a.expires_at AS artifact_expires_at FROM build_requests r LEFT JOIN build_artifacts a ON a.request_id=r.id WHERE r.id=$1 AND r.actor_id=$2", [id, actorId]);
     return result.rowCount ? mapRequest(result.rows[0]) : null;
   }
 
@@ -88,7 +88,7 @@ export class PostgresBuildStore {
 
   async listHistory(actorId, limit = 50, offset = 0) {
     const result = await this.pool.query(
-      "SELECT * FROM build_requests WHERE actor_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+      "SELECT r.*,a.expires_at AS artifact_expires_at FROM build_requests r LEFT JOIN build_artifacts a ON a.request_id=r.id WHERE r.actor_id=$1 ORDER BY r.created_at DESC LIMIT $2 OFFSET $3",
       [actorId, Math.min(Math.max(limit,1),100), Math.max(offset,0)]
     );
     return result.rows.map(mapRequest);
@@ -109,7 +109,7 @@ export class PostgresBuildStore {
   }
 
   async findByRunId(runId) {
-    const result=await this.pool.query("SELECT * FROM build_requests WHERE workflow_run_id=$1",[runId]);
+    const result=await this.pool.query("SELECT r.*,a.expires_at AS artifact_expires_at FROM build_requests r LEFT JOIN build_artifacts a ON a.request_id=r.id WHERE r.workflow_run_id=$1",[runId]);
     return result.rowCount?mapRequest(result.rows[0]):null;
   }
 
@@ -202,7 +202,7 @@ function mapRequest(row) {
     ref:row.git_ref, expectedSha:row.expected_sha, sourceSha:row.source_sha,
     status:row.status, workflowRunId:row.workflow_run_id ? Number(row.workflow_run_id) : null,
     workflowRunAttempt:row.workflow_run_attempt, failureCode:row.failure_code,
-    artifact:row.artifact_sha256 ? {sha256:row.artifact_sha256,size:Number(row.artifact_size),objectKey:row.artifact_object_key} : null,
+    artifact:row.artifact_sha256 ? {sha256:row.artifact_sha256,size:Number(row.artifact_size),objectKey:row.artifact_object_key,expiresAt:row.artifact_expires_at} : null,
     createdAt:row.created_at, updatedAt:row.updated_at
   };
 }
