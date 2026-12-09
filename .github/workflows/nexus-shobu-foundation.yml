@@ -1,0 +1,40 @@
+name: Nexus Shobu Foundation
+
+on:
+  push:
+    branches: [feat/nexus-shobu-foundation]
+    paths:
+      - "nexus-shobu/**"
+      - ".github/workflows/nexus-shobu-foundation.yml"
+  pull_request:
+    paths:
+      - "nexus-shobu/**"
+      - ".github/workflows/nexus-shobu-foundation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-shobu-foundation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-foundation:
+    name: Validate catalog, templates and content schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON schema syntax
+        run: python -m json.tool nexus-shobu/schemas/content-pack.schema.json > /dev/null
+
+      - name: Run foundation checks
+        run: python nexus-shobu/tools/validate_foundation.py
