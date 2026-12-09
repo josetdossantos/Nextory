@@ -29,7 +29,7 @@ function fixture(){
  const permissionManager={async authorize({requestId}){return {allow:requestId==="123e4567-e89b-42d3-a456-426614174000"};}};
  const operationGateway={async execute({operation}){return operation();}};
  const github={async dispatch(){calls.dispatch++;return {workflowRunId:987};},async getRunStatus(){return {};}};
- const service=createPersistentOrchestrator({store,identityProvider,permissionManager,operationGateway,github,webhookSecret:"test-webhook-secret-that-is-32-bytes-minimum",workflowId:123});
+ const service=createPersistentOrchestrator({store,identityProvider,permissionManager,operationGateway,github,artifactManager:{async processSuccessfulBuild(){}},artifactStorage:{async createDownloadUrl(){return "https://example.invalid/download";}},webhookSecret:"test-webhook-secret-that-is-32-bytes-minimum",workflowId:123});
  return {service,store,audit,calls};
 }
 test("persistent flow requires a separate human approver before dispatch",async()=>{
