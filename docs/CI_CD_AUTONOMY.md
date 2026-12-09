@@ -117,3 +117,29 @@ O Permission Manager deve controlar as operações feitas pelo NEXORA no disposi
 ## Limitações desta pesquisa
 
 A pesquisa é ampla, mas não exaustiva: não é possível afirmar que todos os sites ou vídeos existentes foram localizados ou assistidos integralmente. Vídeos foram selecionados por tema, descrição, capítulos e informações públicas disponíveis. Recomendações de implementação foram priorizadas a partir de documentação oficial e exemplos de código verificáveis.
+
+
+## Executor isolado — primeira implementação
+
+O PR agora inclui `tools/nexora-agent-executor.mjs`, testes de política e o contrato em [AGENT_SANDBOX.md](AGENT_SANDBOX.md). O executor exige uma imagem OCI com digest imutável, copia apenas arquivos rastreados do Git para um workspace temporário, desliga a rede, remove capacidades Linux, usa usuário não-root, aplica limites de recursos e verifica a allowlist após a execução. O resultado é um candidato empacotado, nunca um commit ou publicação automática.
+
+**Limitação deliberada:** ainda não existe uma imagem OCI oficial do agente NEXORA nem um adaptador de inferência conectado. Portanto, esta entrega implementa o executor e seu contrato de segurança, não afirma que um agente autônomo já está operando. A execução real fica bloqueada até a imagem runner ser construída, revisada, publicada e fixada por digest. O Permission Manager continua sendo o autorizador de tarefas e operações.
+
+## Fixação das GitHub Actions
+
+As oito integrações usadas pelo workflow Android foram fixadas a commits completos, com comentários de versão para revisão:
+
+| Integração | Commit fixado |
+|---|---|
+| checkout | `11bd71901bbe5b1630ceea73d27597364c9af683` |
+| setup-node | `49933ea5288caeca8642d1e84afbd3f7d6820020` |
+| setup-java | `dded0888837ed1f317902acf8a20df0ad188d165` |
+| setup-android | `9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407` |
+| setup-gradle | `af1da67850ed9a4cedd57bfd976089dd991e2582` |
+| android-emulator-runner | `a421e43855164a8197daf9d8d40fe71c6996bb0d` |
+| upload-artifact | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| download-artifact | `d3f86a106a0bac45b974a628896c90dbdf5c8093` |
+
+O workflow agora usa permissões globais vazias; build recebe somente `contents: read`; apenas a etapa separada de publicação recebe `contents: write`. O checkout não persiste credenciais Git no workspace.
+
+**Próxima camada recomendada:** gerar e manter `.github/workflows/actions.lock` com `gh actions-lock`. Esse lockfile é superior ao pin manual porque também registra dependências transitivas. Ele é gerado pela extensão oficial do GitHub CLI e não deve ser editado manualmente. O PR documenta o procedimento; ainda não declaro o lockfile gerado nem validado.
