@@ -98,8 +98,11 @@ export function createPersistentOrchestrator({
           run.headBranch===request.ref && /^[a-f0-9]{40}$/i.test(run.headSha ?? "") &&
           (!request.expectedSha || run.headSha.toLowerCase()===request.expectedSha)) {
         const status=run.conclusion==="success"?"succeeded":run.conclusion?"failed":run.status==="in_progress"?"running":"queued";
-        await store.setStatus(requestId,status,{sourceSha:run.headSha.toLowerCase(),workflowRunAttempt:run.runAttempt});
-        await store.recordAudit({requestId,actorId:actor.id,type:"build.status_reconciled",decision:status,metadata:{workflowRunId:run.runId ?? request.workflowRunId,headSha:run.headSha}});
+        const sourceSha=run.headSha.toLowerCase();
+        if(request.status!==status||request.sourceSha!==sourceSha||request.workflowRunAttempt!==run.runAttempt){
+          await store.setStatus(requestId,status,{sourceSha,workflowRunAttempt:run.runAttempt});
+          await store.recordAudit({requestId,actorId:actor.id,type:"build.status_reconciled",decision:status,metadata:{workflowRunId:request.workflowRunId,headSha:run.headSha}});
+        }
       }
     }
     return store.getOwnedRequest(requestId,actor.id);
@@ -176,6 +179,9 @@ export function createPersistentOrchestrator({
     }
     if (!["queued","running"].includes(request.status)) return {accepted:true,duplicate:false,ignored:true};
     const status=run.conclusion==="success"?"succeeded":run.conclusion?"failed":run.status==="in_progress"?"running":"queued";
+    if(request.status===status&&request.sourceSha===run.head_sha&&request.workflowRunAttempt===run.run_attempt){
+      return {accepted:true,duplicate:false,ignored:true};
+    }
     await store.setStatus(request.id,status,{sourceSha:run.head_sha,workflowRunAttempt:run.run_attempt});
     await store.recordAudit({requestId:request.id,type:"build.webhook_update",decision:status,metadata:{deliveryId,workflowRunId:run.id,headSha:run.head_sha}});
     return {accepted:true,duplicate:false,updated:true};
