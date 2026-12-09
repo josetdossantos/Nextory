@@ -51,6 +51,7 @@ test("artifact manager verifies manifest, checksum and package before private st
   store:{async attachArtifact(v){attached=v;},async recordAudit(){}},
   storage:{async put(v){stored=v;}},
   verifier:{async verify(){return {valid:true,packageId:"com.nexora.superapp",certificateSha256:"d".repeat(64)};}},
+  operationGateway:{async execute({operation}){return operation();}},
   retentionDays:30
  });
  const request={id:"request-1",actorId:"owner",projectId:"nexora",target:"android-debug",status:"succeeded",workflowRunId:55,sourceSha:"a".repeat(40),workflowRunAttempt:1,ref:"main"};
