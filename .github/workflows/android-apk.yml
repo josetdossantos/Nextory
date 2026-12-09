@@ -197,11 +197,28 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Export Ninja Shobu Godot debug APK
+      - name: Validate debug signing material
+        run: |
+          test -s "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          keytool -list -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -storepass android -alias androiddebugkey
+
+      - name: Export Ninja Shobu Godot unsigned debug APK
         run: |
           mkdir -p build/godot
-          godot --headless --verbose --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-debug.apk"
-          test -s build/godot/ninja-shobu-godot-debug.apk
+          godot --headless --verbose --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-unsigned.apk"
+          test -s build/godot/ninja-shobu-godot-unsigned.apk
+
+      - name: Sign Ninja Shobu debug APK
+        run: |
+          APK="build/godot/ninja-shobu-godot-unsigned.apk"
+          SIGNED="build/godot/ninja-shobu-godot-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" \
+            --ks-key-alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" \
+            --ks-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --key-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --out "$SIGNED" "$APK"
+          test -s "$SIGNED"
 
       - name: Verify Godot APK and checksum
         id: verify_godot_apk
