@@ -13,7 +13,7 @@ export class PostgresBuildStore {
     await this.pool.query(sql);
   }
 
-  async createIdempotentRequest({ actorId, idempotencyKey, build }) {
+  async createIdempotentRequest({ actorId, actorRoles = [], idempotencyKey, build }) {
     const client = await this.pool.connect();
     const requestId = randomUUID();
     const requestFingerprint = fingerprint(build);
@@ -21,10 +21,10 @@ export class PostgresBuildStore {
       await client.query("BEGIN");
       const inserted = await client.query(
         `INSERT INTO build_requests
-          (id, actor_id, project_id, target, git_ref, expected_sha, status)
-         VALUES ($1,$2,$3,$4,$5,$6,'awaiting_approval')
+          (id, actor_id, actor_roles, project_id, target, git_ref, expected_sha, status)
+         VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7,'awaiting_approval')
          ON CONFLICT (id) DO NOTHING RETURNING id`,
-        [requestId, actorId, build.projectId, build.target, build.ref, build.expectedSha]
+        [requestId, actorId, JSON.stringify(actorRoles), build.projectId, build.target, build.ref, build.expectedSha]
       );
       if (inserted.rowCount !== 1) throw new Error("Could not reserve build request ID.");
       const keyInsert = await client.query(
@@ -94,6 +94,40 @@ export class PostgresBuildStore {
     return this.getRequest(id);
   }
 
+  async findByRunId(runId) {
+    const result=await this.pool.query("SELECT * FROM build_requests WHERE workflow_run_id=$1",[runId]);
+    return result.rowCount?mapRequest(result.rows[0]):null;
+  }
+
+  async claimDispatch(requestId) {
+    const result=await this.pool.query(
+      "UPDATE build_requests SET status='dispatching',updated_at=now() WHERE id=$1 AND status='authorized' RETURNING id",
+      [requestId]
+    );
+    return result.rowCount===1;
+  }
+
+  async attachArtifact({requestId,objectKey,sha256,size,packageId,certificateSha256,expiresAt}) {
+    const client=await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `INSERT INTO build_artifacts(request_id,object_key,sha256,size_bytes,package_id,signing_cert_sha256,verified_at,expires_at)
+         VALUES($1,$2,$3,$4,$5,$6,now(),$7)
+         ON CONFLICT(request_id) DO UPDATE SET object_key=EXCLUDED.object_key,sha256=EXCLUDED.sha256,
+         size_bytes=EXCLUDED.size_bytes,package_id=EXCLUDED.package_id,signing_cert_sha256=EXCLUDED.signing_cert_sha256,
+         verified_at=now(),expires_at=EXCLUDED.expires_at`,
+        [requestId,objectKey,sha256,size,packageId,certificateSha256,expiresAt]
+      );
+      await client.query(
+        "UPDATE build_requests SET status='ready',artifact_sha256=$2,artifact_size=$3,artifact_object_key=$4,updated_at=now() WHERE id=$1",
+        [requestId,sha256,size,objectKey]
+      );
+      await client.query("COMMIT");
+    } catch(error) { try { await client.query("ROLLBACK"); } catch {} throw error; }
+    finally { client.release(); }
+  }
+
   async createApproval(requestId, requestedBy) {
     await this.pool.query(
       "INSERT INTO build_approvals(id,request_id,requested_by,decision) VALUES ($1,$2,$3,'pending')",
@@ -146,7 +180,7 @@ export class PostgresBuildStore {
 
 function mapRequest(row) {
   return {
-    id:row.id, actorId:row.actor_id, projectId:row.project_id, target:row.target,
+    id:row.id, actorId:row.actor_id, actorRoles:row.actor_roles ?? [], projectId:row.project_id, target:row.target,
     ref:row.git_ref, expectedSha:row.expected_sha, sourceSha:row.source_sha,
     status:row.status, workflowRunId:row.workflow_run_id ? Number(row.workflow_run_id) : null,
     workflowRunAttempt:row.workflow_run_attempt, failureCode:row.failure_code,
