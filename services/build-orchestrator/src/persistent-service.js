@@ -126,7 +126,11 @@ export function createPersistentOrchestrator({
       await store.setStatus(requestId,"expired",{failureCode:"ARTIFACT_EXPIRED"});
       throw new OrchestratorError("ARTIFACT_EXPIRED","Artifact retention period has ended.",410);
     }
-    const url=await artifactStorage.createDownloadUrl(request.artifact.objectKey,{expiresIn:60});
+    const url=await operationGateway.execute({
+      actor:{id:actor.id},capability:"artifact:download",resource:"build-artifacts",
+      authorization:{allow:true,ownerAuthenticated:true},requestId,
+      operation:()=>artifactStorage.createDownloadUrl(request.artifact.objectKey,{expiresIn:60})
+    });
     await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_download_authorized",decision:"allow",metadata:{sha256:request.artifact.sha256}});
     return {url,expiresIn:60,sha256:request.artifact.sha256,size:request.artifact.size};
   }
