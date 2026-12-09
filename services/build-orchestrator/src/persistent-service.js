@@ -113,7 +113,7 @@ export function createPersistentOrchestrator({
         await artifactManager.processSuccessfulBuild(request);
       } catch(error) {
         await store.setStatus(requestId,"verification_failed",{failureCode:"ARTIFACT_VERIFICATION_FAILED"});
-        await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_failed",decision:"verification_failed",metadata:{reason:error?.message ?? "unknown"}});
+        await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_failed",decision:"verification_failed",metadata:{code:error?.code ?? "ARTIFACT_PROCESSING_FAILED"}});
         throw new OrchestratorError("ARTIFACT_VERIFICATION_FAILED","Artifact could not be verified and stored.",422);
       }
       request=await store.getOwnedRequest(requestId,actor.id);
@@ -124,6 +124,12 @@ export function createPersistentOrchestrator({
     const url=await artifactStorage.createDownloadUrl(request.artifact.objectKey,{expiresIn:60});
     await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_download_authorized",decision:"allow",metadata:{sha256:request.artifact.sha256}});
     return {url,expiresIn:60,sha256:request.artifact.sha256,size:request.artifact.size};
+  }
+
+  async function listPendingApprovals({credential,limit=50}) {
+    const actor=await authenticate(credential);
+    if (!actor.roles?.includes("build:approve")) throw new OrchestratorError("APPROVER_ROLE_REQUIRED","Approver role is required.",403);
+    return store.listPendingApprovals(limit);
   }
 
   async function listHistory({credential,limit=50,offset=0}) {
@@ -169,5 +175,5 @@ export function createPersistentOrchestrator({
     return {accepted:true,duplicate:false,updated:true};
   }
 
-  return Object.freeze({createBuildRequest,approveBuildRequest,getBuildRequest,getArtifactDownload,listHistory,handleWebhook});
+  return Object.freeze({createBuildRequest,approveBuildRequest,getBuildRequest,getArtifactDownload,listHistory,listPendingApprovals,handleWebhook});
 }
