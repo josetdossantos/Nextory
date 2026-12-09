@@ -108,7 +108,7 @@ class MainActivity : Activity() {
                 .put("notice", "Solicitação preparada pelo protótipo NEXORA Studio. Nenhuma compilação foi iniciada.")
             runOnUiThread {
                 runCatching {
-                    permissionManager.track("build", "request_shared") {
+                    permissionManager.track("build", "request_chooser_opened") {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_SUBJECT, "NEXORA Studio — solicitação de build")
