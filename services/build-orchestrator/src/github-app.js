@@ -67,7 +67,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
         repository:data.repository?.full_name,
         status:data.status, conclusion:data.conclusion,
         headSha:data.head_sha, headBranch:data.head_branch,
-        workflowId:data.workflow_id, runAttempt:data.run_attempt
+        workflowId:data.workflow_id, event:data.event, runAttempt:data.run_attempt
       };
     }
   };
