@@ -1,0 +1,8 @@
+NAME="NEXORA OS"
+PRETTY_NAME="NEXORA OS Experimental"
+ID=nexora
+ID_LIKE=linux
+VERSION="0.1.0-dev"
+VERSION_ID="0.1.0"
+VERSION_CODENAME=foundation
+BUILD_ID=buildroot-qemu-x86_64
