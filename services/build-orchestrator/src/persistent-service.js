@@ -2,10 +2,10 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { OrchestratorError, validateBuildInput } from "./core.js";
 
 export function createPersistentOrchestrator({
-  store, identityProvider, permissionManager, operationGateway, github,
+  store, identityProvider, permissionManager, operationGateway, github, artifactManager, artifactStorage,
   webhookSecret, workflowId, now=()=>new Date()
 }) {
-  for (const [name,value] of Object.entries({store,identityProvider,permissionManager,operationGateway,github})) {
+  for (const [name,value] of Object.entries({store,identityProvider,permissionManager,operationGateway,github,artifactManager,artifactStorage})) {
     if (!value) throw new Error(`Missing production dependency: ${name}`);
   }
   if (typeof webhookSecret!=="string" || webhookSecret.length<32) {
@@ -102,6 +102,28 @@ export function createPersistentOrchestrator({
     return store.getOwnedRequest(requestId,actor.id);
   }
 
+  async function getArtifactDownload({credential,requestId}) {
+    const actor=await authenticate(credential);
+    let request=await store.getOwnedRequest(requestId,actor.id);
+    if (!request) throw new OrchestratorError("NOT_FOUND","Build request not found.",404);
+    if (request.status==="succeeded" && !request.artifact) {
+      try {
+        await artifactManager.processSuccessfulBuild(request);
+      } catch(error) {
+        await store.setStatus(requestId,"verification_failed",{failureCode:"ARTIFACT_VERIFICATION_FAILED"});
+        await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_failed",decision:"verification_failed",metadata:{reason:error?.message ?? "unknown"}});
+        throw new OrchestratorError("ARTIFACT_VERIFICATION_FAILED","Artifact could not be verified and stored.",422);
+      }
+      request=await store.getOwnedRequest(requestId,actor.id);
+    }
+    if (request.status!=="ready" || !request.artifact?.objectKey) {
+      throw new OrchestratorError("ARTIFACT_NOT_READY","Verified artifact is not ready for download.",409);
+    }
+    const url=await artifactStorage.createDownloadUrl(request.artifact.objectKey,{expiresIn:60});
+    await store.recordAudit({requestId,actorId:actor.id,type:"build.artifact_download_authorized",decision:"allow",metadata:{sha256:request.artifact.sha256}});
+    return {url,expiresIn:60,sha256:request.artifact.sha256,size:request.artifact.size};
+  }
+
   async function listHistory({credential,limit=50,offset=0}) {
     const actor=await authenticate(credential);
     return store.listHistory(actor.id,limit,offset);
@@ -133,7 +155,7 @@ export function createPersistentOrchestrator({
       return {accepted:true,duplicate:false,ignored:true};
     }
     const request=await store.findByRunId(run.id);
-    if (!request || run.head_branch!==request.ref ||
+    if (!request || run.head_branch!==request.ref || !/^[a-f0-9]{40}$/i.test(run.head_sha ?? "") ||
         (request.expectedSha && run.head_sha!==request.expectedSha)) {
       return {accepted:true,duplicate:false,ignored:true};
     }
@@ -143,5 +165,5 @@ export function createPersistentOrchestrator({
     return {accepted:true,duplicate:false,updated:true};
   }
 
-  return Object.freeze({createBuildRequest,approveBuildRequest,getBuildRequest,listHistory,handleWebhook});
+  return Object.freeze({createBuildRequest,approveBuildRequest,getBuildRequest,getArtifactDownload,listHistory,handleWebhook});
 }
