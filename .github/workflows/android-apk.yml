@@ -20,6 +20,7 @@ on:
       - 'build.gradle'
       - 'gradle.properties'
       - 'app/**'
+      - 'ninja-shobu/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
