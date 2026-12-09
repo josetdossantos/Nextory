@@ -6,6 +6,7 @@ import pg from "pg";
 import {PostgresBuildStore} from "../src/postgres-store.js";
 import {createPersistentOrchestrator} from "../src/persistent-service.js";
 import {createOrchestratorHttpServer} from "../src/server.js";
+import {createDatabasePermissionManager,createDatabaseOperationGateway} from "../src/identity-provider.js";
 
 const url=process.env.TEST_DATABASE_URL;
 const webhookSecret="http-e2e-webhook-secret-at-least-32-bytes";
@@ -20,8 +21,9 @@ before(async()=>{
   approver:{id:"http-approver-"+randomUUID(),active:true,roles:["build:approve"]}
  };
  const identityProvider={async authenticate(token){return identities[token]??null;}};
- const permissionManager={async checkGrant({actor}){return {allow:actor.roles.includes("build:request")};},async authorize({requestId,actor}){return {allow:actor.roles.includes("build:request")&&!!requestId};}};
- const operationGateway={async execute({operation}){return operation();}};
+ await store.grantBuildPermission({actorId:identities.requester.id,projectId:"nexora",target:"android-debug",ref:"main",grantedBy:"integration-admin"});
+ const permissionManager=createDatabasePermissionManager(pool);
+ const operationGateway=createDatabaseOperationGateway(pool);
  const github={
   async dispatch(){return {workflowRunId:7654321};},
   async getRunStatus(){return {repository:"josetdossantos/Nextory",workflowId:445384829,headBranch:"main",headSha:"c".repeat(40),status:"completed",conclusion:"success",runAttempt:1};}
@@ -76,4 +78,5 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  const denied=await fetch(baseUrl+`/v1/build-requests/${request.id}`,{headers:{authorization:"Bearer approver"}});
  assert.equal(denied.status,404);
  await pool.query("DELETE FROM build_requests WHERE id=$1",[request.id]);
+ await pool.query("UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now() WHERE actor_id=$1 AND active=true",[requester.id,"integration-admin"]);
 });
