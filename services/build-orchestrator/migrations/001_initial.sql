@@ -1,7 +1,6 @@
 CREATE TABLE IF NOT EXISTS build_requests (
   id UUID PRIMARY KEY,
   actor_id TEXT NOT NULL,
-  actor_roles JSONB NOT NULL DEFAULT '[]'::jsonb,
   project_id TEXT NOT NULL,
   target TEXT NOT NULL,
   git_ref TEXT NOT NULL,
