@@ -4,7 +4,7 @@ O executor Node.js roda um agente em uma cópia descartável do repositório. El
 
 - Copia apenas arquivos rastreados pelo Git; não copia .git, arquivos locais não rastreados ou credenciais.
 - Exige imagem OCI fixada por digest completo @sha256.
-- Docker com rede desabilitada, rootfs somente leitura, capacidades removidas, usuário não-root, limites de processos/memória/CPU e /tmp efêmero.
+- Docker com rede desabilitada, rootfs somente leitura, capacidades removidas, usuário não-root com UID/GID igual ao processo host que criou os arquivos, limites de processos/memória/CPU e /tmp efêmero.
 - Monta apenas workspace (escrita) e tarefa JSON (somente leitura).
 - Bloqueia symlinks, arquivos especiais, alterações fora da allowlist e workspaces acima dos limites.
 - Exporta candidate.tar.gz e manifest.json com status ready_for_human_review.
