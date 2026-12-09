@@ -45,5 +45,5 @@ test("postgres persists idempotency, approvals, history, audit and webhook deliv
  assert.equal(await store.recordWebhookDelivery({deliveryId:"delivery-"+actor,eventName:"workflow_run",payloadSha256:"c".repeat(64)}),false);
  const history=await store.listHistory(actor);
  assert.ok(history.some(x=>x.id===first.request.id));
- await pool.query("DELETE FROM build_requests WHERE id=$1",[first.request.id]);
+
 });
