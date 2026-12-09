@@ -20,23 +20,24 @@ A verificação, o teste em emulador e o upload do APK Godot foram corretamente 
 
 Na mesma execução, o job NEXORA passou testes, build, verificação de assinatura e smoke test no emulador Android API 35.
 
-## Causa técnica mais provável
+## Diagnóstico atualizado da causa
 
-O workflow anterior gravava as preferências em:
+A hipótese inicial era que o arquivo de preferências tinha sufixo incorreto. A execução posterior mostrou que o Godot 4.5.1 carregou `editor_settings-4.5.tres` com sucesso, e as verificações dos caminhos e pacotes também passaram. Portanto, **essa hipótese não explica a falha restante**.
 
-`~/.config/godot/editor_settings-4.tres`
+O erro retornado pelo CLI continua genérico: `Cannot export project with preset "Android" due to configuration errors`. O log não expõe qual opção do preset está inválida. Ainda não há evidência suficiente para atribuir a causa a uma única configuração.
 
-Mas o log do Godot 4.5.1 mostra que o editor carrega:
+Próxima investigação técnica:
+- comparar `export_presets.cfg` com um preset Android recém-gerado pelo próprio Godot 4.5.1;
+- validar as opções e os valores do preset contra `EditorExportPlatformAndroid` da mesma versão;
+- inspecionar credenciais exportáveis e configurações confidenciais fora do repositório;
+- capturar os avisos de validação do editor antes da exportação, em vez de confiar apenas na mensagem final do CLI;
+- evitar reinstalar `cmdline-tools;latest` se o runner já tiver uma instalação válida, para eliminar a criação de diretórios duplicados como `latest-2`.
 
-`~/.config/godot/editor_settings-4.5.tres`
-
-Godot 4.3+ usa arquivo de preferências com sufixo major.minor. Portanto, a configuração anterior podia não ser carregada e os caminhos de Android SDK e Java permaneciam ausentes para o exportador.
-
-Isso coincide com a validação do exportador Android no código-fonte Godot: ele verifica os caminhos e a presença dos pacotes SDK e do adb antes de permitir exportar. O projeto Godot mantém o preset em `export_presets.cfg`, enquanto preferências do editor são externas ao projeto.
+A correção do caminho de preferências permanece válida como configuração, mas não deve ser apresentada como solução confirmada para a exportação.
 
 ## Correções aplicadas ao pipeline
 
-1. Corrigido o nome do arquivo para `editor_settings-4.5.tres`.
+1. Corrigido o nome do arquivo de preferências para `editor_settings-4.5.tres`; o log posterior confirmou que ele é carregado.
 2. Configurados explicitamente os caminhos do Android SDK e Java SDK.
 3. Adicionadas verificações prévias para adb, Platform 35, Build Tools 35, NDK 28.1 e CMake 3.10.2.
 4. Aceitação explícita das licenças do Android SDK.
@@ -44,8 +45,9 @@ Isso coincide com a validação do exportador Android no código-fonte Godot: el
 6. Mantida uma keystore temporária de debug; nenhuma chave de produção é usada.
 7. O upload do APK Godot agora depende da verificação do arquivo, assinatura e identificador de pacote.
 8. A CI passa a executar também em pushes na branch de fundação, permitindo validar a correção sem alterar a branch principal.
-9. Habilitado ABI x86_64 além de ARM64 no preset: o APK pode ser instalado no emulador x86_64 da CI e no aparelho ARM64, evitando incompatibilidade de arquitetura durante o smoke test.
-10. Alterado o application ID do protótipo 3D para `com.ninjashobu.game3d`, permitindo instalação paralela ao Ninja Shobu legado sem sobrescrevê-lo.
+9. Habilitado ABI x86_64 além de ARM64 no preset para o emulador e o aparelho.
+10. Alterado o application ID do protótipo 3D para `com.ninjashobu.game3d`, permitindo instalação paralela ao Ninja Shobu legado.
+11. A causa da falha de exportação ainda está aberta; a configuração de preferências corrigida não eliminou o erro genérico.
 
 ## Plano de validação obrigatório
 
