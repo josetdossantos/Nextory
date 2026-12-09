@@ -104,6 +104,7 @@ export function createPersistentOrchestrator({
 
   async function getArtifactDownload({credential,requestId}) {
     const actor=await authenticate(credential);
+    await getBuildRequest({credential,requestId});
     let request=await store.getOwnedRequest(requestId,actor.id);
     if (!request) throw new OrchestratorError("NOT_FOUND","Build request not found.",404);
     if (request.status==="succeeded" && !request.artifact) {
