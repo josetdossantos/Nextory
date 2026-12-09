@@ -178,6 +178,9 @@ jobs:
       - name: Import Godot project
         run: godot --headless --editor --path ninja-shobu-godot --import --quit
 
+      - name: Test modular equipment slots
+        run: godot --headless --path ninja-shobu-godot --script res://tests/test_equipment_manager.gd
+
       - name: Verify Godot export templates
         run: |
           TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.5.1.stable"
