@@ -81,7 +81,7 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
   body:JSON.stringify({projectId:"nexora",target:"android-debug",ref:"main",expectedSha:"c".repeat(40)})
  });
  const secondRequest=await secondCreated.json();
-
+ await pool.query("UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now() WHERE id=$1",[grantId,"integration-admin"]);
  const revokedApproval=await fetch(baseUrl+`/v1/build-requests/${secondRequest.id}/approve`,{
   method:"POST",headers:{"content-type":"application/json","authorization":"Bearer approver"},
   body:JSON.stringify({allow:true,reason:"Grant revoked during test"})
@@ -93,5 +93,4 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  const denied=await fetch(baseUrl+`/v1/build-requests/${request.id}`,{headers:{authorization:"Bearer approver"}});
  assert.equal(denied.status,404);
  await pool.query("DELETE FROM build_requests WHERE id=$1",[request.id]);
- await pool.query("UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now() WHERE id=$1",[grantId,"integration-admin"]);
 });
