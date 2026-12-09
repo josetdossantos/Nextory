@@ -25,6 +25,6 @@ test('Ninja Shobu global web edition is installable and offline-capable', async 
   assert.ok(html.includes('./manifest.webmanifest'));
   assert.ok(html.includes('navigator.serviceWorker.register'));
   assert.ok(html.includes('ninjaShobuLeveSaveV2'));
-  assert.ok(manifest.includes('"display":"fullscreen"'));
+  assert.equal(JSON.parse(manifest).display, 'fullscreen');
   assert.ok(worker.includes("self.addEventListener('fetch'"));
 });
