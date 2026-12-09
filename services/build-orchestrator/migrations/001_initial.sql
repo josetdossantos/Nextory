@@ -32,6 +32,27 @@ CREATE TABLE IF NOT EXISTS build_idempotency (
   PRIMARY KEY(actor_id, idempotency_key)
 );
 
+CREATE TABLE IF NOT EXISTS build_permission_grants (
+  id UUID PRIMARY KEY,
+  actor_id TEXT NOT NULL,
+  capability TEXT NOT NULL CHECK (capability='build:request'),
+  resource TEXT NOT NULL CHECK (resource='josetdossantos/Nextory'),
+  project_id TEXT NOT NULL,
+  target TEXT NOT NULL,
+  git_ref TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT true,
+  expires_at TIMESTAMPTZ,
+  granted_by TEXT NOT NULL,
+  revoked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at TIMESTAMPTZ,
+  CHECK ((active AND revoked_at IS NULL AND revoked_by IS NULL) OR
+         (NOT active AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS build_permission_lookup_idx
+  ON build_permission_grants(actor_id,capability,resource,project_id,target,git_ref)
+  WHERE active=true;
+
 CREATE TABLE IF NOT EXISTS build_approvals (
   id UUID PRIMARY KEY,
   request_id UUID NOT NULL REFERENCES build_requests(id) ON DELETE CASCADE,
