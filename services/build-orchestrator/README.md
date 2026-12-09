@@ -40,4 +40,17 @@ The sample environment file is a variable checklist only. Replace no values with
 
 ### Permission grant administration
 
-The runtime service has no endpoint to grant itself privileges. An administrator provisions a narrowly scoped row in `build_permission_grants` using a separate database administration identity, and revokes it when no longer needed. The service checks the live grant and the independent approval immediately before dispatch. Never grant broad wildcard project/ref scopes.
+The runtime service has no method or API to grant itself privileges. An administrator provisions a narrowly scoped row in `build_permission_grants` using a separate database administration identity, and revokes it when no longer needed. The runtime database role receives SELECT-only access to this table. The service checks the live grant and the independent approval immediately before dispatch. Never grant broad wildcard project/ref scopes.
+ 
+Example administrative grant (run only with the separate database administration identity):
+
+```sql
+INSERT INTO build_permission_grants
+  (id, actor_id, capability, resource, project_id, target, git_ref, granted_by)
+VALUES
+  (gen_random_uuid(), 'OIDC_SUBJECT_ID', 'build:request', 'josetdossantos/Nextory',
+   'nexora', 'android-debug', 'feat/ninja-shobu-0.2-world-combat-story', 'ADMIN_SUBJECT_ID');
+```
+
+Revoke by grant ID with `UPDATE build_permission_grants SET active=false, revoked_by='ADMIN_SUBJECT_ID', revoked_at=now() WHERE id='GRANT_UUID' AND active=true;`
+
