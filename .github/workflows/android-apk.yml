@@ -9,6 +9,7 @@ on:
       - 'build.gradle'
       - 'gradle.properties'
       - 'app/**'
+      - 'ninjashobu/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
