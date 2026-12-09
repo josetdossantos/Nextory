@@ -162,6 +162,7 @@ export function createPersistentOrchestrator({
         (request.expectedSha && run.head_sha!==request.expectedSha)) {
       return {accepted:true,duplicate:false,ignored:true};
     }
+    if (!["queued","running"].includes(request.status)) return {accepted:true,duplicate:false,ignored:true};
     const status=run.conclusion==="success"?"succeeded":run.conclusion?"failed":run.status==="in_progress"?"running":"queued";
     await store.setStatus(request.id,status,{sourceSha:run.head_sha,workflowRunAttempt:run.run_attempt});
     await store.recordAudit({requestId:request.id,type:"build.webhook_update",decision:status,metadata:{deliveryId,workflowRunId:run.id,headSha:run.head_sha}});
