@@ -28,7 +28,7 @@ export function createPersistentOrchestrator({
     const grant=await permissionManager.checkGrant({actor,scope:{projectId:build.projectId,target:build.target,ref:build.ref}});
     if(grant?.allow!==true) throw new OrchestratorError("PERMISSION_DENIED","No active build permission grant exists for this scope.",403);
     const result=await store.createIdempotentRequest({
-      actorId:actor.id,actorRoles:actor.roles ?? [],idempotencyKey,build
+      actorId:actor.id,idempotencyKey,build
     });
     return result.request;
   }
@@ -47,7 +47,7 @@ export function createPersistentOrchestrator({
     if (!decided) throw new OrchestratorError("APPROVAL_ALREADY_DECIDED","No pending approval exists.",409);
     if (!allow) return decided;
 
-    const requester={id:decided.actorId,active:true,roles:decided.actorRoles ?? []};
+    const requester={id:decided.actorId,active:true};
     const scope={projectId:decided.projectId,target:decided.target,ref:decided.ref};
     const decision=await permissionManager.authorize({
       actor:requester,capability:"build:dispatch",resource:"josetdossantos/Nextory",scope,requestId
