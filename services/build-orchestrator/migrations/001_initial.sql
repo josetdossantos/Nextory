@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS build_approvals_request_idx ON build_approvals(reques
 CREATE TABLE IF NOT EXISTS build_audit (
   sequence BIGSERIAL PRIMARY KEY,
   event_id UUID NOT NULL UNIQUE,
-  request_id UUID REFERENCES build_requests(id) ON DELETE SET NULL,
+  request_id UUID,
   actor_id TEXT,
   event_type TEXT NOT NULL,
   decision TEXT,
@@ -74,3 +74,14 @@ CREATE TABLE IF NOT EXISTS build_artifacts (
   verified_at TIMESTAMPTZ NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE OR REPLACE FUNCTION reject_build_audit_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'build_audit is append-only';
+END;
+$$;
+DROP TRIGGER IF EXISTS build_audit_append_only ON build_audit;
+CREATE TRIGGER build_audit_append_only
+BEFORE UPDATE OR DELETE ON build_audit
+FOR EACH ROW EXECUTE FUNCTION reject_build_audit_mutation();
