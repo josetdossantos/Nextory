@@ -4,8 +4,11 @@ import { PostgresBuildStore } from "./postgres-store.js";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createPersistentOrchestrator } from "./persistent-service.js";
 import { createOrchestratorHttpServer } from "./server.js";
+import {createAndroidArtifactVerifier} from "./artifact-verifier.js";
+import {createPrivateS3ArtifactStore} from "./private-artifact-store.js";
+import {createArtifactManager} from "./artifact-manager.js";
 
-const required=["DATABASE_URL","OIDC_ISSUER","OIDC_AUDIENCE","OIDC_JWKS_URL","OIDC_ALLOWED_SUBJECTS","GITHUB_APP_ID","GITHUB_APP_INSTALLATION_ID","GITHUB_APP_PRIVATE_KEY_PEM","GITHUB_WEBHOOK_SECRET","GITHUB_WORKFLOW_ID"];
+const required=["DATABASE_URL","OIDC_ISSUER","OIDC_AUDIENCE","OIDC_JWKS_URL","OIDC_ALLOWED_SUBJECTS","GITHUB_APP_ID","GITHUB_APP_INSTALLATION_ID","GITHUB_APP_PRIVATE_KEY_PEM","GITHUB_WEBHOOK_SECRET","GITHUB_WORKFLOW_ID","ARTIFACT_BUCKET","AWS_REGION","AAPT_PATH","APKSIGNER_PATH"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
 
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="true"?{rejectUnauthorized:true}:undefined,max:10});
@@ -24,12 +27,26 @@ const github=createGitHubAppAdapter({
   installationId:Number(process.env.GITHUB_APP_INSTALLATION_ID),
   privateKey:process.env.GITHUB_APP_PRIVATE_KEY_PEM.replace(/\\n/g,"\n")
 });
+const artifactStorage=createPrivateS3ArtifactStore({
+  bucket:process.env.ARTIFACT_BUCKET,region:process.env.AWS_REGION,
+  endpoint:process.env.ARTIFACT_S3_ENDPOINT,
+  forcePathStyle:process.env.ARTIFACT_S3_FORCE_PATH_STYLE==="true"
+});
+const artifactVerifier=createAndroidArtifactVerifier({
+  aaptPath:process.env.AAPT_PATH,apksignerPath:process.env.APKSIGNER_PATH,
+  expectedPackages:{
+    nexora:process.env.EXPECTED_ANDROID_PACKAGE_NEXORA ?? "com.nexora.superapp",
+    "ninja-shobu-godot":process.env.EXPECTED_ANDROID_PACKAGE_NINJA ?? "com.ninjashobu.game3d"
+  },
+  expectedCertificateSha256:process.env.EXPECTED_ANDROID_CERT_SHA256 || undefined
+});
+const artifactManager=createArtifactManager({github,store,storage:artifactStorage,verifier:artifactVerifier,retentionDays:Number(process.env.ARTIFACT_RETENTION_DAYS ?? 30)});
 const orchestrator=createPersistentOrchestrator({
-  store,identityProvider,permissionManager,operationGateway,github,
+  store,identityProvider,permissionManager,operationGateway,github,artifactManager,artifactStorage,
   webhookSecret:process.env.GITHUB_WEBHOOK_SECRET,
   workflowId:Number(process.env.GITHUB_WORKFLOW_ID)
 });
 const server=createOrchestratorHttpServer(orchestrator);
 const port=Number(process.env.PORT ?? 8080);
 server.listen(port,"0.0.0.0",()=>process.stdout.write(`NEXORA Build Orchestrator listening on ${port}\n`));
-for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{await pool.end();process.exit(0);}));
+for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{await pool.end();await artifactStorage.close();process.exit(0);}));
