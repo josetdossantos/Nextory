@@ -17,7 +17,7 @@ test("matches only explicitly allowed paths", () => {
   assert.equal(matchesAllowedPath("secrets/token.txt", ["src/**"]), false);
 });
 test("builds restrictive Docker arguments", () => {
-  const args = buildDockerArgs({ image, workspace: "/tmp/workspace", taskFile: "/tmp/task.json" });
+  const args = buildDockerArgs({ image, workspace: "/tmp/workspace", taskFile: "/tmp/task.json", uid: 10001, gid: 10001 });
   for (const flag of ["--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges:true", "--user=10001:10001"]) assert.ok(args.includes(flag));
   assert.equal(args.includes("--privileged"), false);
   assert.equal(args.some(x => x.includes("docker.sock") || x.includes("GITHUB_TOKEN")), false);
