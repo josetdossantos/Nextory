@@ -139,6 +139,10 @@ export class PostgresBuildStore {
     const client=await this.pool.connect();
     try {
       await client.query("BEGIN");
+      const requestState=await client.query("SELECT status FROM build_requests WHERE id=$1 FOR UPDATE",[requestId]);
+      if (!requestState.rowCount || requestState.rows[0].status!=="awaiting_approval") {
+        await client.query("ROLLBACK"); return null;
+      }
       const pending=await client.query(
         "SELECT id,requested_by FROM build_approvals WHERE request_id=$1 AND decision='pending' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
         [requestId]
