@@ -10,6 +10,7 @@ const PRINCIPAL_TYPES = new Set([
 ]);
 
 const ASSURANCE_LEVELS = new Set(["AAL1", "AAL2", "AAL3"]);
+const IDENTITY_MANAGER_INSTANCES = new WeakSet();
 
 function nonEmpty(value, maxLength = 256) {
   return typeof value === "string" &&
@@ -69,6 +70,11 @@ export class IdentityManager {
     this.#trustedIssuers = new Set(trustedIssuers);
     this.#maxAuthenticationAgeMs = maxAuthenticationAgeMs;
     this.#clock = clock;
+    IDENTITY_MANAGER_INSTANCES.add(this);
+  }
+
+  static isInstance(value) {
+    return Boolean(value && IDENTITY_MANAGER_INSTANCES.has(value));
   }
 
   async authenticate(proof) {
