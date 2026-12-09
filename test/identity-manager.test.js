@@ -54,7 +54,7 @@ test("rejects claims from an untrusted issuer", async () => {
 test("rejects stale authentication claims", async () => {
   const identity = manager();
   await assert.rejects(
-    identity.authenticate(claims({ authenticatedAt: 1 })),
+    identity.authenticate(claims({ authenticatedAt: -300_001 })),
     error => error.code === "STALE_AUTHENTICATION"
   );
 });
