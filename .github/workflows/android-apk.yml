@@ -15,7 +15,7 @@ on:
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
   push:
-    branches: [ main, feat/ninja-shobu-godot4-foundation ]
+    branches: [ main, feat/ninja-shobu-godot4-foundation, feat/ninja-shobu-0.2-world-combat-story ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
