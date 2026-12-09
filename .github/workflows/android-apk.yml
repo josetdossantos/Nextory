@@ -2,6 +2,26 @@ name: NEXORA Android — build, tests and APK
 
 on:
   workflow_dispatch:
+    inputs:
+      project:
+        description: "Projeto autorizado para compilar"
+        required: true
+        type: choice
+        options:
+          - all
+          - nexora
+          - ninja-shobu-godot
+        default: all
+      request_id:
+        description: "Identificador único da solicitação NEXORA"
+        required: false
+        type: string
+        default: ""
+      source_sha:
+        description: "Commit SHA esperado (opcional; deve corresponder ao ref selecionado)"
+        required: false
+        type: string
+        default: ""
   pull_request:
     branches: [ main ]
     paths:
@@ -30,13 +50,35 @@ on:
       - 'docs/NINJA_SHOBU_CHARACTER_PIPELINE.md'
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 jobs:
   build-and-verify:
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      ((github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/feat/ninja-shobu-godot4-foundation' ||
+        github.ref == 'refs/heads/feat/ninja-shobu-0.2-world-combat-story') &&
+       (inputs.project == 'all' || inputs.project == 'nexora'))
     runs-on: ubuntu-latest
     steps:
+      - name: Validate build request context
+        id: request_context
+        env:
+          BUILD_REQUEST_ID: ${{ inputs.request_id }}
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          ACTUAL_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          REQUEST_ID="${BUILD_REQUEST_ID:-ci-${GITHUB_RUN_ID}}"
+          if [[ ! "$REQUEST_ID" =~ ^[A-Za-z0-9._-]{1,80}$ ]]; then
+            echo "Invalid build request ID."
+            exit 1
+          fi
+          if [[ -n "$EXPECTED_SOURCE_SHA" && "$EXPECTED_SOURCE_SHA" != "$ACTUAL_SOURCE_SHA" ]]; then
+            echo "Requested source SHA does not match the selected ref."
+            exit 1
+          fi
+          echo "request_id=$REQUEST_ID" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -88,6 +130,20 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
           sha256sum "$NEXORA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          cat > app/build/outputs/apk/debug/build-manifest.json <<EOF
+          {
+            "schema": "nexora.build-manifest.v1",
+            "requestId": "${{ steps.request_context.outputs.request_id }}",
+            "projectId": "nexora",
+            "target": "android-debug",
+            "sourceSha": "${GITHUB_SHA}",
+            "sourceRef": "${GITHUB_REF}",
+            "workflowRunId": "${GITHUB_RUN_ID}",
+            "workflowRunAttempt": "${GITHUB_RUN_ATTEMPT}",
+            "artifact": "app-debug.apk",
+            "sha256": "$(sha256sum "$NEXORA" | cut -d ' ' -f1)"
+          }
+          EOF
 
       - name: Enable KVM for Android emulator
         run: |
@@ -125,12 +181,36 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
+            app/build/outputs/apk/debug/build-manifest.json
           if-no-files-found: error
           retention-days: 30
 
   godot-android:
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      ((github.ref == 'refs/heads/main' ||
+        github.ref == 'refs/heads/feat/ninja-shobu-godot4-foundation' ||
+        github.ref == 'refs/heads/feat/ninja-shobu-0.2-world-combat-story') &&
+       (inputs.project == 'all' || inputs.project == 'ninja-shobu-godot'))
     runs-on: ubuntu-latest
     steps:
+      - name: Validate build request context
+        id: request_context
+        env:
+          BUILD_REQUEST_ID: ${{ inputs.request_id }}
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          ACTUAL_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          REQUEST_ID="${BUILD_REQUEST_ID:-ci-${GITHUB_RUN_ID}}"
+          if [[ ! "$REQUEST_ID" =~ ^[A-Za-z0-9._-]{1,80}$ ]]; then
+            echo "Invalid build request ID."
+            exit 1
+          fi
+          if [[ -n "$EXPECTED_SOURCE_SHA" && "$EXPECTED_SOURCE_SHA" != "$ACTUAL_SOURCE_SHA" ]]; then
+            echo "Requested source SHA does not match the selected ref."
+            exit 1
+          fi
+          echo "request_id=$REQUEST_ID" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -233,6 +313,20 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.ninjashobu.game3d'"
           sha256sum "$APK" | tee build/godot/SHA256SUMS.txt
+          cat > build/godot/build-manifest.json <<EOF
+          {
+            "schema": "nexora.build-manifest.v1",
+            "requestId": "${{ steps.request_context.outputs.request_id }}",
+            "projectId": "ninja-shobu-godot",
+            "target": "android-debug",
+            "sourceSha": "${GITHUB_SHA}",
+            "sourceRef": "${GITHUB_REF}",
+            "workflowRunId": "${GITHUB_RUN_ID}",
+            "workflowRunAttempt": "${GITHUB_RUN_ATTEMPT}",
+            "artifact": "ninja-shobu-godot-debug.apk",
+            "sha256": "$(sha256sum "$APK" | cut -d ' ' -f1)"
+          }
+          EOF
 
       - name: Ninja Shobu Godot emulator smoke test
         uses: ReactiveCircus/android-emulator-runner@v2
@@ -261,5 +355,6 @@ jobs:
           path: |
             build/godot/ninja-shobu-godot-debug.apk
             build/godot/SHA256SUMS.txt
+            build/godot/build-manifest.json
           if-no-files-found: error
           retention-days: 30
