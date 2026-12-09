@@ -1,0 +1,60 @@
+name: NEXORA OS — Buildroot QEMU prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/nexora-os-buildroot-prototype
+    paths:
+      - "nexora-os/**"
+      - ".github/workflows/nexora-os.yml"
+  pull_request:
+    paths:
+      - "nexora-os/**"
+      - ".github/workflows/nexora-os.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc cpio file rsync unzip wget             python3 perl qemu-system-x86 xz-utils
+
+      - name: Build NEXORA OS image
+        run: |
+          chmod +x nexora-os/scripts/build-qemu.sh
+          JOBS=2 ./nexora-os/scripts/build-qemu.sh
+
+      - name: Boot image in QEMU
+        shell: bash
+        run: |
+          set +e
+          timeout 60s qemu-system-x86_64             -machine accel=tcg -m 512             -kernel nexora-os/output/images/bzImage             -drive file=nexora-os/output/images/rootfs.ext2,if=virtio,format=raw             -append "root=/dev/vda rootwait console=ttyS0"             -nographic -no-reboot > qemu-boot.log 2>&1
+          status=$?
+          set -e
+          cat qemu-boot.log
+          if ! grep -q "NEXORA OS BOOTED" qemu-boot.log; then
+            echo "NEXORA OS boot marker not found (QEMU exit: $status)"
+            exit 1
+          fi
+
+      - name: Upload virtual OS images and boot log
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-os-0.1.0-dev-qemu-x86_64
+          path: |
+            nexora-os/output/images/bzImage
+            nexora-os/output/images/rootfs.ext2
+            nexora-os/output/images/SHA256SUMS
+            qemu-boot.log
+          if-no-files-found: error
+          retention-days: 14
