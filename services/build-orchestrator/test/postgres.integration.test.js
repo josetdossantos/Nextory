@@ -23,6 +23,10 @@ test("postgres persists idempotency, approvals, history, audit and webhook deliv
  assert.equal(replay.request.id,first.request.id);
  await assert.rejects(store.createIdempotentRequest({actorId:actor,actorRoles:["build:request"],idempotencyKey:"integration-key-0001",build:{...build,ref:"feat/ninja-shobu-godot4-foundation"}}),/Idempotency key already used/);
  await assert.rejects(store.decideApproval({requestId:first.request.id,approverId:actor,allow:true}),/Requester cannot approve/);
+ const grantId=await store.grantBuildPermission({actorId:actor,projectId:"nexora",target:"android-debug",ref:"main",grantedBy:"admin-test"});
+ assert.equal(typeof grantId,"string");
+ assert.equal(await store.revokeBuildPermission({grantId,revokedBy:"admin-test"}),true);
+ assert.equal(await store.revokeBuildPermission({grantId,revokedBy:"admin-test"}),false);
  const approved=await store.decideApproval({requestId:first.request.id,approverId:"independent-approver",allow:true,reason:"CI integration test"});
  assert.equal(approved.status,"authorized");
  await store.recordAudit({requestId:first.request.id,actorId:actor,type:"integration.test",decision:"pass"});
