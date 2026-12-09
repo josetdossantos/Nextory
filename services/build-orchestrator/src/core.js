@@ -102,7 +102,7 @@ export function createBuildOrchestrator({
     const request = {
       id: requestId, actorId: actor.id, ...build,
       status: "received", createdAt: now().toISOString(),
-      workflowRunId: null, artifact: null, failure: null
+      workflowRunId: null, sourceSha: null, artifact: null, failure: null
     };
     requests.set(requestId, request);
     idempotency.set(key, { fingerprint, requestId });
@@ -165,7 +165,7 @@ export function createBuildOrchestrator({
       });
       if (status?.repository === BUILD_POLICY.repository &&
           status?.headSha && (!request.expectedSha || status.headSha === request.expectedSha)) {
-        request.status = status.conclusion === "success" ? "succeeded" :
+        request.sourceSha = status.headSha.toLowerCase();\n        request.status = status.conclusion === "success" ? "succeeded" :
           status.conclusion ? "failed" : status.status === "in_progress" ? "running" : "queued";
         request.updatedAt = now().toISOString();
       }
@@ -214,7 +214,7 @@ export function createBuildOrchestrator({
         manifest.projectId !== request.projectId ||
         manifest.target !== request.target ||
         manifest.workflowRunId !== String(request.workflowRunId) ||
-        manifest.sourceSha !== (request.expectedSha ?? manifest.sourceSha) ||
+        manifest.sourceSha !== request.sourceSha ||
         manifest.sha256 !== digest) {
       throw new OrchestratorError("PROVENANCE_MISMATCH", "Artifact manifest does not match the authorized build.");
     }
