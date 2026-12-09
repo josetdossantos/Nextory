@@ -5,16 +5,20 @@ plugins {
 android {
  namespace 'com.nexora.superapp'
  compileSdk 35
- defaultConfig { applicationId 'com.nexora.superapp'; minSdk 26; targetSdk 35; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'; versionCode 11; versionName '0.8.0' }
+ defaultConfig { applicationId 'com.nexora.superapp'; minSdk 26; targetSdk 35; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'; versionCode 12; versionName '0.9.0' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = '17' }
 }
 tasks.register('verifyWebAssets') {
  group='verification'; description='Verifica os módulos web empacotados da NEXORA.'
  doLast {
-  ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/java/com/nexora/superapp/PermissionManager.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
+  ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/assets/dossier/index.html','src/main/assets/space/index.html','src/main/assets/mission/index.html','src/main/java/com/nexora/superapp/PermissionManager.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
   def html=file('src/main/assets/index.html').getText('UTF-8')
-  if(!html.contains('NEXORA Super App 0.8.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')) throw new GradleException('Versão ou navegação web incorreta.')
+  if(!html.contains('NEXORA Super App 0.8.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')||!html.contains('Observatório Terra e Universo')||!html.contains('Missão Humanidade')) throw new GradleException('Versão ou navegação web incorreta.')
+  def space=file('src/main/assets/space/index.html').getText('UTF-8')
+  ['NASA Worldview','Copernicus Browser','James Webb','Euclid','Origem e destino da humanidade'].each { marker -> if(!space.contains(marker)) throw new GradleException('Observatório incompleto: '+marker) }
+  def mission=file('src/main/assets/mission/index.html').getText('UTF-8')
+  ['Missão Humanidade','Insegurança alimentar','LGPD','supervisão humana'].each { marker -> if(!mission.contains(marker)) throw new GradleException('Missão Humanidade incompleta: '+marker) }
   def manifest=file('src/main/AndroidManifest.xml').getText('UTF-8')
   if(!manifest.contains('android:scheme="nexora"')||!manifest.contains('android:host="open"')) throw new GradleException('Deep link scheme não registrado.')
   def bridge=file('src/main/java/com/nexora/superapp/MainActivity.kt').getText('UTF-8')
