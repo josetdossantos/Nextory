@@ -25,18 +25,15 @@ npm test
 npm run check
 ```
 
-## Production adapters still required
+## Production deployment requirements
 
-This module is a tested coordination core, not a live GitHub integration or deployed service. Production must supply:
+- Choose and configure a trusted OIDC issuer. Add only approved user subject IDs to the allowlist; issue `build:request` and `build:approve` roles only to authorized identities. Do not put a static API secret in the APK.
+- Register/install a GitHub App on the Nextory repository only. Grant repository Actions permission only; the service requests an installation token restricted to `Nextory` with `actions: write`. Store its private key and the webhook secret in a secret manager.
+- Provision PostgreSQL and run the migration with a dedicated schema-migration role. The runtime DB role must not own schema objects and must not update/delete `build_audit`.
+- Configure the S3 bucket with Block Public Access, encryption, a lifecycle rule and an IAM workload role limited to the artifact prefix. No static cloud keys in the application.
+- Deploy behind HTTPS termination, rate limiting and request-size limits. Install Android Build Tools 35.0.0 on the worker host for `aapt` and `apksigner`.
+- Generate and commit a package lockfile before production deployment. Run database-backed CI, real ZIP/APK verification tests, and an end-to-end test against a dedicated GitHub App installation.
+- Configure the GitHub App webhook for `workflow_run` events and point it to `POST /v1/github/webhooks`. Configure the same secret in the service secret manager.
+- Keep the Studio disconnected until the full integration test passes. No deployment, credentials, external accounts or paid infrastructure have been provisioned by this code change.
 
-1. Identity provider with revocation/session expiry and TLS termination.
-2. Permission Manager policy backed by durable consent/approval records.
-3. Operation Gateway with execution-time policy recheck.
-4. GitHub App token provider issuing short-lived installation tokens limited to this repository and Actions permissions.
-5. GitHub REST adapter for workflow dispatch and run status.
-6. Durable database for requests, idempotency keys, audit and webhook delivery IDs.
-7. Webhook secret from a secret manager.
-8. Artifact adapter that downloads only the artifact belonging to the exact workflow run, safely inspects ZIP entries (reject absolute paths, traversal and symlinks), checks APK package ID, verifies Android signing certificate and optionally provenance attestations.
-9. Private artifact storage and authenticated, short-lived download/streaming endpoint.
-
-No PAT, GitHub App private key, webhook secret, production keystore or deployment credential belongs in this repository or the Android APK. The in-memory store in this first slice is intentionally not production persistent. Do not connect the Studio UI until the production adapters and end-to-end tests are complete.
+The sample environment file is a variable checklist only. Replace no values with production secrets in Git.
