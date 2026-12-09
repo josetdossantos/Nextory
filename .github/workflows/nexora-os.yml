@@ -1,5 +1,9 @@
 name: NEXORA OS — Buildroot QEMU prototype
 
+concurrency:
+  group: nexora-os-buildroot-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
