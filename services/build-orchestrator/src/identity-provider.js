@@ -29,16 +29,16 @@ export function createOidcIdentityProvider({
 
 export function createDatabasePermissionManager(pool) {
   return {
-    async authorize({actor,capability,resource,scope}) {
+    async authorize({actor,capability,resource,scope,requestId}) {
       if (capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") return {allow:false,reason:"scope_not_allowed"};
       if (!actor.roles?.includes("build:request")) return {allow:false,reason:"role_missing"};
       const result=await pool.query(
         `SELECT 1 FROM build_approvals a JOIN build_requests r ON r.id=a.request_id
-         WHERE r.actor_id=$1 AND r.project_id=$2 AND r.target=$3 AND r.git_ref=$4
+         WHERE r.id=$1 AND r.actor_id=$2 AND r.project_id=$3 AND r.target=$4 AND r.git_ref=$5
          AND a.decision='approved' AND a.decided_by IS NOT NULL
          AND a.decided_by<>a.requested_by
          ORDER BY a.decided_at DESC LIMIT 1`,
-        [actor.id,scope.projectId,scope.target,scope.ref]
+        [requestId,actor.id,scope.projectId,scope.target,scope.ref]
       );
       return result.rowCount?{allow:true,approval:"human"}:{allow:false,reason:"human_approval_required"};
     }
