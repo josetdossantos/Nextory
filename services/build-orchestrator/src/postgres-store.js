@@ -142,13 +142,6 @@ export class PostgresBuildStore {
     finally { client.release(); }
   }
 
-  async createApproval(requestId, requestedBy) {
-    await this.pool.query(
-      "INSERT INTO build_approvals(id,request_id,requested_by,decision) VALUES ($1,$2,$3,'pending')",
-      [randomUUID(),requestId,requestedBy]
-    );
-  }
-
   async decideApproval({ requestId, approverId, allow, reason }) {
     const client=await this.pool.connect();
     try {
