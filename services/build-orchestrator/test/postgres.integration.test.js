@@ -38,6 +38,10 @@ test("postgres persists idempotency, approvals, history, audit and webhook deliv
  assert.equal(executed,false);
  const revoked=await pool.query("SELECT active FROM build_permission_grants WHERE id=$1",[grantId]);
  assert.equal(revoked.rows[0].active,false);
+ const permissionAudit=await pool.query("SELECT event_type FROM build_audit WHERE metadata->>'grantId'=$1 ORDER BY event_type",[grantId]);
+ assert.deepEqual(permissionAudit.rows.map(x=>x.event_type),["permission.granted","permission.revoked"]);
+ const approvalAudit=await pool.query("SELECT decision FROM build_audit WHERE request_id=$1 AND event_type='build.approval'",[first.request.id]);
+ assert.deepEqual(approvalAudit.rows.map(x=>x.decision),["approved"]);
  await store.recordAudit({requestId:first.request.id,actorId:actor,type:"integration.test",decision:"pass"});
  const audit=await pool.query("SELECT event_id FROM build_audit WHERE request_id=$1 AND event_type=$2",[first.request.id,"integration.test"]);
  await assert.rejects(pool.query("UPDATE build_audit SET decision=$2 WHERE event_id=$1",[audit.rows[0].event_id,"tampered"]),/append-only/);
