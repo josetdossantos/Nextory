@@ -1,6 +1,11 @@
-# Build Android — NEXORA 0.8.0
+# Build Android — NEXORA 0.8.0 e Ninja Shobu 1.0.0
 
-Projeto Android Kotlin/WebView integrado ao núcleo Node.js existente no repositório.
+Este repositório gera dois aplicativos Android independentes:
+
+| Aplicativo | ID Android | Saída debug |
+|---|---|---|
+| NEXORA Super App | `com.nexora.superapp` | `app/build/outputs/apk/debug/app-debug.apk` |
+| Ninja Shobu | `com.nexora.ninjashobu` | `ninjashobu/build/outputs/apk/debug/ninjashobu-debug.apk` |
 
 ## Ambiente fixado
 - JDK 17
@@ -10,29 +15,35 @@ Projeto Android Kotlin/WebView integrado ao núcleo Node.js existente no reposit
 - Android SDK Platform 35 / Build Tools 35.0.0
 
 ## Compilar e validar
-O workflow GitHub Actions prepara o Gradle Wrapper e executa:
-- `./gradlew verifyWebAssets`
-- testes do núcleo Node.js (`npm test` e `npm run check`)
-- `./gradlew clean assembleDebug`
-- validação do arquivo APK e da assinatura debug
-- geração do checksum SHA-256
-- publicação do APK como artefato do workflow
-- testes instrumentados e smoke test no emulador Android API 35
+O workflow GitHub Actions:
+- prepara o Gradle Wrapper;
+- verifica os assets web da NEXORA e o pacote independente do Ninja Shobu;
+- executa testes do núcleo Node.js (`npm test` e `npm run check`);
+- compila os dois APKs com `./gradlew clean assembleDebug`;
+- verifica integridade ZIP, assinatura debug v2 e SHA-256 de cada APK;
+- publica dois artefatos independentes no workflow;
+- executa testes instrumentados e smoke test dos dois aplicativos no emulador Android API 35.
 
-## Permission Manager Android
+Comandos locais:
+```bash
+./gradlew clean assembleDebug
+./gradlew connectedDebugAndroidTest
+```
 
-As operações nativas passam pelo `PermissionManager`. A política local usa negação por padrão: somente pares módulo/ação cadastrados na allowlist podem executar. A auditoria registra bloqueios, início, conclusão e falhas. Rotas de deep link também são validadas centralmente.
+## NEXORA Permission Manager
+As operações nativas da NEXORA passam pelo `PermissionManager`. A política local usa negação por padrão: somente pares módulo/ação cadastrados na allowlist podem executar. A auditoria registra bloqueios, início, conclusão e falhas. Rotas de deep link também são validadas centralmente.
 
-A política Android desta versão é uma primeira camada de controle local. Ela **não** substitui grants assinados, aprovações específicas de curta duração, isolamento de processos ou a integração criptográfica planejada para o NEXORA Agent. O bridge JavaScript deve continuar restrito ao conteúdo local confiável do aplicativo; não habilite navegação de conteúdo remoto dentro do WebView sem uma revisão de segurança.
+Esta é uma primeira camada de controle local. Ela não substitui grants assinados, aprovações específicas de curta duração, isolamento de processos ou integração criptográfica planejada para o NEXORA Agent.
 
-## Links e dados
+## Ninja Shobu independente
+O módulo `:ninjashobu` empacota o jogo HTML5 completo em um aplicativo Android próprio, com identificador separado, WebView local, armazenamento local do progresso e controles touch. O jogo também permanece integrado ao NEXORA Super App. Os dois APKs podem ser instalados lado a lado.
 
-O esquema `nexora://` é um deep link personalizado, não verificado. Não transporte senhas, tokens ou dados sensíveis nele. App Links HTTPS exigem domínio controlado, certificado SHA-256 da assinatura de release, `assetlinks.json` publicado e associação HTTPS no Manifest.
+O aplicativo de jogo não solicita acesso geral a arquivos nem envia o progresso para servidores. O progresso é mantido no armazenamento local do WebView.
 
-A seleção de arquivos abre o seletor do Android. Nesta versão, o aplicativo não lê nem retém automaticamente o conteúdo selecionado. No Ninja Shobu, salvar e carregar progresso exige ação explícita do usuário.
+## Links e distribuição
+O esquema `nexora://` é um deep link personalizado, não verificado; não transporte segredos ou tokens nele. App Links HTTPS ainda exigem domínio controlado, certificado SHA-256 da assinatura de release, `assetlinks.json` publicado e associação HTTPS no Manifest.
 
-## Distribuição e teste físico
+Os APKs debug são para instalação e feedback; não são versões de produção nem publicações na Google Play. A assinatura de release será configurada separadamente, com chave privada protegida e nunca armazenada no repositório.
 
-O APK debug serve para instalação e feedback; não é uma versão de produção nem deve ser publicado na Google Play. A assinatura de release será configurada separadamente, com segredos protegidos e sem armazenar chaves no repositório.
-
-Consulte `docs/TESTE_NO_MOTO_G04S.md`. O build CI e o emulador não substituem a instalação e validação no aparelho físico.
+## Teste físico
+Consulte `docs/TESTE_NO_MOTO_G04S.md`. O build CI e o emulador não substituem a instalação e validação no Motorola Moto G04s com Android 14.
