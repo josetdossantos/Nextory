@@ -1,3 +1,5 @@
+import { fingerprintPayload } from "./permission-manager.js";
+
 export class OperationGateway {
   #permissionManager;
   #auditLog;
@@ -16,7 +18,17 @@ export class OperationGateway {
   }
 
   async execute(request, payload = {}) {
-    const decision = this.#permissionManager.authorize(request);
+    let payloadDigest;
+    try {
+      payloadDigest = fingerprintPayload(payload);
+    } catch {
+      return {
+        ok: false,
+        decision: { allowed: false, code: "INVALID_PAYLOAD" }
+      };
+    }
+
+    const decision = this.#permissionManager.authorize(request, { payloadDigest });
 
     if (!decision.allowed) {
       this.#auditLog.record({
