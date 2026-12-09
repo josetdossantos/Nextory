@@ -115,20 +115,14 @@ jobs:
             sleep 8
             adb shell dumpsys activity activities | grep -q "com.nexora.superapp"
             adb logcat -d -t 5000 > /tmp/nexora-smoke-logcat.txt
-            if grep -E "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt; then
-              echo "NEXORA smoke test failed: app process crashed."
-              exit 1
-            fi
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt || { echo "NEXORA smoke test failed: app process crashed."; exit 1; }
             adb shell am force-stop com.nexora.superapp
             adb logcat -c
             adb shell am start -W -n com.ninjashobu.game/.MainActivity
             sleep 8
             adb shell dumpsys activity activities | grep -q "com.ninjashobu.game"
             adb logcat -d -t 5000 > /tmp/ninja-shobu-smoke-logcat.txt
-            if grep -E "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt; then
-              echo "Ninja Shobu smoke test failed: app process crashed."
-              exit 1
-            fi
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt || { echo "Ninja Shobu smoke test failed: app process crashed."; exit 1; }
 
       # Preserve the verified APK even if the hosted emulator infrastructure fails.
       # The workflow remains failed when the smoke test fails; this does not waive testing.
