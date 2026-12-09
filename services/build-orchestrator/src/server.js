@@ -55,6 +55,10 @@ export function createOrchestratorHttpServer(orchestrator) {
         });
         return send(200,result);
       }
+      const artifactMatch=/^\\/v1\\/build-requests\\/([0-9a-f-]{36})\\/artifact$/.exec(url.pathname);
+      if (req.method==="GET" && artifactMatch) {
+        return send(200,await orchestrator.getArtifactDownload({credential:bearer(req),requestId:artifactMatch[1]}));
+      }
       const match=/^\/v1\/build-requests\/([0-9a-f-]{36})$/.exec(url.pathname);
       if (req.method==="GET" && match) {
         return send(200,await orchestrator.getBuildRequest({credential:bearer(req),requestId:match[1]}));
