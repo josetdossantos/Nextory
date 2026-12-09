@@ -42,17 +42,18 @@ internal object DrmDiagnostics {
 
         var drm: MediaDrm? = null
         try {
-            drm = MediaDrm(widevineUuid)
+            val mediaDrm = MediaDrm(widevineUuid)
+            drm = mediaDrm
             result.put("status", "properties_read")
             listOf("vendor", "version", "description", "securityLevel").forEach { property ->
-                val value = runCatching { drm.getPropertyString(property) }.getOrNull()
+                val value = runCatching { mediaDrm.getPropertyString(property) }.getOrNull()
                 result.put(property, value ?: JSONObject.NULL)
             }
         } catch (error: Exception) {
             result.put("status", "plugin_unavailable")
             result.put("errorType", error.javaClass.simpleName.take(80))
         } finally {
-            runCatching { drm?.close() }
+            runCatching { drm?.release() }
         }
         return result
     }
