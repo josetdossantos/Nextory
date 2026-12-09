@@ -40,7 +40,7 @@ The sample environment file is a variable checklist only. Replace no values with
 
 ### Permission grant administration
 
-The runtime service has no method or API to grant itself privileges. An administrator provisions a narrowly scoped row in `build_permission_grants` using a separate database administration identity, and revokes it when no longer needed. The runtime database role receives SELECT-only access to this table. The service checks the live grant and the independent approval immediately before dispatch. Never grant broad wildcard project/ref scopes.
+The runtime service has no method or API to grant itself privileges. An administrator provisions a narrowly scoped row in `build_permission_grants` using a separate database administration identity, and revokes it when no longer needed. Database triggers automatically append immutable grant/revocation events to `build_audit`; grant scopes cannot be edited or deleted. The runtime database role receives SELECT-only access to this table. The service checks the live grant and the independent approval immediately before dispatch. Never grant broad wildcard project/ref scopes.
  
 Example administrative grant (run only with the separate database administration identity):
 
