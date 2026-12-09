@@ -120,6 +120,10 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.58, 0.61, 0.72)
 	environment.ambient_light_energy = 0.82
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.19, 0.24, 0.31)
+	environment.fog_density = 0.0065
+	environment.fog_sky_affect = 0.55
 	world_environment.environment = environment
 	add_child(world_environment)
 
@@ -149,6 +153,14 @@ func _build_environment() -> void:
 	add_child(floor_body)
 
 	_add_box(self, "ArenaStone", Vector3(0, 0.035, 0), Vector3(15, 0.08, 15), Color(0.17, 0.19, 0.22))
+	# Caminho cerimonial, ruínas laterais e silhuetas de montanhas para dar profundidade ao vale.
+	for index in range(7):
+		var z := -5.5 + float(index) * 1.8
+		_add_box(self, "PathStone_%02d" % index, Vector3(0, 0.09, z), Vector3(2.25, 0.09, 1.25), Color(0.25, 0.26, 0.27))
+	for side in [-1.0, 1.0]:
+		_add_box(self, "RuinedWall_%s" % str(side), Vector3(side * 10.5, 1.05, -1.5), Vector3(0.55, 2.1, 7.5), Color(0.19, 0.21, 0.24))
+		_add_box(self, "MountainSilhouette_%s" % str(side), Vector3(side * 19.0, 4.0, -15.0), Vector3(13.0, 8.0, 2.5), Color(0.075, 0.105, 0.15))
+	_add_box(self, "TemplePlatform", Vector3(0, 0.16, -9.3), Vector3(10.0, 0.32, 2.0), Color(0.22, 0.21, 0.2))
 	_add_torii(Vector3(0, 0, -8.0))
 	for side in [-1.0, 1.0]:
 		_add_lantern(Vector3(side * 5.7, 0, -3.0))
