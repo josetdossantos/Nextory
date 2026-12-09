@@ -8,6 +8,7 @@ const artifactNames={
 
 export function createArtifactManager({github,store,storage,verifier,retentionDays=30}) {
   for(const [name,value] of Object.entries({github,store,storage,verifier}))if(!value)throw new Error(`Missing artifact dependency: ${name}`);
+  if(!Number.isInteger(retentionDays)||retentionDays<1||retentionDays>90)throw new Error("Artifact retention must be between 1 and 90 days.");
   return {
     async processSuccessfulBuild(request) {
       if(request.status!=="succeeded"||!request.workflowRunId||!request.sourceSha)throw new Error("Only a completed, source-verified build can produce an artifact.");
