@@ -204,6 +204,7 @@ jobs:
           test -s build/godot/ninja-shobu-godot-debug.apk
 
       - name: Verify Godot APK and checksum
+        id: verify_godot_apk
         run: |
           APK="build/godot/ninja-shobu-godot-debug.apk"
           unzip -t "$APK"
