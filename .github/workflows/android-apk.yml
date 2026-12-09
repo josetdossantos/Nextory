@@ -15,7 +15,7 @@ on:
       - 'docs/ANDROID_BUILD.md'
       - 'docs/CI_CD_AUTONOMY.md'
   push:
-    branches: [ main ]
+    branches: [ main, feature/nexora-earth-space-humanity-global-0.2.0 ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
