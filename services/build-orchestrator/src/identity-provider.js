@@ -29,6 +29,17 @@ export function createOidcIdentityProvider({
 
 export function createDatabasePermissionManager(pool) {
   return {
+    async checkGrant({actor,scope}) {
+      const result=await pool.query(
+        `SELECT 1 FROM build_permission_grants
+         WHERE actor_id=$1 AND capability='build:request' AND resource='josetdossantos/Nextory'
+         AND project_id=$2 AND target=$3 AND git_ref=$4
+         AND active=true AND (expires_at IS NULL OR expires_at>now())
+         LIMIT 1`,
+        [actor.id,scope.projectId,scope.target,scope.ref]
+      );
+      return result.rowCount?{allow:true}:{allow:false,reason:"active_permission_grant_required"};
+    },
     async authorize({actor,capability,resource,scope,requestId}) {
       if (capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") return {allow:false,reason:"scope_not_allowed"};
       const result=await pool.query(
