@@ -42,7 +42,7 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 <div class="status" id="linkMode" style="margin-top:8px">Estado: aguardando configuração.</div>
 </section>
 <section class="card" id="emulatorSection"><h2>📱 Emulador NEXORA — ambiente interno</h2><p class="muted">Inicie um runtime de teste dentro do próprio NEXORA. Ele mede as capacidades reais do WebView no aparelho e executa o Ninja Shobu em uma sessão interna. Não é uma virtualização completa do Android nem simula modem ou rede móvel.</p><div class="row"><button class="primary" id="openEmulator">Abrir emulador interno</button><button id="reloadEmulator">Reiniciar emulador</button></div><p class="status" id="emulatorStatus" aria-live="polite">Emulador ainda não iniciado.</p><iframe id="emulatorFrame" title="Emulador interno NEXORA" src="about:blank" allow="fullscreen"></iframe></section>
-<section class="card">
+<section class="card" id="gameSection">
 <h2>🥷 Ninja Shobu — executar dentro do NEXORA</h2>
 <p class="muted">O jogo é carregado em um quadro interno. Use os controles do próprio jogo. Os erros JavaScript e eventos de diagnóstico comunicados pelo jogo aparecem no relatório abaixo.</p>
 <div class="row"><button class="primary" id="openGame">Abrir / reiniciar jogo</button><button id="runChecks">Verificar carregamento</button><button id="clearReport">Limpar relatório desta sessão</button></div>
