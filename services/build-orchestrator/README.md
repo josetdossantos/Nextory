@@ -54,3 +54,22 @@ VALUES
 
 Revoke by grant ID with `UPDATE build_permission_grants SET active=false, revoked_by='ADMIN_SUBJECT_ID', revoked_at=now() WHERE id='GRANT_UUID' AND active=true;`
 
+
+### Runtime PostgreSQL privileges
+
+Use a separate schema owner for migrations. Grant the runtime role only the operations the service needs (adapt role/database names during provisioning):
+
+```sql
+GRANT CONNECT ON DATABASE nexora_build TO nexora_runtime;
+GRANT USAGE ON SCHEMA public TO nexora_runtime;
+GRANT SELECT, INSERT, UPDATE ON build_requests TO nexora_runtime;
+GRANT SELECT, INSERT ON build_idempotency TO nexora_runtime;
+GRANT SELECT, INSERT, UPDATE ON build_approvals TO nexora_runtime;
+GRANT INSERT ON github_webhook_deliveries TO nexora_runtime;
+GRANT INSERT ON build_audit TO nexora_runtime;
+GRANT SELECT, INSERT, UPDATE ON build_artifacts TO nexora_runtime;
+GRANT SELECT ON build_permission_grants TO nexora_runtime;
+GRANT USAGE, SELECT ON SEQUENCE build_audit_sequence_seq TO nexora_runtime;
+```
+
+Do not grant the runtime role DELETE, DDL, ownership, or INSERT/UPDATE/DELETE on `build_permission_grants`. The migration identity and administrative grant identity must remain separate from the service runtime identity.
