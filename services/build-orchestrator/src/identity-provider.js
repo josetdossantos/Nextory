@@ -1,0 +1,63 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+export function createOidcIdentityProvider({
+  issuer, audience, jwksUrl, allowedSubjects = [], requiredClientId
+}) {
+  if (!issuer || !audience || !jwksUrl || allowedSubjects.length===0) {
+    throw new Error("OIDC issuer, audience, JWKS URL and subject allowlist are required.");
+  }
+  const jwks=createRemoteJWKSet(new URL(jwksUrl));
+  const allowlist=new Set(allowedSubjects);
+  return {
+    async authenticate(token) {
+      if (typeof token!=="string" || token.length>8192) return null;
+      try {
+        const {payload}=await jwtVerify(token,jwks,{issuer,audience,algorithms:["RS256","ES256"]});
+        const subject=payload.sub;
+        if (typeof subject!=="string" || !allowlist.has(subject)) return null;
+        if (requiredClientId && payload.azp!==requiredClientId && payload.client_id!==requiredClientId) return null;
+        if (typeof payload.exp!=="number" || payload.exp*1000<=Date.now()) return null;
+        return {
+          id:subject, active:true,
+          roles:Array.isArray(payload.roles)?payload.roles.filter(x=>typeof x==="string"):[],
+          issuer:payload.iss
+        };
+      } catch { return null; }
+    }
+  };
+}
+
+export function createDatabasePermissionManager(pool) {
+  return {
+    async authorize({actor,capability,resource,scope}) {
+      if (capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") return {allow:false,reason:"scope_not_allowed"};
+      if (!actor.roles?.includes("build:request")) return {allow:false,reason:"role_missing"};
+      const result=await pool.query(
+        `SELECT 1 FROM build_approvals a JOIN build_requests r ON r.id=a.request_id
+         WHERE r.actor_id=$1 AND r.project_id=$2 AND r.target=$3 AND r.git_ref=$4
+         AND a.decision='approved' AND a.decided_by IS NOT NULL
+         AND a.decided_by<>a.requested_by
+         ORDER BY a.decided_at DESC LIMIT 1`,
+        [actor.id,scope.projectId,scope.target,scope.ref]
+      );
+      return result.rowCount?{allow:true,approval:"human"}:{allow:false,reason:"human_approval_required"};
+    }
+  };
+}
+
+export function createDatabaseOperationGateway(pool) {
+  return {
+    async execute({actor,capability,resource,authorization,requestId,operation}) {
+      if (authorization?.allow!==true || capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") {
+        const error=new Error("Operation Gateway denied execution.");
+        error.code="OPERATION_DENIED"; error.status=403; throw error;
+      }
+      const request=await pool.query("SELECT status,actor_id FROM build_requests WHERE id=$1",[requestId]);
+      if (!request.rowCount || request.rows[0].status!=="authorized" || request.rows[0].actor_id!==actor.id) {
+        const error=new Error("Build request is not authorized at execution time.");
+        error.code="EXECUTION_RECHECK_FAILED"; error.status=403; throw error;
+      }
+      return operation();
+    }
+  };
+}
