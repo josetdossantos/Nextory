@@ -20,7 +20,7 @@ before(async()=>{
   approver:{id:"http-approver-"+randomUUID(),active:true,roles:["build:approve"]}
  };
  const identityProvider={async authenticate(token){return identities[token]??null;}};
- const permissionManager={async authorize({requestId,actor}){return {allow:actor.roles.includes("build:request")&&!!requestId};}};
+ const permissionManager={async checkGrant({actor}){return {allow:actor.roles.includes("build:request")};},async authorize({requestId,actor}){return {allow:actor.roles.includes("build:request")&&!!requestId};}};
  const operationGateway={async execute({operation}){return operation();}};
  const github={
   async dispatch(){return {workflowRunId:7654321};},
