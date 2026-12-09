@@ -25,3 +25,19 @@ The local planning prototype is not connected to government databases and does n
 
 ## Limitations
 No live API integrations, satellite image downloads, backend inference, public-sector integration or human-subject data processing are included in this milestone. The APK must pass CI build, archive, signature, checksum and emulator checks before being described as ready.
+
+## Núcleo de Conhecimento
+`app/src/main/assets/knowledge/index.html` adds an offline local search index with source links for astronomy, Earth observation, human origins, food security, water, health, education, algorithms, AI and public governance. It is a curated retrieval/search layer, not a generative model and not an exhaustive archive of AI training knowledge.
+
+## Current mission notes (December 2026)
+- NASA Worldview offers a large catalog of global satellite imagery layers; availability and latency vary by sensor and product.
+- NASA's Terra science data collection ended on 1 December 2026; its historical archive remains useful.
+- ESA's Euclid first major data release was announced on 12 November 2026, with observations covering more than one billion objects.
+- Satellite-derived indicators must be validated against ground observations and socioeconomic context.
+
+## GitHub Pages setup for global Ninja Shobu access
+1. In repository Settings → Pages, select GitHub Actions as the build/deployment source.
+2. Run the manual workflow `Publish Ninja Shobu web edition` from the active branch after review.
+3. Verify the deployed game and PWA install/offline behavior on multiple browsers and devices.
+4. Expected path when Pages is active: `https://josetdossantos.github.io/Nextory/ninja-shobu/`.
+The public URL is not considered live until the deployment succeeds.
