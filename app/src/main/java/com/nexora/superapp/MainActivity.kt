@@ -3,6 +3,8 @@ package com.nexora.superapp
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
@@ -19,10 +21,12 @@ class MainActivity : Activity() {
     private lateinit var permissionManager: PermissionManager
     private lateinit var deviceModule: DeviceModule
     private lateinit var appModule: AppModule
+    private var pendingDeepLinkRoute: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingDeepLinkRoute = resolveNexoraRoute(intent?.data)
         permissionManager = PermissionManager(this)
         deviceModule = DeviceModule(this, permissionManager)
         appModule = AppModule(this, permissionManager)
@@ -40,7 +44,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (url == "file:///android_asset/index.html") injectNativePanel()
+                    if (url == "file:///android_asset/index.html") { injectNativePanel(); dispatchPendingDeepLink() }
                 }
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                     val uri = request.url
@@ -59,6 +63,39 @@ class MainActivity : Activity() {
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(web)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLinkRoute = resolveNexoraRoute(intent?.data)
+        dispatchPendingDeepLink()
+    }
+
+    private fun resolveNexoraRoute(uri: Uri?): String? {
+        if (uri == null || uri.scheme != "nexora" || uri.host != "open") return null
+        val route = (uri.pathSegments.firstOrNull() ?: uri.getQueryParameter("screen") ?: "home")
+            .lowercase()
+        val allowed = setOf("home", "game", "emulator", "research", "links")
+        if (route !in allowed) {
+            permissionManager.audit("deep_link", "blocked_invalid_route")
+            return null
+        }
+        permissionManager.audit("deep_link", "opened_" + route)
+        return route
+    }
+
+    private fun dispatchPendingDeepLink() {
+        val route = pendingDeepLinkRoute ?: return
+        if (!::web.isInitialized) return
+        pendingDeepLinkRoute = null
+        val safeRoute = JSONObject.quote(route)
+        web.post {
+            web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('nexora:deep-link',{detail:{route:$safeRoute}}));",
+                null
+            )
+        }
     }
 
     private fun injectNativePanel() {
@@ -109,6 +146,28 @@ class MainActivity : Activity() {
             checks.put("total", 4)
             permissionManager.audit("platform_self_test", "passed_${passed}_of_4")
             return checks.toString()
+        }
+        @JavascriptInterface fun copyText(text: String) {
+            val safeText = text.take(4096)
+            runOnUiThread {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("NEXORA link", safeText))
+                Toast.makeText(this@MainActivity, "Link copiado.", Toast.LENGTH_SHORT).show()
+                permissionManager.audit("link_manager", "copied_link")
+            }
+        }
+        @JavascriptInterface fun shareText(title: String, text: String) {
+            val safeTitle = title.take(80)
+            val safeText = text.take(4096)
+            runOnUiThread {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, safeTitle)
+                    putExtra(Intent.EXTRA_TEXT, safeText)
+                }
+                startActivity(Intent.createChooser(shareIntent, safeTitle))
+                permissionManager.audit("link_manager", "share_sheet_opened")
+            }
         }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
