@@ -165,7 +165,8 @@ export function createBuildOrchestrator({
       });
       if (status?.repository === BUILD_POLICY.repository &&
           status?.headSha && (!request.expectedSha || status.headSha === request.expectedSha)) {
-        request.sourceSha = status.headSha.toLowerCase();\n        request.status = status.conclusion === "success" ? "succeeded" :
+        request.sourceSha = status.headSha.toLowerCase();
+        request.status = status.conclusion === "success" ? "succeeded" :
           status.conclusion ? "failed" : status.status === "in_progress" ? "running" : "queued";
         request.updatedAt = now().toISOString();
       }
