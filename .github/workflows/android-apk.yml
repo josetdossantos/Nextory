@@ -72,7 +72,7 @@ jobs:
           npm run check
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon clean assembleDebug :ninja-shobu:assembleDebug
+        run: ./gradlew --no-daemon clean :app:assembleDebug :ninja-shobu:assembleDebug
 
       - name: Verify APK archive, signature and checksum
         id: verify_apks
@@ -84,6 +84,9 @@ jobs:
             unzip -t "$APK"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           done
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
+          "$AAPT" dump badging "$NINJA" | grep -q "package: name='com.ninjashobu.game'"
           sha256sum "$NEXORA" "$NINJA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
 
       - name: Enable KVM for Android emulator
@@ -107,16 +110,23 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
-            adb shell am start -n com.nexora.superapp/.MainActivity
+            adb logcat -c
+            adb shell am start -W -n com.nexora.superapp/.MainActivity
             sleep 8
             adb shell dumpsys activity activities | grep -q "com.nexora.superapp"
+            adb logcat -d -t 5000 > /tmp/nexora-smoke-logcat.txt
+            if grep -E "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt; then
+              echo "NEXORA smoke test failed: app process crashed."
+              exit 1
+            fi
             adb shell am force-stop com.nexora.superapp
-            adb shell am start -n com.ninjashobu.game/.MainActivity
+            adb logcat -c
+            adb shell am start -W -n com.ninjashobu.game/.MainActivity
             sleep 8
             adb shell dumpsys activity activities | grep -q "com.ninjashobu.game"
-            adb logcat -d -t 8000 > /tmp/android-smoke-logcat.txt
-            if grep -E "FATAL EXCEPTION|Process: (com\\.nexora\\.superapp|com\\.ninjashobu\\.game)" /tmp/android-smoke-logcat.txt; then
-              echo "Android smoke test failed: one of the app processes crashed."
+            adb logcat -d -t 5000 > /tmp/ninja-shobu-smoke-logcat.txt
+            if grep -E "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt; then
+              echo "Ninja Shobu smoke test failed: app process crashed."
               exit 1
             fi
 
