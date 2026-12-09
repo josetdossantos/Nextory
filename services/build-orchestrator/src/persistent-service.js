@@ -30,9 +30,6 @@ export function createPersistentOrchestrator({
     const result=await store.createIdempotentRequest({
       actorId:actor.id,actorRoles:actor.roles ?? [],idempotencyKey,build
     });
-    if (result.created) {
-      await store.recordAudit({requestId:result.request.id,actorId:actor.id,type:"build.requested",decision:"awaiting_approval",metadata:{projectId:build.projectId,target:build.target,ref:build.ref}});
-    }
     return result.request;
   }
 
@@ -48,7 +45,6 @@ export function createPersistentOrchestrator({
     if (!existing) throw new OrchestratorError("NOT_FOUND","Build request not found.",404);
     const decided=await store.decideApproval({requestId,approverId:approver.id,allow,reason});
     if (!decided) throw new OrchestratorError("APPROVAL_ALREADY_DECIDED","No pending approval exists.",409);
-    await store.recordAudit({requestId,actorId:approver.id,type:"build.approval",decision:allow?"approved":"denied",metadata:{requesterId:existing.actorId,reason:reason ?? null}});
     if (!allow) return decided;
 
     const requester={id:decided.actorId,active:true,roles:decided.actorRoles ?? []};
