@@ -76,6 +76,20 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  const download=await artifact.json();
  assert.match(download.url,/private\.example\.invalid/);
  assert.equal(download.expiresIn,60);
+ const secondCreated=await fetch(baseUrl+"/v1/build-requests",{
+  method:"POST",headers:{"content-type":"application/json","authorization":"Bearer requester","idempotency-key":"http-e2e-key-0002"},
+  body:JSON.stringify({projectId:"nexora",target:"android-debug",ref:"main",expectedSha:"c".repeat(40)})
+ });
+ const secondRequest=await secondCreated.json();
+
+ const revokedApproval=await fetch(baseUrl+`/v1/build-requests/${secondRequest.id}/approve`,{
+  method:"POST",headers:{"content-type":"application/json","authorization":"Bearer approver"},
+  body:JSON.stringify({allow:true,reason:"Grant revoked during test"})
+ });
+ assert.equal(revokedApproval.status,403);
+ const secondStatus=await fetch(baseUrl+`/v1/build-requests/${secondRequest.id}`,{headers:{authorization:"Bearer requester"}});
+ assert.equal((await secondStatus.json()).status,"denied");
+ await pool.query("DELETE FROM build_requests WHERE id=$1",[secondRequest.id]);
  const denied=await fetch(baseUrl+`/v1/build-requests/${request.id}`,{headers:{authorization:"Bearer approver"}});
  assert.equal(denied.status,404);
  await pool.query("DELETE FROM build_requests WHERE id=$1",[request.id]);
