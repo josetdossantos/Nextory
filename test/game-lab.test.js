@@ -22,11 +22,13 @@ test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
   assert.match(appHtml, /reportGameIssue/);
 });
 test("Ninja Shobu exposes readiness and health reports", () => {
-  assert.match(gameHtml, /Ninja Shobu 0\.2\.2/);
+  assert.match(gameHtml, /NINJA <span class="accent">SHOBU/);
   assert.match(gameHtml, /send\('ready'/);
   assert.match(gameHtml, /send\('health'/);
   assert.match(gameHtml, /context2d/);
   assert.match(gameHtml, /touchControls/);
+  assert.match(gameHtml, /ninjaShobuLeveSaveV2/);
+  assert.match(gameHtml, /window\.__gameReady/);
 });
 test("all inline JavaScript in app and game parses", () => {
   assert.match(emulatorHtml, /Emulador NEXORA/);
