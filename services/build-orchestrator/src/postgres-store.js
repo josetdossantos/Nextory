@@ -38,6 +38,10 @@ export class PostgresBuildStore {
           "INSERT INTO build_approvals(id,request_id,requested_by,decision) VALUES ($1,$2,$3,'pending')",
           [randomUUID(), requestId, actorId]
         );
+        await client.query(
+          "INSERT INTO build_audit(event_id,request_id,actor_id,event_type,decision,metadata) VALUES($1,$2,$3,'build.requested','awaiting_approval',$4::jsonb)",
+          [randomUUID(),requestId,actorId,JSON.stringify({projectId:build.projectId,target:build.target,ref:build.ref})]
+        );
         await client.query("COMMIT");
         return { created: true, request: await this.getRequest(requestId) };
       }
@@ -146,7 +150,7 @@ export class PostgresBuildStore {
     const client=await this.pool.connect();
     try {
       await client.query("BEGIN");
-      const requestState=await client.query("SELECT status FROM build_requests WHERE id=$1 FOR UPDATE",[requestId]);
+      const requestState=await client.query("SELECT status,actor_id FROM build_requests WHERE id=$1 FOR UPDATE",[requestId]);
       if (!requestState.rowCount || requestState.rows[0].status!=="awaiting_approval") {
         await client.query("ROLLBACK"); return null;
       }
@@ -166,6 +170,10 @@ export class PostgresBuildStore {
       await client.query(
         "UPDATE build_requests SET status=$2,updated_at=now() WHERE id=$1 AND status='awaiting_approval'",
         [requestId,allow?"authorized":"denied"]
+      );
+      await client.query(
+        "INSERT INTO build_audit(event_id,request_id,actor_id,event_type,decision,metadata) VALUES($1,$2,$3,'build.approval',$4,$5::jsonb)",
+        [randomUUID(),requestId,approverId,allow?"approved":"denied",JSON.stringify({requesterId:requestState.rows[0].actor_id,reason:reason ?? null})]
       );
       await client.query("COMMIT");
       return this.getRequest(requestId);
