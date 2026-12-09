@@ -120,3 +120,25 @@ A análise por IA deve distinguir fato observado, hipótese e recomendação. N�
 - GitHub Actions: https://docs.github.com/pt/actions
 - Code on the Go: https://appdevforall.org/code-on-the-go/
 - Derle: https://derle.app/build-an-android-app-on-your-phone
+
+## Etapa 1 — contrato inicial do executor
+
+O workflow `.github/workflows/android-apk.yml` agora aceita disparo manual estruturado com:
+
+- `project`: `nexora`, `ninja-shobu-godot` ou `all`.
+- `request_id`: identificador correlacionável da solicitação (até 80 caracteres alfanuméricos, ponto, hífen ou sublinhado).
+- `source_sha`: SHA esperado opcional, rejeitado se não corresponder ao commit do ref selecionado.
+
+O disparo manual é limitado às branches explicitamente permitidas no workflow. Cada job é selecionado pelo projeto solicitado. Builds publicam um `build-manifest.json` junto ao APK e SHA-256, com ID da solicitação, projeto, alvo, commit, ref e execução do GitHub Actions. As permissões do workflow foram reduzidas para leitura de conteúdo.
+
+### Estado real da integração
+
+- [x] Workflow preparado para receber solicitações identificadas e selecionar o projeto.
+- [x] Manifesto de proveniência gerado junto aos artefatos.
+- [x] Permissão de escrita desnecessária removida do token padrão do workflow.
+- [ ] Serviço Build Orchestrator autenticado e implantado.
+- [ ] Autenticação do aplicativo ao serviço, sem segredo compartilhado embutido no APK.
+- [ ] Disparo do workflow pelo serviço e consulta de estados reais.
+- [ ] Download autenticado e verificação do artefato no aplicativo.
+
+A interface Android ainda não deve apresentar o executor como conectado. A ligação ponta a ponta depende de um serviço confiável implantado e de uma identidade GitHub App configurada com acesso mínimo ao repositório. Não usar token pessoal de longa duração no aplicativo.
