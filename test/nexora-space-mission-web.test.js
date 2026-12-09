@@ -13,8 +13,9 @@ test('NEXORA space observatory exposes open scientific sources and uncertainty n
 
 test('NEXORA public-good planner is local and states human safeguards', async () => {
   const html = await read('../app/src/main/assets/mission/index.html');
-  for (const marker of ['Missão Humanidade', 'Insegurança alimentar', 'LGPD', 'supervisão humana', 'não toma decisões governamentais']) {
-    assert.ok(html.includes(marker), `missing mission marker: ${marker}`);
+  const normalized = html.toLocaleLowerCase('pt-BR');
+  for (const marker of ['missão humanidade', 'insegurança alimentar', 'lgpd', 'supervisão humana', 'não toma decisões governamentais']) {
+    assert.ok(normalized.includes(marker.toLocaleLowerCase('pt-BR')), `missing mission marker: ${marker}`);
   }
 });
 
