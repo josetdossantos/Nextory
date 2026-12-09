@@ -72,6 +72,20 @@ export class PostgresBuildStore {
     return result.rowCount ? mapRequest(result.rows[0]) : null;
   }
 
+  async listPendingApprovals(limit=50) {
+    const result=await this.pool.query(
+      `SELECT r.id,r.actor_id,r.project_id,r.target,r.git_ref,r.expected_sha,r.created_at,a.id AS approval_id
+       FROM build_approvals a JOIN build_requests r ON r.id=a.request_id
+       WHERE a.decision='pending' AND r.status='awaiting_approval'
+       ORDER BY r.created_at ASC LIMIT $1`,
+      [Math.min(Math.max(limit,1),100)]
+    );
+    return result.rows.map(row=>({
+      requestId:row.id,requesterId:row.actor_id,projectId:row.project_id,target:row.target,
+      ref:row.git_ref,expectedSha:row.expected_sha,createdAt:row.created_at,approvalId:row.approval_id
+    }));
+  }
+
   async listHistory(actorId, limit = 50, offset = 0) {
     const result = await this.pool.query(
       "SELECT * FROM build_requests WHERE actor_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
