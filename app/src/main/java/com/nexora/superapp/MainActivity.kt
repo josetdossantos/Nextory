@@ -26,8 +26,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingDeepLinkRoute = resolveNexoraRoute(intent?.data)
         permissionManager = PermissionManager(this)
+        pendingDeepLinkRoute = resolveNexoraRoute(intent?.data)
         deviceModule = DeviceModule(this, permissionManager)
         appModule = AppModule(this, permissionManager)
         web = WebView(this).apply {
