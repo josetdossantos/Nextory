@@ -25,8 +25,23 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 <article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Organiza o ciclo de análise, testes e melhoria dos projetos.</p><span class="pill">Núcleo</span></article>
 <article class="card"><h2>🔐 Permission Manager</h2><p class="muted">As operações nativas e os registros passam pelo controle central.</p><span class="pill">Ativo</span></article>
 <article class="card"><h2>🧪 App & Game Lab</h2><p class="muted">Área de execução integrada, verificação de interface e coleta de falhas.</p><span class="pill">Teste local</span></article>\n<article class="card"><h2>📚 Central de Pesquisa Android</h2><p class="muted">Base pesquisável de documentação, arquitetura, emulação, segurança e testes do Android.</p><a class="btn primary" href="./research/index.html">Abrir pesquisas</a></article>
+<article class="card"><h2>🔗 NEXORA Link Manager</h2><p class="muted">Crie links diretos para as telas internas, copie ou compartilhe pelo Android.</p><a class="btn primary" href="#linkManager">Abrir gerenciador de links</a></article>
 </section>
-<section class="card"><h2>📱 Emulador NEXORA — ambiente interno</h2><p class="muted">Inicie um runtime de teste dentro do próprio NEXORA. Ele mede as capacidades reais do WebView no aparelho e executa o Ninja Shobu em uma sessão interna. Não é uma virtualização completa do Android nem simula modem ou rede móvel.</p><div class="row"><button class="primary" id="openEmulator">Abrir emulador interno</button><button id="reloadEmulator">Reiniciar emulador</button></div><p class="status" id="emulatorStatus" aria-live="polite">Emulador ainda não iniciado.</p><iframe id="emulatorFrame" title="Emulador interno NEXORA" src="about:blank" allow="fullscreen"></iframe></section>
+<section class="card" id="linkManager">
+<h2>🔗 NEXORA Link Manager</h2>
+<p class="muted">Crie um endereço que abre uma área específica do NEXORA quando o aplicativo está instalado. O esquema nexora:// funciona como deep link personalizado; ainda não é um App Link HTTPS verificado.</p>
+<label for="linkRoute">Destino dentro do NEXORA</label>
+<select id="linkRoute" style="display:block;width:100%;margin:8px 0 12px;padding:12px;border-radius:10px;background:#091725;color:#edf6ff;border:1px solid #31516d">
+<option value="home">Início da plataforma</option><option value="game">Ninja Shobu / Game Lab</option><option value="emulator">Emulador NEXORA</option><option value="research">Central de Pesquisa Android</option><option value="links">Gerenciador de links</option>
+</select>
+<label for="linkDomain">Domínio HTTPS próprio (opcional)</label>
+<input id="linkDomain" placeholder="ex.: links.seudominio.com" autocomplete="url" style="display:block;width:100%;margin:8px 0;padding:12px;border-radius:10px;background:#091725;color:#edf6ff;border:1px solid #31516d">
+<p class="muted">Só gere um link HTTPS quando você controlar o domínio. Ele precisará de arquivo assetlinks.json e associação no AndroidManifest para abrir o app automaticamente.</p>
+<div class="row"><button class="primary" id="createNexoraLink">Criar link</button><button id="copyNexoraLink" disabled>Copiar</button><button id="shareNexoraLink" disabled>Compartilhar</button></div>
+<div class="status" id="linkOutput" style="margin-top:12px">Escolha um destino e crie seu primeiro link.</div>
+<div class="status" id="linkMode" style="margin-top:8px">Estado: aguardando configuração.</div>
+</section>
+<section class="card" id="emulatorSection"><h2>📱 Emulador NEXORA — ambiente interno</h2><p class="muted">Inicie um runtime de teste dentro do próprio NEXORA. Ele mede as capacidades reais do WebView no aparelho e executa o Ninja Shobu em uma sessão interna. Não é uma virtualização completa do Android nem simula modem ou rede móvel.</p><div class="row"><button class="primary" id="openEmulator">Abrir emulador interno</button><button id="reloadEmulator">Reiniciar emulador</button></div><p class="status" id="emulatorStatus" aria-live="polite">Emulador ainda não iniciado.</p><iframe id="emulatorFrame" title="Emulador interno NEXORA" src="about:blank" allow="fullscreen"></iframe></section>
 <section class="card">
 <h2>🥷 Ninja Shobu — executar dentro do NEXORA</h2>
 <p class="muted">O jogo é carregado em um quadro interno. Use os controles do próprio jogo. Os erros JavaScript e eventos de diagnóstico comunicados pelo jogo aparecem no relatório abaixo.</p>
@@ -46,6 +61,38 @@ button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(-
 </section>
 </main><footer>NEXORA • App & Game Lab 0.7.0 • Segurança centralizada</footer>
 <script>
+(()=>{'use strict';
+let currentLink='';
+const routeSelect=document.getElementById('linkRoute'),domainInput=document.getElementById('linkDomain'),output=document.getElementById('linkOutput'),mode=document.getElementById('linkMode'),copy=document.getElementById('copyNexoraLink'),share=document.getElementById('shareNexoraLink');
+const labels={home:'Início',game:'Ninja Shobu',emulator:'Emulador NEXORA',research:'Pesquisa Android',links:'Gerenciador de links'};
+function createLink(){
+ const route=routeSelect.value;
+ currentLink='nexora://open/'+route;
+ const raw=domainInput.value.trim().replace(/^https?:\\/\\//i,'').replace(/\\/$/,'');
+ if(raw){
+  if(!/^[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(raw)||raw.includes('..')){mode.textContent='Domínio inválido. Informe somente um domínio que você controla.';return;}
+  const https='https://'+raw+'/go/'+route;
+  output.textContent='Deep link do aplicativo: '+currentLink+'\\nLink HTTPS do seu domínio: '+https;
+  mode.textContent='HTTPS ainda não verificado. Publique /.well-known/assetlinks.json, configure o host no Manifesto e valide a assinatura SHA-256 antes de divulgar.';
+ }else{
+  output.textContent=currentLink;
+  mode.textContent='Deep link personalizado pronto. Para compartilhar como link web universal, configure um domínio próprio e a associação App Links.';
+ }
+ copy.disabled=false;share.disabled=false;
+}
+document.getElementById('createNexoraLink').addEventListener('click',createLink);
+copy.addEventListener('click',()=>{if(!currentLink)return;try{if(window.NativeApp&&NativeApp.copyText)NativeApp.copyText(currentLink);else navigator.clipboard.writeText(currentLink).then(()=>mode.textContent='Link copiado.').catch(()=>mode.textContent='Não foi possível copiar neste ambiente.')}catch(e){mode.textContent='Falha ao copiar: '+e.message}});
+share.addEventListener('click',()=>{if(!currentLink)return;try{if(window.NativeApp&&NativeApp.shareText)NativeApp.shareText('NEXORA — '+labels[routeSelect.value],currentLink);else if(navigator.share)navigator.share({title:'NEXORA — '+labels[routeSelect.value],url:currentLink}).catch(()=>{});else mode.textContent='Compartilhamento nativo indisponível.'}catch(e){mode.textContent='Falha ao abrir compartilhamento: '+e.message}});
+window.addEventListener('nexora:deep-link',event=>{
+ const route=event.detail&&event.detail.route;
+ const target={home:'top',game:'gameSection',emulator:'emulatorSection',research:'linkManager',links:'linkManager'}[route];
+ if(route==='research'){location.href='./research/index.html';return;}
+ const el=target==='top'?document.querySelector('header'):document.getElementById(target);
+ if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+ if(route==='game')document.getElementById('openGame').click();
+ if(route==='emulator')document.getElementById('openEmulator').click();
+});
+})();
 window.runNexoraSelfTest=function(){const out=document.getElementById('nativeStatus');try{const d=JSON.parse(NativeApp.runPlatformSelfTest());out.textContent='AUTOTESTE ANDROID: '+d.passed+'/'+d.total+' verificações aprovadas\\nFabricante/modelo: '+d.manufacturer+' '+d.model+'\\nAndroid API: '+d.androidApi+' • NEXORA: '+d.appVersion+'\\nWebView: '+d.webViewVersion+'\\nArmazenamento privado gravável: '+d.privateStorageWritable;}catch(e){out.textContent='Falha no autoteste nativo: '+e.message;}};
 (()=>{'use strict';
 const emulatorFrame=document.getElementById('emulatorFrame'),emulatorStatus=document.getElementById('emulatorStatus');
