@@ -94,7 +94,7 @@ export function createPersistentOrchestrator({
     if (!request) throw new OrchestratorError("NOT_FOUND","Build request not found.",404);
     if (request.workflowRunId && ["queued","running"].includes(request.status)) {
       const run=await github.getRunStatus({repository:"josetdossantos/Nextory",runId:request.workflowRunId});
-      if (run.repository==="josetdossantos/Nextory" && run.workflowId===workflowId &&
+      if (run.repository==="josetdossantos/Nextory" && run.workflowId===workflowId && run.event==="workflow_dispatch" &&
           run.headBranch===request.ref && /^[a-f0-9]{40}$/i.test(run.headSha ?? "") &&
           (!request.expectedSha || run.headSha.toLowerCase()===request.expectedSha)) {
         const status=run.conclusion==="success"?"succeeded":run.conclusion?"failed":run.status==="in_progress"?"running":"queued";
@@ -166,7 +166,7 @@ export function createPersistentOrchestrator({
       return {accepted:true,duplicate:false,ignored:true};
     }
     const run=payload.workflow_run;
-    if (!run || run.workflow_id!==workflowId || !Number.isSafeInteger(run.id)) {
+    if (!run || run.workflow_id!==workflowId || run.event!=="workflow_dispatch" || !Number.isSafeInteger(run.id)) {
       return {accepted:true,duplicate:false,ignored:true};
     }
     const request=await store.findByRunId(run.id);
