@@ -53,29 +53,32 @@ test("blocked requests never reach the adapter", async () => {
   assert.equal(audit.list()[0].actorId, "principal:tester");
 });
 
-test("missing or forged identity is denied before permission evaluation", async () => {
+test("missing or forged identity is denied before adapter dispatch", async () => {
   const { identityManager } = await authenticatedPrincipal();
   const permissions = new PermissionManager();
   const audit = new AuditLog();
-  let authorizationCalls = 0;
+  permissions.addGrant({
+    id: "g-identity-test",
+    actorId: "principal:tester",
+    capability: request.capability,
+    resource: request.resource,
+    access: request.access,
+    expiresAt: Date.now() + 60_000
+  });
+  let executions = 0;
   const gateway = new OperationGateway({
-    permissionManager: {
-      authorize() {
-        authorizationCalls++;
-        return { allowed: true, code: "AUTHORIZED" };
-      }
-    },
+    permissionManager: permissions,
     identityManager,
     auditLog: audit,
-    adapters: { "project.inspect": async () => "executed" }
+    adapters: { "project.inspect": async () => { executions++; } }
   });
 
   const result = await gateway.execute(request, {}, {
-    principal: { principalId: "principal:forged" }
+    principal: { principalId: "principal:tester" }
   });
   assert.equal(result.ok, false);
   assert.equal(result.decision.code, "IDENTITY_REQUIRED");
-  assert.equal(authorizationCalls, 0);
+  assert.equal(executions, 0);
   assert.equal(audit.list()[0].actorId, null);
 });
 
@@ -141,16 +144,31 @@ test("authorized requests use authenticated principal and mandatory Permission M
   assert.equal(audit.list()[0].outcome, "success");
 });
 
+test("gateway rejects duck-typed or substituted authority objects", async () => {
+  const { identityManager } = await authenticatedPrincipal();
+  const audit = new AuditLog();
+  assert.throws(() => new OperationGateway({
+    permissionManager: { authorize: () => ({ allowed: true }) },
+    identityManager,
+    auditLog: audit
+  }), /genuine Permission Manager/);
+  assert.throws(() => new OperationGateway({
+    permissionManager: new PermissionManager(),
+    identityManager: { getPrincipalContext: () => ({ actorId: "forged" }) },
+    auditLog: audit
+  }), /genuine Identity Manager/);
+});
+
 test("gateway construction requires both Identity Manager and Permission Manager", () => {
   const audit = new AuditLog();
   assert.throws(() => new OperationGateway({
     permissionManager: new PermissionManager(),
     auditLog: audit
-  }), /identity manager is required/);
+  }), /genuine Identity Manager/);
   assert.throws(() => new OperationGateway({
     identityManager: {},
     auditLog: audit
-  }), /permission manager is required/);
+  }), /genuine Permission Manager/);
 });
 
 test("audit log redacts secret-like fields", () => {
