@@ -39,6 +39,11 @@ export function createOrchestratorHttpServer(orchestrator) {
         });
         return send(202,result);
       }
+      if (req.method==="GET" && url.pathname==="/v1/approvals/pending") {
+        const limit=Number(url.searchParams.get("limit") ?? 50);
+        if (!Number.isInteger(limit)) throw new OrchestratorError("INVALID_PAGINATION","Pagination value is invalid.");
+        return send(200,{items:await orchestrator.listPendingApprovals({credential:bearer(req),limit})});
+      }
       if (req.method==="GET" && url.pathname==="/v1/build-requests") {
         const limit=Number(url.searchParams.get("limit") ?? 50);
         const offset=Number(url.searchParams.get("offset") ?? 0);
