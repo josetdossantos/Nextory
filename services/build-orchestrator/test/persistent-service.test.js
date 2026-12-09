@@ -63,7 +63,7 @@ test("persistent webhook validates signature, correlates run and ignores out-of-
  const req=await service.createBuildRequest({credential:"requester",idempotencyKey:"request-0004",input});
  await service.approveBuildRequest({credential:"approver",requestId:req.id,allow:true});
  const secret="test-webhook-secret-that-is-32-bytes-minimum";
- const payload={repository:{full_name:"josetdossantos/Nextory"},workflow_run:{id:987,workflow_id:123,head_branch:"main",head_sha:"a".repeat(40),status:"completed",conclusion:"success",run_attempt:1}};
+ const payload={repository:{full_name:"josetdossantos/Nextory"},workflow_run:{id:987,workflow_id:123,event:"workflow_dispatch",head_branch:"main",head_sha:"a".repeat(40),status:"completed",conclusion:"success",run_attempt:1}};
  const rawBody=Buffer.from(JSON.stringify(payload));
  const signature="sha256="+createHmac("sha256",secret).update(rawBody).digest("hex");
  const first=await service.handleWebhook({rawBody,signature,deliveryId:"delivery-complete",event:"workflow_run"});
