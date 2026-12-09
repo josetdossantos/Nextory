@@ -1,3 +1,6 @@
+import { IdentityManager } from "./identity-manager.js";
+import { PermissionManager } from "./permission-manager.js";
+
 export class OperationGateway {
   #permissionManager;
   #identityManager;
@@ -5,11 +8,11 @@ export class OperationGateway {
   #adapters;
 
   constructor({ permissionManager, identityManager, auditLog, adapters = {} }) {
-    if (!permissionManager || typeof permissionManager.authorize !== "function") {
-      throw new TypeError("A permission manager is required");
+    if (!PermissionManager.isInstance(permissionManager)) {
+      throw new TypeError("A genuine Permission Manager instance is required");
     }
-    if (!identityManager || typeof identityManager.getPrincipalContext !== "function") {
-      throw new TypeError("A trusted identity manager is required");
+    if (!IdentityManager.isInstance(identityManager)) {
+      throw new TypeError("A genuine Identity Manager instance is required");
     }
     if (!auditLog || typeof auditLog.record !== "function") {
       throw new TypeError("An audit log is required");
@@ -23,7 +26,10 @@ export class OperationGateway {
   async execute(request, payload = {}, { principal } = {}) {
     let identity;
     try {
-      identity = this.#identityManager.getPrincipalContext(principal);
+      identity = IdentityManager.prototype.getPrincipalContext.call(
+        this.#identityManager,
+        principal
+      );
     } catch {
       this.#auditLog.record({
         requestId: request?.id ?? null,
@@ -45,7 +51,10 @@ export class OperationGateway {
       ...request,
       actorId: identity.actorId
     };
-    const decision = this.#permissionManager.authorize(authorizedRequest);
+    const decision = PermissionManager.prototype.authorize.call(
+      this.#permissionManager,
+      authorizedRequest
+    );
 
     if (!decision.allowed) {
       this.#auditLog.record({
