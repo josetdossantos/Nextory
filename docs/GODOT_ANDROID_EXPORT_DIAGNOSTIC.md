@@ -45,6 +45,7 @@ Isso coincide com a validação do exportador Android no código-fonte Godot: el
 7. O upload do APK Godot agora depende da verificação do arquivo, assinatura e identificador de pacote.
 8. A CI passa a executar também em pushes na branch de fundação, permitindo validar a correção sem alterar a branch principal.
 9. Habilitado ABI x86_64 além de ARM64 no preset: o APK pode ser instalado no emulador x86_64 da CI e no aparelho ARM64, evitando incompatibilidade de arquitetura durante o smoke test.
+10. Alterado o application ID do protótipo 3D para `com.ninjashobu.game3d`, permitindo instalação paralela ao Ninja Shobu legado sem sobrescrevê-lo.
 
 ## Plano de validação obrigatório
 
@@ -52,7 +53,7 @@ Isso coincide com a validação do exportador Android no código-fonte Godot: el
 - APK existe e não está vazio.
 - `unzip -t` confirma integridade.
 - `apksigner verify` confirma assinatura.
-- Package ID é `com.ninjashobu.game`.
+- Package ID de teste é `com.ninjashobu.game3d`, para instalar ao lado do app legado.
 - APK contém bibliotecas ARM64 para o Moto G04s e x86_64 para o emulador da CI.
 - SHA-256 é gerado.
 - Instalação e inicialização em emulador Android API 35 sem crash.
