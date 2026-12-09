@@ -1,0 +1,75 @@
+CREATE TABLE IF NOT EXISTS build_requests (
+  id UUID PRIMARY KEY,
+  actor_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  target TEXT NOT NULL,
+  git_ref TEXT NOT NULL,
+  expected_sha CHAR(40),
+  source_sha CHAR(40),
+  status TEXT NOT NULL CHECK (status IN (
+    'received','awaiting_approval','authorized','queued','running','succeeded',
+    'verifying','ready','denied','failed','cancelled','verification_failed','expired'
+  )),
+  workflow_run_id BIGINT,
+  workflow_run_attempt INTEGER,
+  failure_code TEXT,
+  artifact_sha256 CHAR(64),
+  artifact_size BIGINT,
+  artifact_object_key TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS build_requests_actor_created_idx ON build_requests(actor_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS build_requests_run_idx ON build_requests(workflow_run_id) WHERE workflow_run_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS build_idempotency (
+  actor_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  request_id UUID NOT NULL REFERENCES build_requests(id) ON DELETE CASCADE,
+  fingerprint CHAR(64) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(actor_id, idempotency_key)
+);
+
+CREATE TABLE IF NOT EXISTS build_approvals (
+  id UUID PRIMARY KEY,
+  request_id UUID NOT NULL REFERENCES build_requests(id) ON DELETE CASCADE,
+  requested_by TEXT NOT NULL,
+  decided_by TEXT,
+  decision TEXT NOT NULL CHECK (decision IN ('pending','approved','denied')),
+  reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at TIMESTAMPTZ,
+  CHECK (decided_by IS NULL OR decided_by <> requested_by)
+);
+CREATE INDEX IF NOT EXISTS build_approvals_request_idx ON build_approvals(request_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS build_audit (
+  sequence BIGSERIAL PRIMARY KEY,
+  event_id UUID NOT NULL UNIQUE,
+  request_id UUID REFERENCES build_requests(id) ON DELETE SET NULL,
+  actor_id TEXT,
+  event_type TEXT NOT NULL,
+  decision TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS build_audit_request_idx ON build_audit(request_id, created_at);
+
+CREATE TABLE IF NOT EXISTS github_webhook_deliveries (
+  delivery_id TEXT PRIMARY KEY,
+  event_name TEXT NOT NULL,
+  payload_sha256 CHAR(64) NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS build_artifacts (
+  request_id UUID PRIMARY KEY REFERENCES build_requests(id) ON DELETE CASCADE,
+  object_key TEXT NOT NULL UNIQUE,
+  sha256 CHAR(64) NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+  package_id TEXT NOT NULL,
+  signing_cert_sha256 CHAR(64) NOT NULL,
+  verified_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
