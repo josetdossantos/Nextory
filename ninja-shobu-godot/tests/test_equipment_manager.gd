@@ -17,11 +17,11 @@ func _run() -> void:
 		&"boot_l", &"boot_r", &"weapon", &"back"
 	]
 	for slot in slots:
-		assert(character.equip_item(slot, equipment_scene), "Falha ao equipar slot: %s" % slot)
-		assert(character.is_item_equipped(slot), "Slot não reportou equipamento: %s" % slot)
-		assert(character.unequip_item(slot), "Falha ao remover slot: %s" % slot)
+		assert(character.call("equip_item", slot, equipment_scene), "Falha ao equipar slot: %s" % slot)
+		assert(character.call("is_item_equipped", slot), "Slot não reportou equipamento: %s" % slot)
+		assert(character.call("unequip_item", slot), "Falha ao remover slot: %s" % slot)
 		assert(not character.is_item_equipped(slot), "Slot permaneceu equipado: %s" % slot)
-	assert(not character.equip_item(&"invalid_slot", equipment_scene), "Slot inválido foi aceito")
+	assert(not character.call("equip_item", &"invalid_slot", equipment_scene), "Slot inválido foi aceito")
 	character.queue_free()
 	await process_frame
 	print("EQUIPMENT_MANAGER_TESTS: PASS (12 slots equip/unequip)")
