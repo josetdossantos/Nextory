@@ -11,6 +11,12 @@ import {createArtifactManager} from "./artifact-manager.js";
 const required=["DATABASE_URL","OIDC_ISSUER","OIDC_AUDIENCE","OIDC_JWKS_URL","OIDC_ALLOWED_SUBJECTS","GITHUB_APP_ID","GITHUB_APP_INSTALLATION_ID","GITHUB_APP_PRIVATE_KEY_PEM","GITHUB_WEBHOOK_SECRET","GITHUB_WORKFLOW_ID","ARTIFACT_BUCKET","AWS_REGION","AAPT_PATH","APKSIGNER_PATH"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
 
+const appId=Number(process.env.GITHUB_APP_ID);
+const installationId=Number(process.env.GITHUB_APP_INSTALLATION_ID);
+const workflowId=Number(process.env.GITHUB_WORKFLOW_ID);
+if(!Number.isSafeInteger(appId)||appId<=0||!Number.isSafeInteger(installationId)||installationId<=0||!Number.isSafeInteger(workflowId)||workflowId<=0) {
+  throw new Error("GitHub App and workflow identifiers must be positive integers.");
+}
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="true"?{rejectUnauthorized:true}:undefined,max:10});
 const store=new PostgresBuildStore(pool);
 if (process.env.MIGRATE_ON_START === "true") await store.migrate();
@@ -23,8 +29,8 @@ const identityProvider=createOidcIdentityProvider({
 const permissionManager=createDatabasePermissionManager(pool);
 const operationGateway=createDatabaseOperationGateway(pool);
 const github=createGitHubAppAdapter({
-  appId:process.env.GITHUB_APP_ID,
-  installationId:Number(process.env.GITHUB_APP_INSTALLATION_ID),
+  appId,
+  installationId,
   privateKey:process.env.GITHUB_APP_PRIVATE_KEY_PEM.replace(/\\n/g,"\n")
 });
 const artifactStorage=createPrivateS3ArtifactStore({
@@ -44,7 +50,7 @@ const artifactManager=createArtifactManager({github,store,storage:artifactStorag
 const orchestrator=createPersistentOrchestrator({
   store,identityProvider,permissionManager,operationGateway,github,artifactManager,artifactStorage,
   webhookSecret:process.env.GITHUB_WEBHOOK_SECRET,
-  workflowId:Number(process.env.GITHUB_WORKFLOW_ID)
+  workflowId
 });
 const server=createOrchestratorHttpServer(orchestrator);
 const port=Number(process.env.PORT ?? 8080);
