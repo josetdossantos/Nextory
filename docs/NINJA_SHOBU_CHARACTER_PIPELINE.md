@@ -5,8 +5,10 @@
 - A cena `humanoid_character.tscn` instancia `humanoid_character.gd`, que cria um `CharacterBody3D`, cápsula de colisão, `Skeleton3D`, `AnimationPlayer` e `AnimationTree` em runtime.
 - O visual atual ainda é um manequim procedural de cápsulas, esferas e caixas. Não é o modelo artístico final nem uma malha skinned.
 - A API provisória usada pelo jogo inclui `play_state()`, `play_action()` e `set_faction()`. A movimentação e os sinais dos controles táteis continuam no bootstrap/controlador atual.
-- Foi adicionado `scripts/equipment_manager.gd`: cria pontos de montagem por osso e troca cenas de equipamento por slot sem reconstruir o personagem. Ainda precisa ser ligado à cena do personagem e validado em runtime.
+- Foi adicionado `scripts/equipment_manager.gd` e ele já é instanciado pelo rig provisório; o personagem expõe `equip_item()`, `unequip_item()` e `is_item_equipped()`. A troca é por slot, sem reconstruir o personagem. O teste automatizado foi criado, mas ainda aguarda execução CI.
 - O workflow Godot 4.5.1 já concluiu importação, exportação e assinatura de APK em uma execução recente; o smoke test do emulador estava em andamento na última consulta. Isso não substitui teste físico no Moto G04s.
+- Foram criados oito ícones SVG originais (elmo, torso, ombreira, luva, pernas, botas, katana e costas) e uma moldura SVG reutilizável de carta. Ainda não estão ligados a uma tela de inventário.
+- A fixture e o teste headless em `tests/test_equipment_manager.gd` verificam equipar/remover nos 12 slots; o workflow foi atualizado para executar o teste após a importação. A execução dessa nova etapa ainda não foi observada.
 - A documentação anterior que dizia não haver `Skeleton3D`/animação foi corrigida por este registro.
 
 ## Direção de arte e regras
@@ -39,8 +41,8 @@ Cada peça deve ser uma cena GLB/tscn independente, com pivô e transform local 
 | weapon | Hand_R |
 | back | Chest |
 
-- `scripts/equipment_manager.gd` é a primeira implementação do gerenciador de slots.
-- Próxima integração: adicionar o gerenciador ao personagem, expor funções de equipar/remover e substituir gradualmente os acessórios visuais soldados ao script por cenas independentes.
+- `scripts/equipment_manager.gd` é a implementação inicial do gerenciador de slots e já está conectado ao personagem provisório.
+- A fixture `tests/equipment_probe.tscn` e o teste `tests/test_equipment_manager.gd` exercitam equipar/remover em cada slot; falta confirmar o resultado no runner Godot.
 - Equipar/remover deve trocar apenas o filho do `BoneAttachment3D` correspondente. Não recriar `CharacterBody3D`, `Skeleton3D`, controlador, câmera ou estado de combate.
 - Peças com lados diferentes usam slots separados. Armas precisam de pontos de montagem e offsets próprios; não presumir que toda arma compartilha a mesma pose.
 - Validar sobreposição, clipping, escala e deformação em animações antes de aprovar cada item.
