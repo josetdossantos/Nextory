@@ -12,7 +12,7 @@ function scripts(html) {
   return [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).filter((s) => s.trim());
 }
 test("NEXORA embeds the game and exposes App & Game Lab controls", () => {
-  assert.match(appHtml, /NEXORA Super App 0\.7\.0/);
+  assert.match(appHtml, /NEXORA Super App 0\\.8\\.0/);
   assert.match(appHtml, /id="labFrame"/);
   assert.match(appHtml, /Central de Pesquisa Android/);
   assert.match(appHtml, /runNexoraSelfTest/);
