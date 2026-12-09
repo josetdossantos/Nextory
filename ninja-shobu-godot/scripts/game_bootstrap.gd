@@ -50,8 +50,8 @@ func _process(delta: float) -> void:
 	if attack_animation_timer > 0.0:
 		attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
 		if player_attack_arm != null:
-			var weight := attack_animation_timer / 0.22
-			player_attack_arm.rotation.x = -1.15 * (1.0 - weight)
+			var progress := 1.0 - attack_animation_timer / 0.22
+			player_attack_arm.rotation.x = -1.15 * sin(progress * PI)
 			if attack_animation_timer <= 0.0:
 				player_attack_arm.rotation.x = 0.0
 	if combo_window > 0.0:
@@ -237,8 +237,8 @@ func _build_player() -> void:
 	collision.position.y = 0.86
 	player.add_child(collision)
 	player_rig = _build_humanoid(player, Color(0.12, 0.17, 0.25), Color(0.62, 0.12, 0.08), Color(0.08, 0.1, 0.15))
-	player_attack_arm = player_rig.get_node("RightArmPivot")
-	player_sword = player_rig.get_node("Katana")
+	player_attack_arm = player_rig.get_node("RightArmPivot") as Node3D
+	player_sword = player_rig.get_node("Katana") as Node3D
 	add_child(player)
 
 func _build_enemy() -> void:
@@ -510,8 +510,6 @@ func _try_attack() -> void:
 	combo_step = (combo_step % 3) + 1 if combo_window > 0.0 else 1
 	combo_window = 0.72
 	attack_animation_timer = 0.22
-	if player_attack_arm != null:
-		player_attack_arm.rotation.x = -1.15
 	var distance := player.global_position.distance_to(enemy.global_position)
 	var facing := -player.global_transform.basis.z
 	var to_enemy := (enemy.global_position - player.global_position).normalized()
