@@ -77,13 +77,7 @@ class MainActivity : Activity() {
         if (uri == null || uri.scheme != "nexora" || uri.host != "open") return null
         val route = (uri.pathSegments.firstOrNull() ?: uri.getQueryParameter("screen") ?: "home")
             .lowercase()
-        val allowed = setOf("home", "game", "emulator", "research", "links")
-        if (route !in allowed) {
-            permissionManager.audit("deep_link", "blocked_invalid_route")
-            return null
-        }
-        permissionManager.audit("deep_link", "opened_" + route)
-        return route
+        return permissionManager.resolveDeepLinkRoute(route)
     }
 
     private fun dispatchPendingDeepLink() {
@@ -120,54 +114,56 @@ class MainActivity : Activity() {
                 web.evaluateJavascript("""(function(){const d=$result;const e=document.getElementById('nativeStatus');if(!e)return;e.textContent=d.error?'Falha ao consultar o aparelho. Consulte a auditoria.':d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null)
             }
         }
-        @JavascriptInterface fun runPlatformSelfTest(): String {
-            val checks = JSONObject()
-            checks.put("androidApi", Build.VERSION.SDK_INT)
-            checks.put("manufacturer", Build.MANUFACTURER)
-            checks.put("model", Build.MODEL)
-            checks.put("packageName", packageName)
-            val appVersion = runCatching {
-                packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
-            }.getOrDefault("unknown")
-            checks.put("appVersion", appVersion)
-            val storageWritable = runCatching {
-                val probe = File.createTempFile("nexora-selftest-", ".tmp", filesDir)
-                probe.writeText("nexora-self-test")
-                val valid = probe.readText() == "nexora-self-test"
-                probe.delete()
-                valid
-            }.getOrDefault(false)
-            checks.put("privateStorageWritable", storageWritable)
-            val webViewPackage = runCatching { WebView.getCurrentWebViewPackage()?.versionName ?: "unavailable" }
-                .getOrDefault("unavailable")
-            checks.put("webViewVersion", webViewPackage)
-            checks.put("webViewAvailable", webViewPackage != "unavailable")
-            val passed = listOf(storageWritable, webViewPackage != "unavailable", Build.VERSION.SDK_INT >= 26, appVersion != "unknown").count { it }
-            checks.put("passed", passed)
-            checks.put("total", 4)
-            permissionManager.audit("platform_self_test", "passed_${passed}_of_4")
-            return checks.toString()
-        }
+        @JavascriptInterface fun runPlatformSelfTest(): String =
+            permissionManager.track("platform", "run_self_test") {
+                val checks = JSONObject()
+                checks.put("androidApi", Build.VERSION.SDK_INT)
+                checks.put("manufacturer", Build.MANUFACTURER)
+                checks.put("model", Build.MODEL)
+                checks.put("packageName", packageName)
+                val appVersion = runCatching {
+                    packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+                }.getOrDefault("unknown")
+                checks.put("appVersion", appVersion)
+                val storageWritable = runCatching {
+                    val probe = File.createTempFile("nexora-selftest-", ".tmp", filesDir)
+                    probe.writeText("nexora-self-test")
+                    val valid = probe.readText() == "nexora-self-test"
+                    probe.delete()
+                    valid
+                }.getOrDefault(false)
+                checks.put("privateStorageWritable", storageWritable)
+                val webViewPackage = runCatching { WebView.getCurrentWebViewPackage()?.versionName ?: "unavailable" }
+                    .getOrDefault("unavailable")
+                checks.put("webViewVersion", webViewPackage)
+                checks.put("webViewAvailable", webViewPackage != "unavailable")
+                val passed = listOf(storageWritable, webViewPackage != "unavailable", Build.VERSION.SDK_INT >= 26, appVersion != "unknown").count { it }
+                checks.put("passed", passed)
+                checks.put("total", 4)
+                checks.toString()
+            }
         @JavascriptInterface fun copyText(text: String) {
             val safeText = text.take(4096)
             runOnUiThread {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("NEXORA link", safeText))
-                Toast.makeText(this@MainActivity, "Link copiado.", Toast.LENGTH_SHORT).show()
-                permissionManager.audit("link_manager", "copied_link")
+                permissionManager.track("link_manager", "copy_link") {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("NEXORA link", safeText))
+                    Toast.makeText(this@MainActivity, "Link copiado.", Toast.LENGTH_SHORT).show()
+                }
             }
         }
         @JavascriptInterface fun shareText(title: String, text: String) {
             val safeTitle = title.take(80)
             val safeText = text.take(4096)
             runOnUiThread {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, safeTitle)
-                    putExtra(Intent.EXTRA_TEXT, safeText)
+                permissionManager.track("link_manager", "share_link") {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, safeTitle)
+                        putExtra(Intent.EXTRA_TEXT, safeText)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, safeTitle))
                 }
-                startActivity(Intent.createChooser(shareIntent, safeTitle))
-                permissionManager.audit("link_manager", "share_sheet_opened")
             }
         }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
