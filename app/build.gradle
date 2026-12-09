@@ -49,7 +49,7 @@ tasks.register('verifyWebAssets') {
             if (!emulator.contains(marker)) throw new GradleException("Recurso obrigatório do emulador ausente: ${marker}")
         }
         def game = file('src/main/assets/game/index.html').getText('UTF-8')
-        ['NEXORA_GAME_LAB','Ninja Shobu 0.2.2','id="world"','id="play"'].each { marker ->
+        ['NEXORA_GAME_LAB','NINJA <span class="accent">SHOBU','id="cv"','id="joyZone"','id="btns"','window.__gameReady = true;','ninjaShobuLeveSaveV2'].each { marker ->
             if (!game.contains(marker)) throw new GradleException("Recurso obrigatório do jogo ausente: ${marker}")
         }
     }
