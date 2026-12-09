@@ -1,69 +1,86 @@
-# Ninja Shobu — pipeline do personagem principal
+# Ninja Shobu — pipeline de personagem, equipamento e cenários
 
-## Objetivo
+## Estado atual verificado
 
-Substituir o manequim procedural atual por um personagem original de ação/anime RPG, com anatomia e proporções humanas, rig humanoide e animações reutilizáveis no menu e no combate. Não usar silhueta blocada, proporções infantis ou acabamento low-poly como arte final.
+- A cena `humanoid_character.tscn` instancia `humanoid_character.gd`, que cria um `CharacterBody3D`, cápsula de colisão, `Skeleton3D`, `AnimationPlayer` e `AnimationTree` em runtime.
+- O visual atual ainda é um manequim procedural de cápsulas, esferas e caixas. Não é o modelo artístico final nem uma malha skinned.
+- A API provisória usada pelo jogo inclui `play_state()`, `play_action()` e `set_faction()`. A movimentação e os sinais dos controles táteis continuam no bootstrap/controlador atual.
+- Foi adicionado `scripts/equipment_manager.gd`: cria pontos de montagem por osso e troca cenas de equipamento por slot sem reconstruir o personagem. Ainda precisa ser ligado à cena do personagem e validado em runtime.
+- O workflow Godot 4.5.1 já concluiu importação, exportação e assinatura de APK em uma execução recente; o smoke test do emulador estava em andamento na última consulta. Isso não substitui teste físico no Moto G04s.
+- A documentação anterior que dizia não haver `Skeleton3D`/animação foi corrigida por este registro.
 
-## Estado verificado na branch 0.2
+## Direção de arte e regras
 
-- `game_bootstrap.gd` cria o jogador e o rival com cápsulas, esferas e caixas.
-- O rig atual é apenas uma hierarquia de `Node3D`; não há `Skeleton3D`, `AnimationPlayer` ou `AnimationTree`.
-- A animação atual do jogador limita-se ao giro do pivô do braço direito durante o ataque.
-- O controlador móvel já emite eventos separados para movimento, câmera, ataque, esquiva, salto e bloqueio. A substituição visual deve preservar esses sinais e a API de movimento.
+- Personagem humanoide original de ação/anime RPG, anatomia e proporções humanas, detalhamento de materiais e silhueta legível. Não usar visual blocado tipo Roblox, proporções infantis ou acabamento low-poly como arte final.
+- O conceito visual aprovado usa traje escuro azul-marinho/preto, detalhes metálicos bronze, faixas vermelhas, cabelo preso e katana. O conceito é referência 2D, não modelo 3D pronto.
+- Modelos, texturas, ícones, cartas, armas e cenários devem ser originais ou ter licença explícita para redistribuição. Imagens de jogos comerciais servem apenas como referência de linguagem visual; nunca entram no build.
+- Todo conteúdo de jogo permanece gratuito, sem anúncios, compras reais, loot boxes pagas ou passe pago.
 
-## Contrato do asset
+## Contrato do personagem GLB
 
-Entregar o personagem como GLB/glTF original, com:
-- malha humanoide otimizada, silhueta legível e materiais PBR econômicos;
-- armature humanoide com nomes de ossos estáveis e orientação consistente;
-- origem no chão, eixo frontal documentado e escala de referência de aproximadamente 1,8 m;
-- animações nomeadas e separadas, sem dependência de scripts externos;
-- textura em resoluções móveis e materiais compartilháveis;
-- licença e procedência dos arquivos registradas no repositório.
+- GLB/glTF original/licenciado, escala de referência aproximada de 1,8 m, origem nos pés e eixo frontal documentado.
+- Malha humanoide skinned com topologia deformável, UVs, materiais PBR econômicos e pesos limitados por vértice.
+- Armature humanoide com nomes de ossos estáveis compatíveis com o contrato de animação.
+- Animações nomeadas e separadas: `idle`, `walk`, `run`, `turn_left`, `turn_right`, `attack_1`, `attack_2`, `attack_3`, `block`, `dodge`, `jump_start`, `fall`, `land`, `hit_react`, `victory`.
+- Registrar fonte, licença, versão do Blender/exportador, escala, eixos e hash dos arquivos entregues.
 
-Mixamo pode ser usado para prototipar/retarget de movimentos compatíveis; o modelo final, roupas, armas e identidade visual devem ser originais ou licenciados para redistribuição no jogo.
+## Equipamentos independentes
 
-## Biblioteca mínima de animações
+Cada peça deve ser uma cena GLB/tscn independente, com pivô e transform local documentados. Slots previstos:
 
-| Estado | Uso e critério |
+| Slot | Osso de montagem |
 |---|---|
-| `idle` | Ciclo em loop, respiração discreta, postura pronta |
-| `walk` / `run` | Ciclos em loop, transição suave por velocidade |
-| `turn_left` / `turn_right` | Ajuste de orientação sem deslizar os pés |
-| `attack_1` / `attack_2` / `attack_3` | Combo com antecipação, impacto e recuperação |
-| `block` | Guarda sustentada, com saída suave |
-| `dodge` | Evasão curta; janela de invulnerabilidade controlada pela lógica de combate, não pela animação |
-| `jump_start` / `fall` / `land` | Salto responsivo e aterrissagem |
-| `hit_react` | Reação curta sem interromper indevidamente estados prioritários |
-| `victory` | Pose/ciclo para menu e fim de combate |
+| helmet | Head |
+| chest | Chest |
+| shoulder_l / shoulder_r | Shoulder_L / Shoulder_R |
+| glove_l / glove_r | Hand_L / Hand_R |
+| leg_l / leg_r | Leg_L / Leg_R |
+| boot_l / boot_r | Foot_L / Foot_R |
+| weapon | Hand_R |
+| back | Chest |
 
-## Arquitetura Godot
+- `scripts/equipment_manager.gd` é a primeira implementação do gerenciador de slots.
+- Próxima integração: adicionar o gerenciador ao personagem, expor funções de equipar/remover e substituir gradualmente os acessórios visuais soldados ao script por cenas independentes.
+- Equipar/remover deve trocar apenas o filho do `BoneAttachment3D` correspondente. Não recriar `CharacterBody3D`, `Skeleton3D`, controlador, câmera ou estado de combate.
+- Peças com lados diferentes usam slots separados. Armas precisam de pontos de montagem e offsets próprios; não presumir que toda arma compartilha a mesma pose.
+- Validar sobreposição, clipping, escala e deformação em animações antes de aprovar cada item.
 
-1. Cena independente `PlayerCharacter.tscn`: `CharacterBody3D`, colisão, nó visual, `Skeleton3D`, `AnimationPlayer` e `AnimationTree`.
-2. `AnimationTree` com máquina de estados para locomação e estados de ação; blend de idle/walk/run controlado por velocidade.
-3. O controlador de personagem recebe intenções (movimento, ataque, defesa, esquiva, salto) e publica estado; não deve conter lógica de UI.
-4. Combate permanece separado: dano, combo, postura, i-frames e cooldowns são decididos pela lógica, com sinais/eventos de animação apenas para sincronizar impacto e efeitos.
-5. Menu reutiliza a mesma cena em modo de demonstração, com câmera própria e animações idle/victory, sem instanciar lógica de combate.
-6. Inimigos devem compartilhar o contrato de rig/animações, mas usar controladores de IA distintos.
+## Inventário: ícones e cartas
 
-## Desempenho e compatibilidade
+- Criar arte original por categoria: máscara/elmo, armadura, ombreiras, luvas, pernas, botas, katana e armas alternativas.
+- Ícones devem continuar legíveis em tamanhos pequenos; cartas devem compartilhar moldura, raridade, nome, atributos e estado equipado.
+- Armazenar imagens-fonte e exports otimizados separadamente; não rasterizar texto de UI que precise de localização.
+- A raridade é apenas progressão gratuita; nenhum item depende de pagamento.
 
-- Manter renderer Compatibility e validar no Moto G04s / Android 14.
-- Limitar influências por vértice, tamanho de texturas, materiais e luzes com sombra.
-- Evitar física de tecido/cabelo em tempo real; preferir ossos simples ou animação baked.
-- Medir FPS, memória e tempo de carregamento com o personagem e cenário juntos.
-- Preservar a versão 0.1.0 funcional e desenvolver a substituição apenas na branch 0.2 até passar testes.
+## Cenários modulares para Android
+
+- Separar cada ambiente em módulos: terreno, arquitetura principal, paredes/ruínas, vegetação, iluminação decorativa e props interativos.
+- Reutilizar malhas e materiais, usar atlas quando apropriado, colisores simples e LOD/ocultação por distância onde trouxer benefício.
+- Limitar luzes com sombra, transparências, partículas, materiais e resolução de textura; preferir iluminação baked ou estática para cenários.
+- Manter renderer Compatibility e validar o conjunto completo com personagem, inimigos, HUD e controles ativos.
+- Cenários-alvo: Santuário Silencioso, Floresta das Lanternas, Vila sob Cinzas, Fortaleza das Máscaras e Abismo do Crepúsculo.
+
+## Pipeline de produção e validação
+
+1. Corrigir e validar o scaffold de rig/animação existente.
+2. Produzir o GLB humanoide original e testar importação, escala, deformação e animações.
+3. Integrar o gerenciador de equipamento sem remover a aparência provisória.
+4. Produzir e validar cada peça como recurso separado, incluindo equipar/remover em runtime.
+5. Criar ícones/cartas originais e conectá-los aos slots do inventário.
+6. Converter os cinco ambientes em módulos 3D e otimizar draw calls, texturas, colisão e memória.
+7. Exportar APK de teste, instalar e executar no Moto G04s (XT2421-6, Android 14, build ULAS34.89-208-4), registrar FPS, travamentos, memória, temperatura percebida e tempo de carregamento.
+8. Só depois de aprovação funcional e visual, trocar o visual provisório por padrão. Preservar a cena/commit anterior para rollback.
 
 ## Critérios de aceite
 
-- Importação headless sem erros e export Android reproduzível.
-- Todas as animações obrigatórias existem, têm nomes estáveis e não causam pose quebrada na transição.
-- Locomoção, ataque, bloqueio, esquiva e salto funcionam com teclado e controles táteis.
-- A esquiva não concede invulnerabilidade fora da janela definida pela lógica.
-- Menu e combate usam o mesmo asset sem duplicar recursos pesados.
-- Teste de instalação e execução no Moto G04s antes de promover a versão.
-- Nenhum conteúdo pago, anúncio ou compra com dinheiro real.
+- Importação Godot headless sem erros e export Android reproduzível.
+- Locomoção, combos, bloqueio, esquiva, salto, reação e vitória sem pose quebrada.
+- Equipar e remover cada slot sem recriar o personagem, perder vida/estado, quebrar controles ou duplicar nós.
+- Inventário mostra ícones/cartas correspondentes ao item realmente equipado.
+- Cenários carregam sem erros e mantêm desempenho estável no aparelho de referência.
+- Teste físico no Moto G04s registrado antes de promover o personagem final.
+- A versão funcional anterior e o visual provisório permanecem recuperáveis até o aceite final.
 
-## Próxima entrega de implementação
+## Limite de validação
 
-Importar o primeiro GLB humanoide original/licenciado, validar escala/eixos/armature, montar `PlayerCharacter.tscn`, ligar a máquina de estados e substituir o manequim somente depois de confirmar que os controles atuais continuam funcionando.
+Build CI/emulador não comprova desempenho ou compatibilidade no Moto G04s físico. Não declarar o modelo final pronto, nem remover o visual provisório, antes dos testes no aparelho.
