@@ -31,16 +31,18 @@ export function createDatabasePermissionManager(pool) {
   return {
     async authorize({actor,capability,resource,scope,requestId}) {
       if (capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") return {allow:false,reason:"scope_not_allowed"};
-      if (!actor.roles?.includes("build:request")) return {allow:false,reason:"role_missing"};
       const result=await pool.query(
-        `SELECT 1 FROM build_approvals a JOIN build_requests r ON r.id=a.request_id
+        `SELECT 1 FROM build_approvals a
+         JOIN build_requests r ON r.id=a.request_id
+         JOIN build_permission_grants p ON p.actor_id=r.actor_id
          WHERE r.id=$1 AND r.actor_id=$2 AND r.project_id=$3 AND r.target=$4 AND r.git_ref=$5
-         AND a.decision='approved' AND a.decided_by IS NOT NULL
-         AND a.decided_by<>a.requested_by
-         ORDER BY a.decided_at DESC LIMIT 1`,
-        [requestId,actor.id,scope.projectId,scope.target,scope.ref]
+         AND a.decision='approved' AND a.decided_by IS NOT NULL AND a.decided_by<>a.requested_by
+         AND p.capability='build:request' AND p.resource=$6 AND p.project_id=$3 AND p.target=$4 AND p.git_ref=$5
+         AND p.active=true AND (p.expires_at IS NULL OR p.expires_at>now())
+         LIMIT 1`,
+        [requestId,actor.id,scope.projectId,scope.target,scope.ref,resource]
       );
-      return result.rowCount?{allow:true,approval:"human"}:{allow:false,reason:"human_approval_required"};
+      return result.rowCount?{allow:true,approval:"human",grant:"active"}:{allow:false,reason:"active_permission_or_human_approval_required"};
     }
   };
 }
