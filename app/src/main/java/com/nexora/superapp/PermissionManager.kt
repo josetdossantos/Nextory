@@ -25,7 +25,8 @@ class PermissionManager(private val activity: Activity) {
         "audit" to setOf("read_summary"),
         "platform" to setOf("run_self_test"),
         "link_manager" to setOf("copy_link", "share_link"),
-        "deep_link" to setOf("open_route")
+        "deep_link" to setOf("open_route"),
+        "drm" to setOf("read_diagnostics")
     )
 
     fun openDocumentPicker() {
