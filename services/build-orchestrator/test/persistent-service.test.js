@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createBuildOrchestrator} from "../src/persistent-service.js";
+import {createPersistentOrchestrator} from "../src/persistent-service.js";
 
 const input={projectId:"nexora",target:"android-debug",ref:"main",expectedSha:"a".repeat(40)};
 function fixture(){
@@ -29,7 +29,7 @@ function fixture(){
  const permissionManager={async authorize({requestId}){return {allow:requestId==="123e4567-e89b-42d3-a456-426614174000"};}};
  const operationGateway={async execute({operation}){return operation();}};
  const github={async dispatch(){calls.dispatch++;return {workflowRunId:987};},async getRunStatus(){return {};}};
- const service=createBuildOrchestrator({store,identityProvider,permissionManager,operationGateway,github,webhookSecret:"test-webhook-secret-that-is-32-bytes-minimum",workflowId:123});
+ const service=createPersistentOrchestrator({store,identityProvider,permissionManager,operationGateway,github,webhookSecret:"test-webhook-secret-that-is-32-bytes-minimum",workflowId:123});
  return {service,store,audit,calls};
 }
 test("persistent flow requires a separate human approver before dispatch",async()=>{
