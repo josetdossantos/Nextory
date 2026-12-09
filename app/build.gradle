@@ -14,7 +14,7 @@ tasks.register('verifyWebAssets') {
  doLast {
   ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/assets/dossier/index.html','src/main/assets/space/index.html','src/main/assets/mission/index.html','src/main/java/com/nexora/superapp/PermissionManager.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
   def html=file('src/main/assets/index.html').getText('UTF-8')
-  if(!html.contains('NEXORA Super App 0.8.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')||!html.contains('Observatório Terra e Universo')||!html.contains('Missão Humanidade')) throw new GradleException('Versão ou navegação web incorreta.')
+  if(!html.contains('NEXORA Super App 0.9.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')||!html.contains('Observatório Terra e Universo')||!html.contains('Missão Humanidade')) throw new GradleException('Versão ou navegação web incorreta.')
   def space=file('src/main/assets/space/index.html').getText('UTF-8')
   ['NASA Worldview','Copernicus Browser','James Webb','Euclid','Origem e destino da humanidade'].each { marker -> if(!space.contains(marker)) throw new GradleException('Observatório incompleto: '+marker) }
   def mission=file('src/main/assets/mission/index.html').getText('UTF-8')
@@ -29,6 +29,14 @@ tasks.register('verifyWebAssets') {
   ['NEXORA Academy','AI Foundations','Machine Learning Crash Course','AI Agents Course','localStorage'].each { marker -> if(!academy.contains(marker)) throw new GradleException('NEXORA Academy incompleta: '+marker) }
   def emulator=file('src/main/assets/emulator/index.html').getText('UTF-8')
   ['Emulador NEXORA','NEXORA_RUNTIME','Ligar emulador'].each { marker -> if(!emulator.contains(marker)) throw new GradleException("Emulador ausente: ${marker}") }
+  def globalGame=rootProject.file('web/ninja-shobu/index.html')
+  if(!globalGame.exists()||globalGame.length()<500000) throw new GradleException('Distribuição web global Ninja Shobu ausente ou incompleta.')
+  def globalHtml=globalGame.getText('UTF-8')
+  ['Ninja Shobu','./manifest.webmanifest','navigator.serviceWorker.register','ninjaShobuLeveSaveV2'].each { marker -> if(!globalHtml.contains(marker)) throw new GradleException('Distribuição web Ninja Shobu incompleta: '+marker) }
+  def globalManifest=rootProject.file('web/ninja-shobu/manifest.webmanifest')
+  if(!globalManifest.exists()) throw new GradleException('Manifest da edição web ausente.')
+  def globalWorker=rootProject.file('web/ninja-shobu/sw.js')
+  if(!globalWorker.exists()) throw new GradleException('Service worker da edição web ausente.')
   def game=file('src/main/assets/game/index.html').getText('UTF-8')
   ['NEXORA_GAME_LAB','NINJA <span class="accent">SHOBU','id="cv"','id="joyZone"','id="btns"','window.__gameReady = true;','ninjaShobuLeveSaveV2'].each { marker -> if(!game.contains(marker)) throw new GradleException("Jogo ausente: ${marker}") }
  }
