@@ -27,6 +27,7 @@ var skeleton: Skeleton3D
 var animation_player: AnimationPlayer
 var animation_tree: AnimationTree
 var state_playback: AnimationNodeStateMachinePlayback
+var equipment_manager: EquipmentManager
 var _action_locked := false
 var _faction := "player"
 
@@ -57,6 +58,10 @@ func _build_skeleton() -> void:
 		skeleton.set_bone_parent(index, int(definition.parent))
 		skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, definition.position))
 	_build_visual_attachments()
+	equipment_manager = EquipmentManager.new()
+	equipment_manager.name = "EquipmentManager"
+	equipment_manager.skeleton_path = NodePath("../Skeleton3D")
+	add_child(equipment_manager)
 
 func _material(color: Color, metallic := 0.0, roughness := 0.78) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -268,3 +273,16 @@ func play_action(action_name: String) -> void:
 
 func set_faction(value: String) -> void:
 	_faction = value
+
+func equip_item(slot: StringName, equipment_scene: PackedScene) -> bool:
+	if not is_instance_valid(equipment_manager):
+		return false
+	return equipment_manager.equip(slot, equipment_scene)
+
+func unequip_item(slot: StringName) -> bool:
+	if not is_instance_valid(equipment_manager):
+		return false
+	return equipment_manager.unequip(slot)
+
+func is_item_equipped(slot: StringName) -> bool:
+	return is_instance_valid(equipment_manager) and equipment_manager.is_equipped(slot)
