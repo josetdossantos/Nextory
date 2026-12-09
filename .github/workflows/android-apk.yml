@@ -129,6 +129,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$NEXORA"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
+          node services/build-orchestrator/test/verify-built-apk.js "$NEXORA" nexora app-debug.apk
           sha256sum "$NEXORA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
           cat > app/build/outputs/apk/debug/build-manifest.json <<EOF
           {
@@ -312,6 +313,7 @@ jobs:
           unzip -t "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.ninjashobu.game3d'"
+          node services/build-orchestrator/test/verify-built-apk.js "$APK" ninja-shobu-godot ninja-shobu-godot-debug.apk
           sha256sum "$APK" | tee build/godot/SHA256SUMS.txt
           cat > build/godot/build-manifest.json <<EOF
           {
