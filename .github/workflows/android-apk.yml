@@ -73,6 +73,7 @@ jobs:
         run: ./gradlew --no-daemon clean assembleDebug
 
       - name: Verify APK archive, signature and checksum
+        id: verify_apk
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
@@ -103,7 +104,7 @@ jobs:
       # Preserve the verified APK even if the hosted emulator infrastructure fails.
       # The workflow remains failed when the smoke test fails; this does not waive testing.
       - name: Upload APK and checksum
-        if: always()
+        if: always() && steps.verify_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA-NINJA-SHOBU-Android-debug
