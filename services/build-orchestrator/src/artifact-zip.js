@@ -27,7 +27,7 @@ export function inspectArtifactZip(buffer,{apkName}) {
   return new Promise((resolve,reject)=>{
     yauzl.fromBuffer(buffer,{lazyEntries:true,validateEntrySizes:true,decodeStrings:true},(openError,zip)=>{
       if(openError)return reject(openError);
-      const found=new Map();const names=new Set();let total=0;let settled=false;
+      const found=new Map();const names=new Set();let total=0;let entryCount=0;let settled=false;
       const fail=error=>{if(settled)return;settled=true;zip.close();reject(error);};
       zip.on("error",fail);
       zip.on("end",()=>{
@@ -40,6 +40,8 @@ export function inspectArtifactZip(buffer,{apkName}) {
       zip.on("entry",async entry=>{
         try{
           const name=entry.fileName;
+          entryCount++;
+          if(entryCount>1000||name.length>1024)throw new Error("Artifact ZIP contains too many entries or an overlong path.");
           if(typeof name!=="string"||name.includes("\\")||name.startsWith("/")||name.includes("\0")) throw new Error("Unsafe ZIP entry path.");
           const normalized=posix.normalize(name);
           if(normalized===".."||normalized.startsWith("../")||normalized!==name.replace(/\/$/,"") && !name.endsWith("/")) throw new Error("ZIP path traversal or non-canonical path rejected.");
