@@ -41,6 +41,10 @@ jobs:
         run: npm run check
       - name: Automated tests
         run: npm test
+      - name: Build Orchestrator checks
+        run: npm run check --prefix services/build-orchestrator
+      - name: Build Orchestrator tests (including PostgreSQL integration)
+        run: npm test --prefix services/build-orchestrator
 
   godot-project:
     runs-on: ubuntu-latest
