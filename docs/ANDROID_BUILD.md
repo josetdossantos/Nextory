@@ -35,3 +35,16 @@ Os APKs debug servem para testes e feedback; não são versões de produção ne
 
 ## Teste físico
 Consulte `docs/TESTE_NO_MOTO_G04S.md`. O build CI não substitui a instalação e validação no Motorola Moto G04s com Android 14.
+
+
+## Godot Android
+
+O workflow .github/workflows/ninja-shobu-godot.yml fixa Godot 4.5.1, Java 17 e dependências do Android SDK/NDK. A exportação é debug e usa o identificador com.ninjashobu.game. Não usar credenciais de assinatura de produção em CI.
+
+O APK Godot 3D substitui o APK legado do Ninja Shobu somente depois de:
+1. exportação e verificação bem-sucedidas;
+2. instalação e abertura em emulador;
+3. teste físico no Motorola Moto G04s / Android 14;
+4. validação dos controles táteis e desempenho.
+
+A build existente do módulo ninja-shobu legado não deve ser anunciada como o jogo Godot 3D.
