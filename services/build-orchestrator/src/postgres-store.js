@@ -142,24 +142,6 @@ export class PostgresBuildStore {
     finally { client.release(); }
   }
 
-  async grantBuildPermission({actorId,projectId,target,ref,grantedBy,expiresAt=null}) {
-    const result=await this.pool.query(
-      `INSERT INTO build_permission_grants(id,actor_id,capability,resource,project_id,target,git_ref,granted_by,expires_at)
-       VALUES($1,$2,'build:request','josetdossantos/Nextory',$3,$4,$5,$6,$7) RETURNING id`,
-      [randomUUID(),actorId,projectId,target,ref,grantedBy,expiresAt]
-    );
-    return result.rows[0].id;
-  }
-
-  async revokeBuildPermission({grantId,revokedBy}) {
-    const result=await this.pool.query(
-      `UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now()
-       WHERE id=$1 AND active=true RETURNING id`,
-      [grantId,revokedBy]
-    );
-    return result.rowCount===1;
-  }
-
   async createApproval(requestId, requestedBy) {
     await this.pool.query(
       "INSERT INTO build_approvals(id,request_id,requested_by,decision) VALUES ($1,$2,$3,'pending')",
