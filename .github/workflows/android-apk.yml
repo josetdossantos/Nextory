@@ -3,7 +3,7 @@ name: NEXORA Android — build, tests and APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ main ]
+    branches: [ main, feature/nexora-world-knowledge-dossier-0.1.0 ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
@@ -15,7 +15,7 @@ on:
       - 'docs/ANDROID_BUILD.md'
       - 'docs/CI_CD_AUTONOMY.md'
   push:
-    branches: [ main ]
+    branches: [ main, feature/nexora-earth-space-humanity-global-0.2.0 ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
@@ -75,11 +75,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Bootstrap pinned Gradle Wrapper
-        run: gradle --no-daemon wrapper --gradle-version 8.9
-
       - name: Verify web assets
-        run: ./gradlew --no-daemon --stacktrace verifyWebAssets
+        run: gradle --no-daemon --stacktrace verifyWebAssets
 
       - name: Run core and game integrity tests
         run: |
@@ -87,7 +84,7 @@ jobs:
           npm run check
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace clean assembleDebug
+        run: gradle --no-daemon --stacktrace clean assembleDebug
 
       - name: Verify APK archive, signature and checksum
         run: |
@@ -139,7 +136,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/nexora-diagnostics"
             trap 'adb logcat -d -t 8000 > "$RUNNER_TEMP/nexora-diagnostics/logcat.txt" 2>&1 || true' EXIT
 
-            ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+            gradle --no-daemon --stacktrace connectedDebugAndroidTest
 
             # Launch and verify both independently installable Android apps.
             for APP in "com.nexora.superapp:.MainActivity:app/build/outputs/apk/debug/app-debug.apk" "com.nexora.ninjashobu:.MainActivity:ninjashobu/build/outputs/apk/debug/ninjashobu-debug.apk"; do

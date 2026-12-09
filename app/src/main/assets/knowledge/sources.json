@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-09",
+  "policy": "Registry of candidate public data sources. Verify terms, license, API availability, rate limits, provenance and privacy before ingestion or redistribution.",
+  "sources": [
+    {
+      "id": "nasa-worldview",
+      "name": "NASA Worldview / GIBS",
+      "domain": "earth-observation",
+      "coverage": "Global satellite imagery layers: clouds, fires, aerosols, vegetation, oceans, ice and land surface.",
+      "url": "https://worldview.earthdata.nasa.gov/",
+      "access": "interactive viewer and documented APIs",
+      "update": "varies by sensor/product; some near-real-time layers",
+      "license": "NASA data policy; verify third-party basemap credits",
+      "privacy": "Use spatial/environmental layers; do not track people."
+    },
+    {
+      "id": "nasa-earthdata",
+      "name": "NASA Earthdata Search",
+      "domain": "earth-observation",
+      "coverage": "Catalog and download access to NASA Earth science datasets.",
+      "url": "https://search.earthdata.nasa.gov/",
+      "access": "catalog and APIs; some services require free account",
+      "update": "dataset-specific",
+      "license": "dataset-specific; review metadata and distribution terms",
+      "privacy": "Prefer environmental and aggregate datasets."
+    },
+    {
+      "id": "copernicus",
+      "name": "Copernicus Data Space Ecosystem",
+      "domain": "earth-observation",
+      "coverage": "Sentinel satellite imagery and derived environmental products.",
+      "url": "https://dataspace.copernicus.eu/",
+      "access": "browser, APIs and data services",
+      "update": "mission/product-specific",
+      "license": "Copernicus data policy; check product conditions",
+      "privacy": "No individual surveillance or sensitive inference."
+    },
+    {
+      "id": "usgs-landsat",
+      "name": "USGS Landsat",
+      "domain": "earth-observation",
+      "coverage": "Long-term land surface observations and historical imagery.",
+      "url": "https://www.usgs.gov/landsat-missions",
+      "access": "EarthExplorer, cloud and download services",
+      "update": "mission acquisition and processing schedule",
+      "license": "USGS public data policy; check ancillary content",
+      "privacy": "Environmental monitoring at appropriate resolution."
+    },
+    {
+      "id": "ibge",
+      "name": "IBGE / SIDRA",
+      "domain": "brazil-statistics",
+      "coverage": "Brazilian census, population, territory, economy, agriculture and social indicators.",
+      "url": "https://sidra.ibge.gov.br/",
+      "access": "tables and API",
+      "update": "varies by survey and statistical series",
+      "license": "IBGE terms and attribution; review each product",
+      "privacy": "Use published aggregates; never attempt re-identification."
+    },
+    {
+      "id": "inpe-terra",
+      "name": "INPE TerraBrasilis",
+      "domain": "brazil-environment",
+      "coverage": "Deforestation and land-cover monitoring, especially Brazilian biomes.",
+      "url": "https://terrabrasilis.dpi.inpe.br/",
+      "access": "public maps and data services",
+      "update": "product-specific",
+      "license": "verify data terms and attribution",
+      "privacy": "Environmental indicators, not individual profiling."
+    },
+    {
+      "id": "inmet",
+      "name": "INMET",
+      "domain": "brazil-weather",
+      "coverage": "Meteorological observations, forecasts and climate records in Brazil.",
+      "url": "https://portal.inmet.gov.br/",
+      "access": "public portal and available data services",
+      "update": "station and product-specific",
+      "license": "verify data reuse terms",
+      "privacy": "Use for weather, climate and disaster preparedness."
+    },
+    {
+      "id": "ana",
+      "name": "Agência Nacional de Águas e Saneamento Básico",
+      "domain": "brazil-water",
+      "coverage": "Water resources, river basins, hydrology, drought and water management.",
+      "url": "https://www.gov.br/ana/pt-br",
+      "access": "public portals and datasets",
+      "update": "dataset-specific",
+      "license": "verify source-specific reuse terms",
+      "privacy": "Hydrological and territorial aggregates."
+    },
+    {
+      "id": "datasus",
+      "name": "DATASUS",
+      "domain": "brazil-health",
+      "coverage": "Public health information systems and aggregate indicators.",
+      "url": "https://datasus.saude.gov.br/",
+      "access": "public tabulations and data downloads",
+      "update": "system-specific",
+      "license": "follow health data terms and applicable law",
+      "privacy": "Only aggregate/de-identified data; special-category data need strict legal safeguards."
+    },
+    {
+      "id": "conab",
+      "name": "CONAB",
+      "domain": "brazil-food",
+      "coverage": "Agricultural production, supply, food prices, stocks and logistics-related publications.",
+      "url": "https://www.conab.gov.br/",
+      "access": "public reports and datasets",
+      "update": "publication-specific",
+      "license": "verify report and dataset terms",
+      "privacy": "Prefer market and regional aggregates."
+    },
+    {
+      "id": "fao-faostat",
+      "name": "FAOSTAT",
+      "domain": "global-food",
+      "coverage": "Agriculture, food balances, production, trade, land, water and food security indicators.",
+      "url": "https://www.fao.org/faostat/",
+      "access": "public database and downloads",
+      "update": "indicator-specific",
+      "license": "FAO terms and attribution; verify dataset license",
+      "privacy": "Country/region aggregates."
+    },
+    {
+      "id": "world-bank",
+      "name": "World Bank Open Data / Indicators API",
+      "domain": "global-economy",
+      "coverage": "Population, GDP, GDP per capita, poverty, health, education, energy and infrastructure.",
+      "url": "https://data.worldbank.org/",
+      "access": "open portal and API",
+      "update": "indicator-specific",
+      "license": "World Bank data terms; verify third-party source indicators",
+      "privacy": "Country-level and aggregate statistics."
+    },
+    {
+      "id": "un-wpp",
+      "name": "UN World Population Prospects",
+      "domain": "global-demography",
+      "coverage": "Population estimates and projections by country, age and sex.",
+      "url": "https://population.un.org/wpp/",
+      "access": "public database and downloads",
+      "update": "edition-based",
+      "license": "UN terms and attribution",
+      "privacy": "Aggregate demographic projections."
+    },
+    {
+      "id": "undp-hdr",
+      "name": "UNDP Human Development Data Center",
+      "domain": "global-development",
+      "coverage": "Human development, inequality, gender and related country indicators.",
+      "url": "https://hdr.undp.org/data-center",
+      "access": "public portal and downloads",
+      "update": "edition-based",
+      "license": "UNDP terms and attribution",
+      "privacy": "Country-level aggregate data."
+    },
+    {
+      "id": "oecd-ai",
+      "name": "OECD AI Policy Observatory",
+      "domain": "ai-governance",
+      "coverage": "AI policy, governance, risk management and public-sector use cases.",
+      "url": "https://oecd.ai/",
+      "access": "public portal and policy resources",
+      "update": "ongoing",
+      "license": "publication-specific",
+      "privacy": "Policy evidence, not personal records."
+    }
+  ]
+}
