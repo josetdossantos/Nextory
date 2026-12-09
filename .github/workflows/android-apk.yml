@@ -10,6 +10,8 @@ on:
       - 'gradle.properties'
       - 'app/**'
       - 'ninja-shobu/**'
+      - 'ninja-shobu-godot/**'
+      - 'ninja-shobu-godot/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
@@ -150,3 +152,57 @@ jobs:
             --title "NEXORA + NINJA SHOBU — APK de teste" \
             --notes "Pré-lançamento público de depuração para instalação e feedback. Não é uma versão de produção nem uma publicação na Google Play. SHA-256 incluído." \
             --prerelease
+
+  godot-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android export dependencies
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;28.1.13356709"
+      - name: Set up Godot 4.5.1 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.1
+          use-dotnet: false
+          include-templates: true
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+      - name: Import Godot project
+        run: godot --headless --editor --path ninja-shobu-godot --import --quit
+      - name: Export Ninja Shobu Godot debug APK
+        run: |
+          mkdir -p build/godot
+          godot --headless --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-debug.apk"
+      - name: Verify Godot APK and checksum
+        run: |
+          APK="build/godot/ninja-shobu-godot-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.ninjashobu.game'"
+          sha256sum "$APK" | tee build/godot/SHA256SUMS.txt
+      - name: Upload Ninja Shobu Godot APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ninja-Shobu-Godot4-Android-debug
+          path: |
+            build/godot/ninja-shobu-godot-debug.apk
+            build/godot/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
