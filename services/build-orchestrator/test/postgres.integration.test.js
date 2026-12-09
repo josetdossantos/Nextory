@@ -22,9 +22,12 @@ test("postgres persists idempotency, approvals, history, audit and webhook deliv
  assert.equal(replay.created,false);
  assert.equal(replay.request.id,first.request.id);
  await assert.rejects(store.createIdempotentRequest({actorId:actor,actorRoles:["build:request"],idempotencyKey:"integration-key-0001",build:{...build,ref:"feat/ninja-shobu-godot4-foundation"}}),/Idempotency key already used/);
+ await assert.rejects(store.decideApproval({requestId:first.request.id,approverId:actor,allow:true}),/Requester cannot approve/);
  const approved=await store.decideApproval({requestId:first.request.id,approverId:"independent-approver",allow:true,reason:"CI integration test"});
  assert.equal(approved.status,"authorized");
  await store.recordAudit({requestId:first.request.id,actorId:actor,type:"integration.test",decision:"pass"});
+ const audit=await pool.query("SELECT event_id FROM build_audit WHERE request_id=$1 AND event_type=$2",[first.request.id,"integration.test"]);
+ await assert.rejects(pool.query("UPDATE build_audit SET decision=$2 WHERE event_id=$1",[audit.rows[0].event_id,"tampered"]),/append-only/);
  assert.equal(await store.recordWebhookDelivery({deliveryId:"delivery-"+actor,eventName:"workflow_run",payloadSha256:"c".repeat(64)}),true);
  assert.equal(await store.recordWebhookDelivery({deliveryId:"delivery-"+actor,eventName:"workflow_run",payloadSha256:"c".repeat(64)}),false);
  const history=await store.listHistory(actor);
