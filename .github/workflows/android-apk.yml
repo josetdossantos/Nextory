@@ -74,22 +74,20 @@ jobs:
           npm run check
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon clean :app:assembleDebug :ninja-shobu:assembleDebug
+        run: ./gradlew --no-daemon clean :app:assembleDebug
 
       - name: Verify APK archive, signature and checksum
         id: verify_apks
         run: |
           NEXORA=app/build/outputs/apk/debug/app-debug.apk
-          NINJA=ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
-          for APK in "$NEXORA" "$NINJA"; do
+          for APK in "$NEXORA"; do
             test -s "$APK"
             unzip -t "$APK"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           done
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
-          "$AAPT" dump badging "$NINJA" | grep -q "package: name='com.ninjashobu.game'"
-          sha256sum "$NEXORA" "$NINJA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          sha256sum "$NEXORA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
 
       - name: Enable KVM for Android emulator
         run: |
@@ -111,7 +109,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
             adb logcat -c
             adb shell am start -W -n com.nexora.superapp/.MainActivity
             sleep 8
@@ -119,12 +116,6 @@ jobs:
             adb logcat -d -t 5000 > /tmp/nexora-smoke-logcat.txt
             ! grep -Eq "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt || { echo "NEXORA smoke test failed: app process crashed."; exit 1; }
             adb shell am force-stop com.nexora.superapp
-            adb logcat -c
-            adb shell am start -W -n com.ninjashobu.game/.MainActivity
-            sleep 8
-            adb shell dumpsys activity activities | grep -q "com.ninjashobu.game"
-            adb logcat -d -t 5000 > /tmp/ninja-shobu-smoke-logcat.txt
-            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt || { echo "Ninja Shobu smoke test failed: app process crashed."; exit 1; }
 
       # Preserve the verified APK even if the hosted emulator infrastructure fails.
       # The workflow remains failed when the smoke test fails; this does not waive testing.
@@ -135,7 +126,6 @@ jobs:
           name: NEXORA-NINJA-SHOBU-Android-debug
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -187,10 +177,22 @@ jobs:
           EOF
       - name: Import Godot project
         run: godot --headless --editor --path ninja-shobu-godot --import --quit
+      - name: Create ephemeral Android debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/ninja-shobu-debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/ninja-shobu-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Export Ninja Shobu Godot debug APK
         run: |
           mkdir -p build/godot
-          godot --headless --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-debug.apk"
+          godot --headless --verbose --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-debug.apk"
       - name: Verify Godot APK and checksum
         run: |
           APK="build/godot/ninja-shobu-godot-debug.apk"
@@ -199,7 +201,26 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.ninjashobu.game'"
           sha256sum "$APK" | tee build/godot/SHA256SUMS.txt
+      - name: Ninja Shobu Godot emulator smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          emulator-boot-timeout: 300
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r build/godot/ninja-shobu-godot-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.ninjashobu.game 1
+            sleep 10
+            adb shell pidof com.ninjashobu.game
+            adb logcat -d -t 5000 > /tmp/ninja-shobu-godot-logcat.txt
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-godot-logcat.txt || { echo "Ninja Shobu Godot smoke test failed: app process crashed."; exit 1; }
       - name: Upload Ninja Shobu Godot APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Ninja-Shobu-Godot4-Android-debug
