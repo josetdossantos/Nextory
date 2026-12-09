@@ -41,3 +41,6 @@ No live API integrations, satellite image downloads, backend inference, public-s
 3. Verify the deployed game and PWA install/offline behavior on multiple browsers and devices.
 4. Expected path when Pages is active: `https://josetdossantos.github.io/Nextory/ninja-shobu/`.
 The public URL is not considered live until the deployment succeeds.
+
+## Open data source registry
+`app/src/main/assets/knowledge/sources.json` registers 15 candidate sources for Earth observation, Brazil, global development, food systems and AI governance. It records coverage, URL, access method, update cadence, licensing caveats and privacy notes. Registry inclusion is not a claim that every source has a stable API or unrestricted redistribution license; terms and metadata must be checked before ingestion.
