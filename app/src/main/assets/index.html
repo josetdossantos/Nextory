@@ -61,7 +61,7 @@ function record(type,message,source='game'){
  summary.textContent=issues.length+' evento(s) registrado(s) nesta sessão.';
  try{if(window.NativeApp&&typeof NativeApp.reportGameIssue==='function')NativeApp.reportGameIssue(item.type,item.message,item.source)}catch(_){}
 }
-function openGame(){ready=false;lastLoaded=false;status.textContent='Carregando Ninja Shobu no ambiente interno…';frame.src='./game/index.html?lab=1&v=0.2.2'}
+function openGame(){ready=false;lastLoaded=false;status.textContent='Carregando Ninja Shobu no ambiente interno…';frame.src='./game/index.html?lab=1&v=full-2d'}
 document.getElementById('openGame').addEventListener('click',openGame);
 document.getElementById('clearReport').addEventListener('click',()=>{issues=[];list.replaceChildren();summary.textContent='Relatório da sessão limpo.';try{NativeApp.auditGameLab('report_cleared')}catch(_){}});
 frame.addEventListener('load',()=>{lastLoaded=true;status.textContent='Documento do jogo carregado. Aguardando confirmação de inicialização…';});
@@ -71,7 +71,7 @@ window.addEventListener('message',event=>{
  if(d.type==='ready'){ready=true;status.textContent='Jogo inicializado dentro da NEXORA. Versão '+String(d.version||'não informada')+'.';try{NativeApp.auditGameLab('game_ready')}catch(_){}}
  else if(d.type==='health'){gameHealth=d.checks||null;}
  else if(d.type==='error'||d.type==='unhandledrejection'||d.type==='diagnostic'){record(d.type,d.message||d.detail||'Falha sem mensagem',d.source||'game')}
- else if(d.type==='event'){try{NativeApp.auditGameLab(String(d.name||'game_event').slice(0,48))}catch(_){}}
+ else if(d.type==='event'){try{const n=String(d.name||'game_event').slice(0,48);if(n.startsWith('save_')||n.startsWith('load_'))NativeApp.auditGameStorage(n);else NativeApp.auditGameLab(n)}catch(_){}}
 });
 document.getElementById('runChecks').addEventListener('click',()=>{
  const checks=[['iframe carregado',lastLoaded],['jogo confirmou inicialização',ready],['canvas encontrado',!!(gameHealth&&gameHealth.canvas)],['contexto 2D disponível',!!(gameHealth&&gameHealth.context2d)],['botão de iniciar presente',!!(gameHealth&&gameHealth.startButton)],['controles de toque encontrados',!!(gameHealth&&gameHealth.touchControls)]];
