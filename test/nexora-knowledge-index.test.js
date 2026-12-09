@@ -10,3 +10,12 @@ test('NEXORA local knowledge index includes source-backed science and public-int
   }
   assert.ok(html.includes('results.replaceChildren()'));
 });
+
+test('NEXORA source registry is valid JSON with public data providers', async () => {
+  const raw = await read('../app/src/main/assets/knowledge/sources.json');
+  const registry = JSON.parse(raw);
+  assert.ok(registry.sources.length >= 10);
+  for (const id of ['nasa-worldview', 'ibge', 'datasus', 'fao-faostat', 'world-bank']) {
+    assert.ok(registry.sources.some(source => source.id === id), `missing source: ${id}`);
+  }
+});
