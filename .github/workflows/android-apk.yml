@@ -151,6 +151,7 @@ jobs:
           TAG="nexora-ninja-shobu-debug-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
             app/build/outputs/apk/debug/app-debug.apk \
+            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk \
             app/build/outputs/apk/debug/SHA256SUMS.txt \
             --title "NEXORA + NINJA SHOBU — APK de teste" \
             --notes "Pré-lançamento público de depuração para instalação e feedback. Não é uma versão de produção nem uma publicação na Google Play. SHA-256 incluído." \
