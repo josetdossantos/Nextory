@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import {randomUUID} from "node:crypto";
 import {PostgresBuildStore} from "../src/postgres-store.js";
+import {createDatabasePermissionManager,createDatabaseOperationGateway} from "../src/identity-provider.js";
 
 const url=process.env.TEST_DATABASE_URL;
 let pool,store;
@@ -25,7 +26,16 @@ test("postgres persists idempotency, approvals, history, audit and webhook deliv
  await assert.rejects(store.decideApproval({requestId:first.request.id,approverId:actor,allow:true}),/Requester cannot approve/);
  const grantId=randomUUID();
  await pool.query("INSERT INTO build_permission_grants(id,actor_id,capability,resource,project_id,target,git_ref,granted_by) VALUES($1,$2,'build:request','josetdossantos/Nextory','nexora','android-debug','main','admin-test')",[grantId,actor]);
+ const approved=await store.decideApproval({requestId:first.request.id,approverId:"independent-approver",allow:true,reason:"permission gateway test"});
+ assert.equal(approved.status,"authorized");
+ const permissionManager=createDatabasePermissionManager(pool);
+ const decision=await permissionManager.authorize({actor:{id:actor},capability:"build:dispatch",resource:"josetdossantos/Nextory",scope:{projectId:"nexora",target:"android-debug",ref:"main"},requestId:first.request.id});
+ assert.equal(decision.allow,true);
  await pool.query("UPDATE build_permission_grants SET active=false,revoked_by='admin-test',revoked_at=now() WHERE id=$1",[grantId]);
+ const gateway=createDatabaseOperationGateway(pool);
+ let executed=false;
+ await assert.rejects(gateway.execute({actor:{id:actor},capability:"build:dispatch",resource:"josetdossantos/Nextory",authorization:decision,requestId:first.request.id,operation:async()=>{executed=true;}}),/recheck failed/);
+ assert.equal(executed,false);
  const revoked=await pool.query("SELECT active FROM build_permission_grants WHERE id=$1",[grantId]);
  assert.equal(revoked.rows[0].active,false);
  const approved=await store.decideApproval({requestId:first.request.id,approverId:"independent-approver",allow:true,reason:"CI integration test"});
