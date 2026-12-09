@@ -47,8 +47,9 @@ export class PostgresBuildStore {
       }
       await client.query("ROLLBACK");
       const existing = await this.pool.query(
-        `SELECT r.*, i.fingerprint FROM build_idempotency i
+        `SELECT r.*, i.fingerprint, a.expires_at AS artifact_expires_at FROM build_idempotency i
          JOIN build_requests r ON r.id=i.request_id
+         LEFT JOIN build_artifacts a ON a.request_id=r.id
          WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
         [actorId, idempotencyKey]
       );
