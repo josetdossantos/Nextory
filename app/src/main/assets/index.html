@@ -72,7 +72,7 @@ function createLink(){
  if(raw){
   if(!/^[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(raw)||raw.includes('..')){mode.textContent='Domínio inválido. Informe somente um domínio que você controla.';return;}
   const https='https://'+raw+'/go/'+route;
-  currentShareLink=https; output.textContent='Deep link do aplicativo: '+currentLink+'\nLink HTTPS do seu domínio: '+https;
+  currentShareLink=https; output.textContent='Deep link do aplicativo: '+currentLink+'\nURL HTTPS planejada do seu domínio: '+https;
   mode.textContent='HTTPS ainda não verificado. Publique /.well-known/assetlinks.json, configure o host no Manifesto e valide a assinatura SHA-256 antes de divulgar.';
  }else{
   currentShareLink=currentLink; output.textContent=currentLink;
