@@ -9,10 +9,12 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
 import android.widget.Toast
 import org.json.JSONObject
 
 class MainActivity : Activity() {
+    private val appAssetHost = "appassets.androidplatform.net"
     private lateinit var web: WebView
     private lateinit var permissionManager: PermissionManager
     private lateinit var deviceModule: DeviceModule
@@ -24,37 +26,52 @@ class MainActivity : Activity() {
         permissionManager = PermissionManager(this)
         deviceModule = DeviceModule(this, permissionManager)
         appModule = AppModule(this, permissionManager)
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 16, 31))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = true
+            settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.allowFileAccessFromFileURLs = false
             settings.allowUniversalAccessFromFileURLs = false
+            settings.blockNetworkLoads = true
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.safeBrowsingEnabled = true
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest
+                ): android.webkit.WebResourceResponse? =
+                    assetLoader.shouldInterceptRequest(request.url)
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (url == "file:///android_asset/index.html") injectNativePanel()
+                    if (url == "https://$appAssetHost/assets/index.html") injectNativePanel()
                 }
-                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest
+                ): Boolean {
                     val uri = request.url
-                    return when {
-                        uri.scheme == "file" && uri.toString().startsWith("file:///android_asset/") -> false
-                        uri.scheme == "https" -> {
-                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                            true
-                        }
-                        else -> true
+                    val isLocalAsset = uri.scheme == "https" &&
+                        uri.host == appAssetHost &&
+                        (uri.path?.startsWith("/assets/") == true)
+                    if (isLocalAsset) return false
+                    if (uri.scheme == "https") {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     }
+                    return true
                 }
             }
             webChromeClient = WebChromeClient()
             addJavascriptInterface(AndroidBridge(), "NativeApp")
-            loadUrl("file:///android_asset/index.html")
+            loadUrl("https://$appAssetHost/assets/index.html")
         }
         setContentView(web)
     }
@@ -120,5 +137,15 @@ class MainActivity : Activity() {
 
     override fun onBackPressed() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        if (::web.isInitialized) {
+            web.loadUrl("about:blank")
+            web.removeJavascriptInterface("NativeApp")
+            web.removeAllViews()
+            web.destroy()
+        }
+        super.onDestroy()
     }
 }
