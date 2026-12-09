@@ -171,10 +171,6 @@ export class PostgresBuildStore {
         "UPDATE build_requests SET status=$2,updated_at=now() WHERE id=$1 AND status='awaiting_approval'",
         [requestId,allow?"authorized":"denied"]
       );
-      await client.query(
-        "INSERT INTO build_audit(event_id,request_id,actor_id,event_type,decision,metadata) VALUES($1,$2,$3,'build.approval',$4,$5::jsonb)",
-        [randomUUID(),requestId,approverId,allow?"approved":"denied",JSON.stringify({requesterId:requestState.rows[0].actor_id,reason:reason ?? null})]
-      );
       await client.query("COMMIT");
       return this.getRequest(requestId);
     } catch(error) { try { await client.query("ROLLBACK"); } catch {} throw error; }
