@@ -12,7 +12,7 @@ android {
 tasks.register('verifyWebAssets') {
  group='verification'; description='Verifica os módulos web empacotados da NEXORA.'
  doLast {
-  ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/assets/dossier/index.html','src/main/assets/space/index.html','src/main/assets/mission/index.html','src/main/assets/knowledge/index.html','src/main/java/com/nexora/superapp/PermissionManager.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
+  ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/assets/dossier/index.html','src/main/assets/space/index.html','src/main/assets/mission/index.html','src/main/assets/knowledge/index.html','src/main/assets/knowledge/sources.json','src/main/java/com/nexora/superapp/PermissionManager.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
   def html=file('src/main/assets/index.html').getText('UTF-8')
   if(!html.contains('NEXORA Super App 0.9.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')||!html.contains('Observatório Terra e Universo')||!html.contains('Missão Humanidade')||!html.contains('Núcleo de Conhecimento')) throw new GradleException('Versão ou navegação web incorreta.')
   def space=file('src/main/assets/space/index.html').getText('UTF-8')
@@ -21,6 +21,8 @@ tasks.register('verifyWebAssets') {
   ['Missão Humanidade','Insegurança alimentar','LGPD','supervisão humana'].each { marker -> if(!mission.contains(marker)) throw new GradleException('Missão Humanidade incompleta: '+marker) }
   def knowledge=file('src/main/assets/knowledge/index.html').getText('UTF-8')
   ['Núcleo de Conhecimento','NASA Worldview','FAO','LGPD','supervisão humana'].each { marker -> if(!knowledge.contains(marker)) throw new GradleException('Núcleo de Conhecimento incompleto: '+marker) }
+  def sourceRegistry=file('src/main/assets/knowledge/sources.json')
+  if(!sourceRegistry.exists()||!sourceRegistry.getText('UTF-8').contains('nasa-worldview')||!sourceRegistry.getText('UTF-8').contains('world-bank')) throw new GradleException('Registro de fontes abertas incompleto.')
   def manifest=file('src/main/AndroidManifest.xml').getText('UTF-8')
   if(!manifest.contains('android:scheme="nexora"')||!manifest.contains('android:host="open"')) throw new GradleException('Deep link scheme não registrado.')
   def bridge=file('src/main/java/com/nexora/superapp/MainActivity.kt').getText('UTF-8')
