@@ -22,7 +22,7 @@ export function createArtifactManager({github,store,storage,verifier,retentionDa
         String(manifest.workflowRunId)!==String(request.workflowRunId)||
         manifest.sourceSha!==request.sourceSha||manifest.sha256!==digest||
         manifest.sourceRef!==`refs/heads/${request.ref}`||
-        (request.workflowRunAttempt && Number(manifest.workflowRunAttempt)!==request.workflowRunAttempt)) {
+        (!Number.isSafeInteger(request.workflowRunAttempt) || Number(manifest.workflowRunAttempt)!==request.workflowRunAttempt)) {
         throw new Error("Artifact manifest, source revision or checksum does not match the authorized workflow run.");
       }
       const verified=await verifier.verify({apk,request,manifest});
