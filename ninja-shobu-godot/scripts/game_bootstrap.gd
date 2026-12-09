@@ -87,6 +87,11 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= 22.0 * delta
 	elif Input.is_action_just_pressed("jump"):
 		_jump()
+	if is_blocking:
+		player.call("play_state", "block")
+	elif dodge_timer <= 0.0:
+		var locomotion_state := "run" if input_2d.length() > 0.72 else ("walk" if input_2d.length() > 0.08 else "idle")
+		player.call("play_state", locomotion_state)
 	player.move_and_slide()
 
 	if Input.is_action_just_pressed("attack"):
@@ -238,88 +243,21 @@ func _add_box(parent: Node3D, part_name: String, at: Vector3, dimensions: Vector
 	return part
 
 func _build_player() -> void:
-	player = CharacterBody3D.new()
+	player = preload("res://scenes/humanoid_character.tscn").instantiate() as CharacterBody3D
 	player.name = "Shinobi"
 	player.position = Vector3(0, 0.08, 1.5)
-	var collision := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.34
-	capsule.height = 1.72
-	collision.shape = capsule
-	collision.position.y = 0.86
-	player.add_child(collision)
-	player_rig = _build_humanoid(player, Color(0.12, 0.17, 0.25), Color(0.62, 0.12, 0.08), Color(0.08, 0.1, 0.15))
-	player_attack_arm = player_rig.get_node("RightArmPivot") as Node3D
-	player_sword = player_rig.get_node("Katana") as Node3D
 	add_child(player)
+	player_rig = player
+	player_attack_arm = null
+	player_sword = null
 
 func _build_enemy() -> void:
-	enemy = CharacterBody3D.new()
+	enemy = preload("res://scenes/humanoid_character.tscn").instantiate() as CharacterBody3D
 	enemy.name = "Rival"
 	enemy.position = Vector3(0, 0.08, -3.7)
-	var collision := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.36
-	capsule.height = 1.72
-	collision.shape = capsule
-	collision.position.y = 0.86
-	enemy.add_child(collision)
-	enemy_rig = _build_humanoid(enemy, Color(0.25, 0.1, 0.12), Color(0.15, 0.22, 0.3), Color(0.11, 0.075, 0.08))
 	add_child(enemy)
-
-func _build_humanoid(parent: Node3D, cloth: Color, accent: Color, armor: Color) -> Node3D:
-	var rig := Node3D.new()
-	rig.name = "HumanoidRig"
-	parent.add_child(rig)
-	_add_capsule_part(rig, "Torso", Vector3(0, 1.0, 0), Vector3(0.34, 0.72, 0.27), cloth)
-	_add_sphere_part(rig, "Head", Vector3(0, 1.62, 0), 0.205, Color(0.68, 0.52, 0.41))
-	_add_box(rig, "ChestArmor", Vector3(0, 1.08, -0.18), Vector3(0.58, 0.42, 0.12), armor)
-	_add_capsule_part(rig, "Scarf", Vector3(0, 1.38, 0), Vector3(0.23, 0.18, 0.24), accent)
-	_add_sphere_part(rig, "Hair", Vector3(0, 1.79, 0.02), 0.22, Color(0.055, 0.06, 0.075))
-	_add_capsule_part(rig, "LeftLeg", Vector3(-0.14, 0.43, 0), Vector3(0.145, 0.62, 0.16), armor)
-	_add_capsule_part(rig, "RightLeg", Vector3(0.14, 0.43, 0), Vector3(0.145, 0.62, 0.16), armor)
-	var left_arm := Node3D.new()
-	left_arm.name = "LeftArmPivot"
-	left_arm.position = Vector3(-0.34, 1.25, 0)
-	rig.add_child(left_arm)
-	_add_capsule_part(left_arm, "LeftArm", Vector3(0, -0.22, 0), Vector3(0.13, 0.56, 0.14), cloth, Vector3(0, 0, -0.22))
-	var right_arm := Node3D.new()
-	right_arm.name = "RightArmPivot"
-	right_arm.position = Vector3(0.34, 1.25, 0)
-	rig.add_child(right_arm)
-	_add_capsule_part(right_arm, "RightArm", Vector3(0, -0.22, 0), Vector3(0.13, 0.56, 0.14), cloth, Vector3(0, 0, 0.22))
-	_add_box(right_arm, "Katana", Vector3(0.12, -0.42, -0.34), Vector3(0.075, 0.82, 0.055), Color(0.72, 0.78, 0.84))
-	_add_box(right_arm, "KatanaGrip", Vector3(0.12, -0.12, -0.08), Vector3(0.12, 0.1, 0.12), accent)
-	return rig
-
-func _add_capsule_part(parent: Node3D, part_name: String, at: Vector3, dimensions: Vector3, tint: Color, tilt := Vector3.ZERO) -> void:
-	var part := MeshInstance3D.new()
-	part.name = part_name
-	var mesh := CapsuleMesh.new()
-	mesh.radius = dimensions.x
-	mesh.height = dimensions.y
-	part.mesh = mesh
-	part.position = at
-	part.rotation = tilt
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.roughness = 0.76
-	part.material_override = material
-	parent.add_child(part)
-
-func _add_sphere_part(parent: Node3D, part_name: String, at: Vector3, radius: float, tint: Color) -> void:
-	var part := MeshInstance3D.new()
-	part.name = part_name
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	part.mesh = mesh
-	part.position = at
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.roughness = 0.8
-	part.material_override = material
-	parent.add_child(part)
+	enemy.call("set_faction", "enemy")
+	enemy_rig = enemy
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -522,6 +460,7 @@ func _try_attack() -> void:
 	combo_step = (combo_step % 3) + 1 if combo_window > 0.0 else 1
 	combo_window = 0.72
 	attack_animation_timer = 0.22
+	player.call("play_action", "attack_%d" % combo_step)
 	var distance := player.global_position.distance_to(enemy.global_position)
 	var facing := -player.global_transform.basis.z
 	var to_enemy := (enemy.global_position - player.global_position).normalized()
@@ -539,11 +478,13 @@ func _update_enemy(delta: float) -> void:
 	to_player.y = 0.0
 	var distance := to_player.length()
 	if distance > 1.55:
+			enemy.call("play_state", "walk")
 		var direction := to_player.normalized()
 		enemy.velocity.x = direction.x * 2.1
 		enemy.velocity.z = direction.z * 2.1
 		enemy.rotation.y = lerp_angle(enemy.rotation.y, atan2(-direction.x, -direction.z), 7.0 * delta)
 	else:
+		enemy.call("play_state", "idle")
 		enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 12.0 * delta)
 		enemy.velocity.z = move_toward(enemy.velocity.z, 0.0, 12.0 * delta)
 		if enemy_attack_cooldown <= 0.0:
