@@ -38,9 +38,15 @@ node tools/nexora-agent-executor.mjs --source . --task ./task.json --output ../n
 
 O digest é um placeholder, não é executável. Tags mutáveis como latest são recusadas.
 
+## Integração pendente com o Permission Manager
+
+O executor desta primeira versão valida a tarefa e aplica uma allowlist, mas **ainda não verifica uma autorização assinada emitida pelo NEXORA Permission Manager**. Portanto, este MVP é uma base técnica para desenvolvimento e revisão, não deve ser exposto como serviço multiusuário nem receber tarefas não confiáveis em produção.
+
+Antes de ativar agentes reais, a próxima etapa obrigatória é um grant de curta duração, assinado pelo Permission Manager e verificado pelo executor no host. O grant deverá vincular, no mínimo, taskId, commit-base, caminhos permitidos, escopo `sandbox.execute`, emissão, expiração e nonce. A chave privada permanece no Permission Manager; o executor recebe apenas a chave pública para verificar a assinatura. O grant e qualquer credencial de verificação nunca serão montados no container do agente.
+
 ## Limites de confiança
 
-1. Permission Manager autoriza tarefa e escopo; isolamento é imposto pelo sistema operacional.
+1. A integração assinada com o Permission Manager é obrigatória antes de uso em produção; o isolamento é imposto pelo sistema operacional.
 2. Agente não altera política, limites ou allowlist.
 3. Conteúdo externo não concede permissões nem sobrepõe instruções.
 4. Saída não é confiável até diff review, testes, análise de dependências e revisão humana.
