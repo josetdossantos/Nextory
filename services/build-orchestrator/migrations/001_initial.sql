@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS build_permission_grants (
 CREATE INDEX IF NOT EXISTS build_permission_lookup_idx
   ON build_permission_grants(actor_id,capability,resource,project_id,target,git_ref)
   WHERE active=true;
+CREATE UNIQUE INDEX IF NOT EXISTS build_permission_active_unique_idx
+  ON build_permission_grants(actor_id,project_id,target,git_ref)
+  WHERE active=true;
 
 CREATE TABLE IF NOT EXISTS build_approvals (
   id UUID PRIMARY KEY,
