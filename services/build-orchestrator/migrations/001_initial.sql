@@ -1,13 +1,14 @@
 CREATE TABLE IF NOT EXISTS build_requests (
   id UUID PRIMARY KEY,
   actor_id TEXT NOT NULL,
+  actor_roles JSONB NOT NULL DEFAULT '[]'::jsonb,
   project_id TEXT NOT NULL,
   target TEXT NOT NULL,
   git_ref TEXT NOT NULL,
   expected_sha CHAR(40),
   source_sha CHAR(40),
   status TEXT NOT NULL CHECK (status IN (
-    'received','awaiting_approval','authorized','queued','running','succeeded',
+    'received','awaiting_approval','authorized','dispatching','queued','running','succeeded',
     'verifying','ready','denied','failed','cancelled','verification_failed','expired'
   )),
   workflow_run_id BIGINT,
