@@ -161,3 +161,19 @@ Foi criado o módulo isolado `services/build-orchestrator/` em Node.js 20+, sem 
 Este é um primeiro núcleo testável, **não uma integração de produção**. Persistência, identidade real, política/consentimento duráveis, GitHub App, download seguro do ZIP, verificação real da assinatura Android, armazenamento privado e entrega autenticada ainda dependem de adaptadores e testes de integração. O estado em memória não sobrevive a reinicializações e não pode ser usado em produção.
 
 A suíte inclui testes automatizados de autenticação, negação de autorização, allowlist, idempotência, HMAC, deduplicação, recuperação de status e validação de manifesto/hash. O CI do repositório precisa executar esses testes antes de qualquer ligação ao Studio.
+
+
+## Build Orchestrator — persistent service implementation
+
+The isolated module now includes a PostgreSQL migration and durable request, idempotency, approval, audit, webhook-delivery and artifact metadata tables. The production composition uses OIDC JWT verification against a configured JWKS and subject allowlist, a separate approver role, a GitHub App installation token scoped to the Nextory repository with Actions permission, and a private S3-compatible artifact store.
+
+The API now includes request creation, human approval, owner-only history/status, signed webhook handling and owner-authenticated artifact download. Artifact processing checks the exact workflow run's artifact, validates ZIP paths and expansion limits, compares manifest/run/ref/commit/checksum, verifies the APK package ID with Android SDK tools, verifies its signature with `apksigner`, and stores the APK privately before issuing a short-lived download URL.
+
+### Operational gates still open
+
+- No identity provider, GitHub App, webhook secret, database instance, object-storage bucket, IAM role, TLS endpoint or hosting environment has been configured.
+- A deployment must use a secret manager for the GitHub App private key and webhook secret, and workload identity/role-based credentials for the private object store. No long-lived GitHub token belongs in the APK.
+- The storage bucket must have Block Public Access enabled and a lifecycle policy matching the artifact retention setting.
+- The host must provide PostgreSQL, Node.js 20+, Android Build Tools 35.0.0 (`aapt` and `apksigner`) and HTTPS termination.
+- The package lockfile, full database-backed CI run, artifact ZIP/signature integration tests and end-to-end test against a dedicated GitHub App installation remain release gates.
+- The Android Studio UI remains disconnected until all of those gates pass.
