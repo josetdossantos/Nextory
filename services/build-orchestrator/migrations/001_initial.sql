@@ -64,7 +64,9 @@ CREATE TABLE IF NOT EXISTS build_approvals (
   reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   decided_at TIMESTAMPTZ,
-  CHECK (decided_by IS NULL OR decided_by <> requested_by)
+  CHECK (decided_by IS NULL OR decided_by <> requested_by),
+  CHECK ((decision='pending' AND decided_by IS NULL AND decided_at IS NULL) OR
+         (decision IN ('approved','denied') AND decided_by IS NOT NULL AND decided_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS build_approvals_request_idx ON build_approvals(request_id, created_at DESC);
 
