@@ -49,6 +49,10 @@ on:
       - 'docs/ANDROID_BUILD.md'
       - 'docs/NINJA_SHOBU_CHARACTER_PIPELINE.md'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
