@@ -25,6 +25,8 @@ export function createPersistentOrchestrator({
     }
     if (!actor.roles?.includes("build:request")) throw new OrchestratorError("BUILD_REQUEST_ROLE_REQUIRED","Identity is not authorized to request builds.",403);
     const build=validateBuildInput(input);
+    const grant=await permissionManager.checkGrant({actor,scope:{projectId:build.projectId,target:build.target,ref:build.ref}});
+    if(grant?.allow!==true) throw new OrchestratorError("PERMISSION_DENIED","No active build permission grant exists for this scope.",403);
     const result=await store.createIdempotentRequest({
       actorId:actor.id,actorRoles:actor.roles ?? [],idempotencyKey,build
     });
