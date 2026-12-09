@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101c2b"><title>Ninja Shobu • Vila do Vale 3D 0.1.0</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c2b;color:#f4f1e8;font:14px system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header,footer{position:fixed;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+header{top:calc(env(safe-area-inset-top,0px) + 10px)}footer{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+.brand{font-weight:900;letter-spacing:.16em;color:#f2c66d;text-shadow:0 2px 8px #000}.sub{font-size:11px;color:#e0e4e5;margin-top:3px}
+.tag,.hint{font-size:11px;color:#e1e5e6;background:#0b1726d9;border:1px solid #ffffff35;border-radius:10px;padding:7px 9px}
+.hint{max-width:58%}.actions{display:flex;gap:6px;pointer-events:auto}
+button{border:1px solid #ffffff45;border-radius:10px;background:#172b40ed;color:#fff;padding:9px 11px;font:700 12px system-ui}
+button:active{transform:scale(.97)}#error{display:none;position:fixed;inset:20% 8%;padding:18px;background:#16283b;border:1px solid #9b7950;border-radius:14px;line-height:1.5}#error.show{display:block}
+</style></head>
+<body>
+<canvas id="scene" aria-label="Cena tridimensional da Vila do Vale de Ninja Shobu"></canvas>
+<header><div><div class="brand">NINJA SHOBU</div><div class="sub">VILA DO VALE • CENA 3D EXPERIMENTAL 0.1.0</div></div><div class="tag">PRÉVIA 3D • PROTÓTIPO 2D PRESERVADO</div></header>
+<footer><div class="hint">Arraste para girar • Use a roda do mouse para aproximar</div><div class="actions"><button id="reset">Reiniciar</button><button id="spin">Giro: off</button></div></footer>
+<div id="error">Este aparelho ou navegador não disponibilizou WebGL para esta prévia. O jogo 2D original permanece disponível no menu anterior.</div>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('scene'),gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'low-power'}),error=document.getElementById('error');
+if(!gl){error.classList.add('show');return}
+const V='attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying float light;void main(){light=.48+.52*max(dot(normalize(mat3(model)*n),normalize(vec3(-.4,.85,.3))),0.0);gl_Position=mvp*vec4(p,1.0);}';
+const F='precision mediump float;uniform vec3 color;varying float light;void main(){gl_FragColor=vec4(color*light,1.0);}';
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,V));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,F));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+const L={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),mvp:gl.getUniformLocation(prog,'mvp'),model:gl.getUniformLocation(prog,'model'),color:gl.getUniformLocation(prog,'color')};
+function face(a,b,c,d,n,o){for(const v of [a,b,c,a,c,d])o.push(...v,...n)}
+function cube(){const o=[];face([-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[0,0,1],o);face([.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1],o);face([-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-1,0,0],o);face([.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[1,0,0],o);face([-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5],[0,1,0],o);face([-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0],o);return o}
+function cone(seg=8){const o=[];for(let i=0;i<seg;i++){const a=i*2*Math.PI/seg,b=(i+1)*2*Math.PI/seg,p=[Math.cos(a)*.5,-.5,Math.sin(a)*.5],q=[Math.cos(b)*.5,-.5,Math.sin(b)*.5],t=[0,.5,0],nx=Math.cos((a+b)/2),nz=Math.sin((a+b)/2);o.push(...p,nx,.5,nz,...q,nx,.5,nz,...t,nx,.5,nz,0,-.5,0,0,-1,0,...q,0,-1,0,...p,0,-1,0)}return o}
+function cylinder(seg=9){const o=[];for(let i=0;i<seg;i++){const a=i*2*Math.PI/seg,b=(i+1)*2*Math.PI/seg,p=[Math.cos(a)*.5,-.5,Math.sin(a)*.5],q=[Math.cos(b)*.5,-.5,Math.sin(b)*.5],r=[Math.cos(a)*.5,.5,Math.sin(a)*.5],s=[Math.cos(b)*.5,.5,Math.sin(b)*.5],na=[Math.cos(a),0,Math.sin(a)],nb=[Math.cos(b),0,Math.sin(b)];o.push(...p,...na,...q,...nb,...s,...nb,...p,...na,...s,...nb,...r,...na)}return o}
+function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return{b,count:data.length/6}}
+const M={cube:mesh(cube()),cone:mesh(cone()),cylinder:mesh(cylinder())};
+function I(){const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+function T(x,y,z){const m=I();m[12]=x;m[13]=y;m[14]=z;return m}
+function S(x,y,z){const m=I();m[0]=x;m[5]=y;m[10]=z;return m}
+function R(a){const m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m}
+function V3(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}function unit(a){const l=Math.hypot(...a)||1;return a.map(x=>x/l)}
+function look(eye,center){const z=unit(V3(eye,center)),x=unit(cross([0,1,0],z)),y=cross(z,x),m=I();m[0]=x[0];m[1]=y[0];m[2]=z[0];m[4]=x[1];m[5]=y[1];m[6]=z[1];m[8]=x[2];m[9]=y[2];m[10]=z[2];m[12]=-dot(x,eye);m[13]=-dot(y,eye);m[14]=-dot(z,eye);return m}
+function P(f,aspect,near,far){const q=1/Math.tan(f/2),nf=1/(near-far),m=new Float32Array(16);m[0]=q/aspect;m[5]=q;m[10]=(far+near)*nf;m[11]=-1;m[14]=2*far*near*nf;return m}
+const O=[];function add(type,x,y,z,sx,sy,sz,color,rot=0){O.push({type,model:mul(T(x,y,z),mul(R(rot),S(sx,sy,sz))),color})}
+const C={grass:[.19,.34,.27],path:[.56,.46,.33],wood:[.29,.17,.11],wood2:[.43,.27,.16],roof:[.39,.16,.14],wall:[.76,.65,.48],leaf:[.13,.31,.2],leaf2:[.2,.4,.25],stone:[.39,.43,.42],gold:[.84,.62,.25],water:[.16,.36,.42],dark:[.12,.17,.18]};
+add('cube',0,-.28,0,25,.5,25,C.grass);
+for(let i=-5;i<=5;i++){add('cube',i*.8,-.015,0,.65,.04,1.05,C.path);add('cube',0,-.014,i*.8,1.05,.04,.65,C.path)}
+add('cube',-5,-.005,3.8,4,.035,2.5,C.water);for(let i=0;i<5;i++)add('cube',-6.4+i*.65,.05,3.4+(i%2)*.65,.48,.12,.42,C.stone);
+function house(x,z,s=1){add('cube',x,.45*s,z,1.5*s,.9*s,1.25*s,C.wall);add('cube',x,.2*s,z+.64*s,.42*s,.5*s,.08*s,C.dark);add('cone',x,1.18*s,z,2.05*s,.9*s,1.8*s,C.roof,Math.PI/4);add('cube',x,1.02*s,z,1.9*s,.12*s,1.65*s,C.wood2)}
+house(-3,-3,1.1);house(3,-3,.95);house(-3,3,.9);house(4,3,1.05);house(0,-6,1.25);
+function tree(x,z,s=1){add('cylinder',x,.55*s,z,.22*s,1.1*s,.22*s,C.wood);add('cone',x,1.35*s,z,1.35*s,1.8*s,1.35*s,C.leaf);add('cone',x,1.95*s,z,.95*s,1.35*s,.95*s,C.leaf2)}
+[[-8,-7,1.3],[-7,-2,1.1],[-8,5,1.4],[-5,7,1],[-1,7,1.2],[3,7,1.1],[7,6,1.5],[8,1,1.1],[7,-5,1.4],[5,-8,1.1],[-6,-7,.9]].forEach(a=>tree(...a));
+add('cylinder',-1.35,.9,5.2,.22,1.8,.22,C.roof);add('cylinder',1.35,.9,5.2,.22,1.8,.22,C.roof);add('cube',0,1.85,5.2,3.7,.25,.42,C.roof);add('cube',0,1.58,5.2,3.1,.15,.3,C.wood2);
+for(const [x,z] of [[-1.9,-1.7],[1.9,-1.7],[-1.9,2.1],[1.9,2.1]]){add('cylinder',x,.35,z,.09,.7,.09,C.wood);add('cube',x,.78,z,.48,.36,.48,C.wood2);add('cube',x,.79,z,.3,.23,.3,C.gold)}
+for(let i=0;i<14;i++){const x=-9+(i%7)*3,z=i<7?-9:9;add('cone',x,.8,z,3.4,3.2,3.4,i%2?C.leaf:C.grass,Math.PI/4)}
+for(let i=0;i<8;i++){const x=-5.5+i*1.55;add('cube',x,.28,-4.6,.12,.56,.12,C.wood);if(i<7)add('cube',x+.75,.38,-4.6,1.5,.12,.12,C.wood2)}
+for(let i=0;i<10;i++){const x=-7+(i*1.61)%14,z=-7+(i*2.37)%14;if(Math.abs(x)<2.5&&Math.abs(z)<2.5)continue;add('cone',x,.22,z,.45,.45,.45,C.stone,i*.7)}
+let yaw=.72,pitch=.48,distance=16,spin=false,drag=null,last=0;
+function resize(){const d=Math.min(devicePixelRatio||1,1.25);canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}
+addEventListener('resize',resize);resize();gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(.07,.12,.18,1);
+function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;if(spin)yaw+=dt*.12;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[Math.sin(yaw)*distance,Math.sin(pitch)*distance+3,Math.cos(yaw)*distance],vp=mul(P(Math.PI/3,canvas.width/canvas.height,.1,70),look(eye,[0,.3,0]));for(const o of O){const m=M[o.type];gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(L.p);gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(L.n);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(L.mvp,false,mul(vp,o.model));gl.uniformMatrix4fv(L.model,false,o.model);gl.uniform3fv(L.color,o.color);gl.drawArrays(gl.TRIANGLES,0,m.count)}requestAnimationFrame(frame)}
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw-=dx*.008;pitch=Math.max(.12,Math.min(1.12,pitch+dy*.006));drag.x=e.clientX;drag.y=e.clientY});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{distance=Math.max(9,Math.min(27,distance+e.deltaY*.018));e.preventDefault()},{passive:false});
+document.getElementById('reset').onclick=()=>{yaw=.72;pitch=.48;distance=16};document.getElementById('spin').onclick=e=>{spin=!spin;e.currentTarget.textContent='Giro: '+(spin?'on':'off')};document.addEventListener('visibilitychange',()=>{if(document.hidden)spin=false});requestAnimationFrame(frame);
+})().catch(e=>{document.getElementById('error').classList.add('show');document.getElementById('error').textContent='Falha ao iniciar a prévia 3D: '+e.message});
+</script></body></html>
