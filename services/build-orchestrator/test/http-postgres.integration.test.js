@@ -89,8 +89,6 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  assert.equal(revokedApproval.status,403);
  const secondStatus=await fetch(baseUrl+`/v1/build-requests/${secondRequest.id}`,{headers:{authorization:"Bearer requester"}});
  assert.equal((await secondStatus.json()).status,"denied");
- await pool.query("DELETE FROM build_requests WHERE id=$1",[secondRequest.id]);
  const denied=await fetch(baseUrl+`/v1/build-requests/${request.id}`,{headers:{authorization:"Bearer approver"}});
  assert.equal(denied.status,404);
- await pool.query("DELETE FROM build_requests WHERE id=$1",[request.id]);
 });
