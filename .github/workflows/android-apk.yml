@@ -100,7 +100,10 @@ jobs:
             fi
             adb shell dumpsys activity activities | grep -q "com.nexora.superapp"
 
+      # Preserve the verified APK even if the hosted emulator infrastructure fails.
+      # The workflow remains failed when the smoke test fails; this does not waive testing.
       - name: Upload APK and checksum
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA-NINJA-SHOBU-Android-debug
