@@ -3,7 +3,7 @@ name: NEXORA Android — build, tests and APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ main ]
+    branches: [ main, feature/nexora-world-knowledge-dossier-0.1.0 ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
@@ -75,11 +75,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Bootstrap pinned Gradle Wrapper
-        run: gradle --no-daemon wrapper --gradle-version 8.9
-
       - name: Verify web assets
-        run: ./gradlew --no-daemon --stacktrace verifyWebAssets
+        run: gradle --no-daemon --stacktrace verifyWebAssets
 
       - name: Run core and game integrity tests
         run: |
