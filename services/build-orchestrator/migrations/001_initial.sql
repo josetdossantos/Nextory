@@ -110,3 +110,39 @@ DROP TRIGGER IF EXISTS build_audit_append_only ON build_audit;
 CREATE TRIGGER build_audit_append_only
 BEFORE UPDATE OR DELETE ON build_audit
 FOR EACH ROW EXECUTE FUNCTION reject_build_audit_mutation();
+
+CREATE OR REPLACE FUNCTION audit_build_permission_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'Permission grants must be revoked, not deleted';
+  END IF;
+  IF TG_OP='UPDATE' THEN
+    IF OLD.active=false OR NEW.active=true OR
+       NEW.actor_id IS DISTINCT FROM OLD.actor_id OR
+       NEW.capability IS DISTINCT FROM OLD.capability OR
+       NEW.resource IS DISTINCT FROM OLD.resource OR
+       NEW.project_id IS DISTINCT FROM OLD.project_id OR
+       NEW.target IS DISTINCT FROM OLD.target OR
+       NEW.git_ref IS DISTINCT FROM OLD.git_ref OR
+       NEW.expires_at IS DISTINCT FROM OLD.expires_at OR
+       NEW.granted_by IS DISTINCT FROM OLD.granted_by THEN
+      RAISE EXCEPTION 'Permission grant scope is immutable; create a new grant';
+    END IF;
+    INSERT INTO build_audit(event_id,actor_id,event_type,decision,metadata)
+    VALUES(gen_random_uuid(),NEW.revoked_by,'permission.revoked','deny',
+      jsonb_build_object('grantId',NEW.id,'actorId',NEW.actor_id,'projectId',NEW.project_id,
+        'target',NEW.target,'ref',NEW.git_ref,'revokedAt',NEW.revoked_at));
+    RETURN NEW;
+  END IF;
+  INSERT INTO build_audit(event_id,actor_id,event_type,decision,metadata)
+  VALUES(gen_random_uuid(),NEW.granted_by,'permission.granted','allow',
+    jsonb_build_object('grantId',NEW.id,'actorId',NEW.actor_id,'projectId',NEW.project_id,
+      'target',NEW.target,'ref',NEW.git_ref,'expiresAt',NEW.expires_at));
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS build_permission_audit ON build_permission_grants;
+CREATE TRIGGER build_permission_audit
+AFTER INSERT OR UPDATE OR DELETE ON build_permission_grants
+FOR EACH ROW EXECUTE FUNCTION audit_build_permission_change();
