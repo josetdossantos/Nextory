@@ -100,13 +100,19 @@ class MainActivity : Activity() {
             const panel=document.createElement('section');
             panel.id='nexoraNativePanel'; panel.className='card';
             panel.style.cssText='margin:14px auto;border-color:#55e5f2;max-width:960px';
-            panel.innerHTML='<b style="color:#55e5f2">NEXORA ANDROID</b><p style="margin:6px 0;color:#afc0d4">Recursos nativos protegidos pelo Permission Manager.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Auditoria</button></div><p id="nativeStatus" class="status" aria-live="polite">Nenhum dado do aparelho foi lido ainda.</p><p id="nativeApps" class="status"></p>';
+            panel.innerHTML='<b style="color:#55e5f2">NEXORA ANDROID</b><p style="margin:6px 0;color:#afc0d4">Recursos nativos protegidos pelo Permission Manager.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="readNexoraDrm()">Diagnóstico DRM (somente leitura)</button><button onclick="NativeApp.listApps()">Ver apps</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Auditoria</button></div><p id="nativeStatus" class="status" aria-live="polite">Nenhum dado do aparelho foi lido ainda.</p><p id="nativeApps" class="status"></p>';
+            window.readNexoraDrm=function(){try{const d=JSON.parse(NativeApp.readDrmDiagnostics());const e=document.getElementById('nativeStatus');if(e)e.textContent='Diagnóstico DRM somente leitura:\\n'+JSON.stringify(d,null,2)}catch(e){const s=document.getElementById('nativeStatus');if(s)s.textContent='Não foi possível consultar DRM: '+String(e).slice(0,180)}};
             const anchor=document.querySelector('header'); if(anchor) anchor.insertAdjacentElement('afterend',panel);
           })();
         """.trimIndent(), null)
     }
 
     inner class AndroidBridge {
+        @JavascriptInterface fun readDrmDiagnostics(): String =
+            permissionManager.track("drm", "read_diagnostics") {
+                DrmDiagnostics.snapshot().toString()
+            }
+
         @JavascriptInterface fun refreshDevice() {
             val result = runCatching { deviceModule.snapshot() }
                 .getOrElse { JSONObject().put("error", true).toString() }
