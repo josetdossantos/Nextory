@@ -20,6 +20,7 @@ if(!Number.isSafeInteger(appId)||appId<=0||!Number.isSafeInteger(installationId)
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="true"?{rejectUnauthorized:true}:undefined,max:10});
 const store=new PostgresBuildStore(pool);
 if (process.env.MIGRATE_ON_START === "true") await store.migrate();
+await pool.query("SELECT 1");
 const identityProvider=createOidcIdentityProvider({
   issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_AUDIENCE,
   jwksUrl:process.env.OIDC_JWKS_URL,
