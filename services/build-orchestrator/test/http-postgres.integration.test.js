@@ -21,7 +21,8 @@ before(async()=>{
   approver:{id:"http-approver-"+randomUUID(),active:true,roles:["build:approve"]}
  };
  const identityProvider={async authenticate(token){return identities[token]??null;}};
- await store.grantBuildPermission({actorId:identities.requester.id,projectId:"nexora",target:"android-debug",ref:"main",grantedBy:"integration-admin"});
+ const grantId=randomUUID();
+ await pool.query("INSERT INTO build_permission_grants(id,actor_id,capability,resource,project_id,target,git_ref,granted_by) VALUES($1,$2,'build:request','josetdossantos/Nextory','nexora','android-debug','main','integration-admin')",[grantId,identities.requester.id]);
  const permissionManager=createDatabasePermissionManager(pool);
  const operationGateway=createDatabaseOperationGateway(pool);
  const github={
@@ -78,5 +79,5 @@ test("HTTP to PostgreSQL build, human approval, GitHub dispatch, webhook and art
  const denied=await fetch(baseUrl+`/v1/build-requests/${request.id}`,{headers:{authorization:"Bearer approver"}});
  assert.equal(denied.status,404);
  await pool.query("DELETE FROM build_requests WHERE id=$1",[request.id]);
- await pool.query("UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now() WHERE actor_id=$1 AND active=true",[requester.id,"integration-admin"]);
+ await pool.query("UPDATE build_permission_grants SET active=false,revoked_by=$2,revoked_at=now() WHERE id=$1",[grantId,"integration-admin"]);
 });
