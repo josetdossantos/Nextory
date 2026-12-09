@@ -255,8 +255,8 @@ func _build_enemy() -> void:
 	enemy = preload("res://scenes/humanoid_character.tscn").instantiate() as CharacterBody3D
 	enemy.name = "Rival"
 	enemy.position = Vector3(0, 0.08, -3.7)
-	add_child(enemy)
 	enemy.call("set_faction", "enemy")
+	add_child(enemy)
 	enemy_rig = enemy
 
 func _build_camera() -> void:
@@ -443,6 +443,7 @@ func _on_block_changed(pressed: bool) -> void:
 func _jump() -> void:
 	if game_started and player != null and player.is_on_floor():
 		player.velocity.y = 7.0
+		player.call("play_action", "jump_start")
 
 func _start_dodge() -> void:
 	if not game_started or player == null:
@@ -452,6 +453,7 @@ func _start_dodge() -> void:
 		direction = -player.global_transform.basis.z
 	dodge_direction = direction.normalized()
 	dodge_timer = 0.34
+	player.call("play_action", "dodge")
 
 func _try_attack() -> void:
 	if not game_started or attack_cooldown > 0.0 or enemy == null or not is_instance_valid(enemy):
