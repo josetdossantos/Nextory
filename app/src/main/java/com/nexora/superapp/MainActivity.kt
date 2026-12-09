@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var deviceModule: DeviceModule
     private lateinit var appModule: AppModule
     private var pendingDeepLinkRoute: String? = null
+    private var mainPageReady = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +45,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (url == "file:///android_asset/index.html") { injectNativePanel(); dispatchPendingDeepLink() }
+                    if (url == "file:///android_asset/index.html") { mainPageReady = true; injectNativePanel(); dispatchPendingDeepLink() }
                 }
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                     val uri = request.url
@@ -87,7 +88,7 @@ class MainActivity : Activity() {
 
     private fun dispatchPendingDeepLink() {
         val route = pendingDeepLinkRoute ?: return
-        if (!::web.isInitialized) return
+        if (!::web.isInitialized || !mainPageReady) return
         pendingDeepLinkRoute = null
         val safeRoute = JSONObject.quote(route)
         web.post {
