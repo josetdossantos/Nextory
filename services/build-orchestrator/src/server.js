@@ -55,8 +55,9 @@ export function createOrchestratorHttpServer(orchestrator) {
       const approveMatch=/^\/v1\/build-requests\/([0-9a-f-]{36})\/approve$/.exec(url.pathname);
       if (req.method==="POST" && approveMatch) {
         const {value}=await readJson(req);
+        const body=value && typeof value==="object" && !Array.isArray(value) ? value : {};
         const result=await orchestrator.approveBuildRequest({
-          credential:bearer(req),requestId:approveMatch[1],allow:value.allow,reason:value.reason
+          credential:bearer(req),requestId:approveMatch[1],allow:body.allow,reason:body.reason
         });
         return send(200,result);
       }
