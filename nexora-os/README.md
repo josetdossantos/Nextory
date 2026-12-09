@@ -22,7 +22,7 @@ O Buildroot gera toolchain, kernel Linux, sistema de arquivos raiz e, quando con
 Requisitos: Linux x86_64, compilador C, make, ferramentas de download/extração e dependências de host do Buildroot. Para executar o teste virtual, instale QEMU System x86.
 
 ```sh
-./nexora-os/scripts/build-qemu.sh
+bash nexora-os/scripts/build-qemu.sh
 ```
 
 Os resultados ficam em `nexora-os/output/images/` (kernel e imagem de filesystem). O script baixa a versão fixada do Buildroot para `.cache/buildroot/`.
