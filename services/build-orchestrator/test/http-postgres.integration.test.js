@@ -30,7 +30,7 @@ before(async()=>{
   async getRunStatus(){return {repository:"josetdossantos/Nextory",workflowId:445384829,headBranch:"main",headSha:"c".repeat(40),status:"completed",conclusion:"success",runAttempt:1};}
  };
  const artifactManager={async processSuccessfulBuild(request){
-  await store.attachArtifact({requestId:request.id,objectKey:`builds/${request.id}/e2e.apk`,sha256:"d".repeat(64),size:1234,packageId:"com.nexora.superapp",certificateSha256:"e".repeat(64),expiresAt:new Date(Date.now()+86400000)});
+  await operationGateway.execute({actor:{id:request.actorId},capability:"artifact:store",resource:"build-artifacts",authorization:{allow:true},requestId:request.id,operation:()=>store.attachArtifact({requestId:request.id,objectKey:`builds/${request.id}/e2e.apk`,sha256:"d".repeat(64),size:1234,packageId:"com.nexora.superapp",certificateSha256:"e".repeat(64),expiresAt:new Date(Date.now()+86400000)})});
  }};
  const artifactStorage={async createDownloadUrl(key){return `https://private.example.invalid/${key}?expires=60`;}};
  const orchestrator=createPersistentOrchestrator({store,identityProvider,permissionManager,operationGateway,github,artifactManager,artifactStorage,webhookSecret,workflowId:445384829});
