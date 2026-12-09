@@ -38,6 +38,12 @@ O aplicativo apresenta curso, instituição, descrição, trilha, nível, idioma
 - Penn State: https://www.worldcampus.psu.edu/degrees-and-certificates/penn-state-online-foundations-of-ai-graduate-certificate
 - Kaggle Learn: https://www.kaggle.com/learn
 
+- Hugging Face Robotics Course: https://huggingface.co/learn/robotics-course/unit0/1
+- AI Campus / TU Darmstadt — Robot Learning: https://ki-campus.org/en/learning-opportunities/courses/robot-learning
+- NPTEL / IIT Madras — Reinforcement Learning: https://nptel.ac.in/courses/106106143
+- OpenCV Bootcamp: https://opencv.org/university/free-opencv-course/
+- BlueDot Impact — Technical AI Safety: https://bluedot.org/courses/technical-ai-safety
+
 ## Arquitetura e privacidade
 - Página HTML empacotada localmente no APK.
 - Busca e filtros executados localmente no WebView.
