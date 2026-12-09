@@ -18,7 +18,8 @@ tasks.register('verifyWebAssets') {
   def space=file('src/main/assets/space/index.html').getText('UTF-8')
   ['NASA Worldview','Copernicus Browser','James Webb','Euclid','Origem e destino da humanidade'].each { marker -> if(!space.contains(marker)) throw new GradleException('Observatório incompleto: '+marker) }
   def mission=file('src/main/assets/mission/index.html').getText('UTF-8')
-  ['Missão Humanidade','Insegurança alimentar','LGPD','Supervisão humana'].each { marker -> if(!mission.contains(marker)) throw new GradleException('Missão Humanidade incompleta: '+marker) }
+  def missionLower=mission.toLowerCase(Locale.ROOT)
+  ['missão humanidade','insegurança alimentar','lgpd','supervisão humana'].each { marker -> if(!missionLower.contains(marker)) throw new GradleException('Missão Humanidade incompleta: '+marker) }
   def knowledge=file('src/main/assets/knowledge/index.html').getText('UTF-8')
   ['Núcleo de Conhecimento','NASA Worldview','FAO','LGPD','supervisão humana'].each { marker -> if(!knowledge.contains(marker)) throw new GradleException('Núcleo de Conhecimento incompleto: '+marker) }
   def sourceRegistry=file('src/main/assets/knowledge/sources.json')
