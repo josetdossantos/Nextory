@@ -142,3 +142,22 @@ O disparo manual é limitado às branches explicitamente permitidas no workflow.
 - [ ] Download autenticado e verificação do artefato no aplicativo.
 
 A interface Android ainda não deve apresentar o executor como conectado. A ligação ponta a ponta depende de um serviço confiável implantado e de uma identidade GitHub App configurada com acesso mínimo ao repositório. Não usar token pessoal de longa duração no aplicativo.
+
+
+## Build Orchestrator — primeira fatia de código
+
+Foi criado o módulo isolado `services/build-orchestrator/` em Node.js 20+, sem dependências externas nesta primeira fatia.
+
+- Núcleo de coordenação com identidade injetável, autorização obrigatória do Permission Manager e execução obrigatória pelo Operation Gateway.
+- Allowlist fixa para repositório, workflow, projetos, alvo e branches.
+- UUID gerado no servidor e idempotência por identidade autenticada.
+- Interfaces injetáveis para GitHub dispatch/status, auditoria e verificação de artefatos.
+- Validação HMAC-SHA256 do corpo bruto de webhooks e deduplicação por delivery ID.
+- Verificação cruzada do manifesto e SHA-256 antes de chamar o verificador de ZIP, package ID e assinatura.
+- API HTTP mínima para solicitar build, consultar status e receber webhooks.
+
+### Limites e validação
+
+Este é um primeiro núcleo testável, **não uma integração de produção**. Persistência, identidade real, política/consentimento duráveis, GitHub App, download seguro do ZIP, verificação real da assinatura Android, armazenamento privado e entrega autenticada ainda dependem de adaptadores e testes de integração. O estado em memória não sobrevive a reinicializações e não pode ser usado em produção.
+
+A suíte inclui testes automatizados de autenticação, negação de autorização, allowlist, idempotência, HMAC, deduplicação, recuperação de status e validação de manifesto/hash. O CI do repositório precisa executar esses testes antes de qualquer ligação ao Studio.
