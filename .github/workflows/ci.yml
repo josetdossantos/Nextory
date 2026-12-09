@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: 20
       - name: Install Build Orchestrator dependencies
-        run: npm install --prefix services/build-orchestrator --no-audit --no-fund
+        run: npm install --prefix services/build-orchestrator --ignore-scripts --no-audit --no-fund
       - name: Syntax check
         run: npm run check
       - name: Automated tests
