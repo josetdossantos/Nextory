@@ -22,6 +22,7 @@ var enemy_attack_cooldown := 0.0
 var dodge_timer := 0.0
 var dodge_direction := Vector3.ZERO
 var is_blocking := false
+var mobile_blocking := false
 
 func _ready() -> void:
 	_setup_input()
@@ -37,6 +38,9 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	is_blocking = mobile_blocking or Input.is_action_pressed("block")
+	if Input.is_action_just_pressed("dodge"):
+		_start_dodge()
 
 	var input_2d := mobile_move if mobile_move.length() > 0.05 else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(input_2d.x, 0.0, input_2d.y).rotated(Vector3.UP, yaw)
@@ -77,7 +81,10 @@ func _update_enemy(delta: float) -> void:
 			enemy_attack_cooldown = 1.35
 			if dodge_timer <= 0.0:
 				player_health = maxi(0, player_health - (5 if is_blocking else 14))
-	enemy.velocity.y -= 22.0 * delta
+	if not enemy.is_on_floor():
+		enemy.velocity.y -= 22.0 * delta
+	else:
+		enemy.velocity.y = 0.0
 	enemy.move_and_slide()
 
 func _setup_input() -> void:
@@ -268,7 +275,7 @@ func _on_mobile_look_dragged(delta: Vector2) -> void:
 	camera_pivot.rotation.y = yaw
 
 func _on_block_changed(pressed: bool) -> void:
-	is_blocking = pressed
+	mobile_blocking = pressed
 
 func _jump() -> void:
 	if player != null and player.is_on_floor():
