@@ -1,0 +1,14 @@
+{
+  "id":"./",
+  "name":"Ninja Shobu",
+  "short_name":"Ninja Shobu",
+  "description":"Jogo de ação leve. Acesso gratuito e progresso salvo no aparelho.",
+  "lang":"pt-BR",
+  "start_url":"./",
+  "scope":"./",
+  "display":"fullscreen",
+  "orientation":"landscape",
+  "background_color":"#0b111c",
+  "theme_color":"#0b111c",
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
