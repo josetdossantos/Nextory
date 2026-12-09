@@ -10,7 +10,7 @@ import {createDatabasePermissionManager,createDatabaseOperationGateway} from "..
 
 const url=process.env.TEST_DATABASE_URL;
 const webhookSecret="http-e2e-webhook-secret-at-least-32-bytes";
-let pool,store,server,baseUrl;
+let pool,store,server,baseUrl,grantId;
 before(async()=>{
  if(!url)return;
  pool=new pg.Pool({connectionString:url});
@@ -21,7 +21,7 @@ before(async()=>{
   approver:{id:"http-approver-"+randomUUID(),active:true,roles:["build:approve"]}
  };
  const identityProvider={async authenticate(token){return identities[token]??null;}};
- const grantId=randomUUID();
+ grantId=randomUUID();
  await pool.query("INSERT INTO build_permission_grants(id,actor_id,capability,resource,project_id,target,git_ref,granted_by) VALUES($1,$2,'build:request','josetdossantos/Nextory','nexora','android-debug','main','integration-admin')",[grantId,identities.requester.id]);
  const permissionManager=createDatabasePermissionManager(pool);
  const operationGateway=createDatabaseOperationGateway(pool);
