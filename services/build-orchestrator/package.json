@@ -4,9 +4,18 @@
   "private": true,
   "type": "module",
   "description": "Security-first coordinator for NEXORA GitHub Actions builds",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/core.js && node --check src/server.js"
+    "check": "node --check src/core.js && node --check src/server.js && node --check src/postgres-store.js && node --check src/identity-provider.js && node --check src/github-app.js && node --check src/persistent-service.js && node --check src/main.js",
+    "start": "node src/main.js"
+  },
+  "dependencies": {
+    "@octokit/auth-app": "^7.1.3",
+    "@octokit/rest": "^21.1.1",
+    "jose": "^5.9.6",
+    "pg": "^8.13.1"
   }
 }
