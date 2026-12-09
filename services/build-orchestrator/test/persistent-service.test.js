@@ -7,14 +7,14 @@ const input={projectId:"nexora",target:"android-debug",ref:"main",expectedSha:"a
 function fixture(){
  const records=new Map(),audit=[],deliveries=new Set(),calls={dispatch:0};
  const store={
-  async createIdempotentRequest({actorId,actorRoles,idempotencyKey,build}){
+  async createIdempotentRequest({actorId,idempotencyKey,build}){
    const id=actorId+":"+idempotencyKey;
    if(records.has(id)){
     const old=records.get(id);
     if(JSON.stringify(old.build)!==JSON.stringify(build)){const e=new Error("different input");e.code="IDEMPOTENCY_CONFLICT";e.status=409;throw e;}
     return {created:false,request:old.request};
    }
-   const request={id:"123e4567-e89b-42d3-a456-426614174000",actorId,actorRoles, ...build,status:"awaiting_approval"};
+   const request={id:"123e4567-e89b-42d3-a456-426614174000",actorId, ...build,status:"awaiting_approval"};
    records.set(id,{build,request});return {created:true,request};
   },
   async recordAudit(e){audit.push(e);},
