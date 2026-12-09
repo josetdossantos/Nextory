@@ -13,7 +13,7 @@ export class PostgresBuildStore {
     await this.pool.query(sql);
   }
 
-  async createIdempotentRequest({ actorId, actorRoles = [], idempotencyKey, build }) {
+  async createIdempotentRequest({ actorId, idempotencyKey, build }) {
     const client = await this.pool.connect();
     const requestId = randomUUID();
     const requestFingerprint = fingerprint(build);
@@ -21,10 +21,10 @@ export class PostgresBuildStore {
       await client.query("BEGIN");
       const inserted = await client.query(
         `INSERT INTO build_requests
-          (id, actor_id, actor_roles, project_id, target, git_ref, expected_sha, status)
-         VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7,'awaiting_approval')
+          (id, actor_id, project_id, target, git_ref, expected_sha, status)
+         VALUES ($1,$2,$3,$4,$5,$6,'awaiting_approval')
          ON CONFLICT (id) DO NOTHING RETURNING id`,
-        [requestId, actorId, JSON.stringify(actorRoles), build.projectId, build.target, build.ref, build.expectedSha]
+        [requestId, actorId, build.projectId, build.target, build.ref, build.expectedSha]
       );
       if (inserted.rowCount !== 1) throw new Error("Could not reserve build request ID.");
       const keyInsert = await client.query(
@@ -199,7 +199,7 @@ export class PostgresBuildStore {
 
 function mapRequest(row) {
   return {
-    id:row.id, actorId:row.actor_id, actorRoles:row.actor_roles ?? [], projectId:row.project_id, target:row.target,
+    id:row.id, actorId:row.actor_id, projectId:row.project_id, target:row.target,
     ref:row.git_ref, expectedSha:row.expected_sha, sourceSha:row.source_sha,
     status:row.status, workflowRunId:row.workflow_run_id ? Number(row.workflow_run_id) : null,
     workflowRunAttempt:row.workflow_run_attempt, failureCode:row.failure_code,
