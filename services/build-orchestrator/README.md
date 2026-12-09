@@ -5,7 +5,7 @@ Node.js 20+ service module. It is deliberately separate from the Android process
 ## Implemented in this branch
 
 - PostgreSQL migrations and durable storage for build requests, history, idempotency keys, approvals, audit events, webhook delivery IDs and artifact metadata.
-- OIDC JWT validation against a remote JWKS, issuer/audience validation and an explicit subject allowlist. The identity provider must issue the trusted `build:request` and `build:approve` roles.
+- OIDC JWT validation against a remote JWKS, issuer/audience validation and an explicit subject allowlist. The identity provider must issue the trusted `build:request` and `build:approve` roles. Dispatch also requires a currently active, unexpired per-user/project/target/ref grant in `build_permission_grants`; revocation is checked at execution time.
 - Separate human approval; requester cannot approve their own request. Operation Gateway rechecks the persisted authorization before dispatch.
 - GitHub App installation authentication, repository-restricted installation token, Actions permission only, workflow dispatch and status polling.
 - HMAC-SHA256 webhook validation, delivery deduplication and run/ref/SHA/workflow correlation.
@@ -37,3 +37,7 @@ npm run check
 - Keep the Studio disconnected until the full integration test passes. No deployment, credentials, external accounts or paid infrastructure have been provisioned by this code change.
 
 The sample environment file is a variable checklist only. Replace no values with production secrets in Git.
+
+### Permission grant administration
+
+The runtime service has no endpoint to grant itself privileges. An administrator provisions a narrowly scoped row in `build_permission_grants` using a separate database administration identity, and revokes it when no longer needed. The service checks the live grant and the independent approval immediately before dispatch. Never grant broad wildcard project/ref scopes.
