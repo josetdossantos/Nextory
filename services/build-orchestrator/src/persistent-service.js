@@ -23,6 +23,7 @@ export function createPersistentOrchestrator({
     if (typeof idempotencyKey!=="string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
       throw new OrchestratorError("IDEMPOTENCY_KEY_REQUIRED","A valid Idempotency-Key is required.");
     }
+    if (!actor.roles?.includes("build:request")) throw new OrchestratorError("BUILD_REQUEST_ROLE_REQUIRED","Identity is not authorized to request builds.",403);
     const build=validateBuildInput(input);
     const result=await store.createIdempotentRequest({
       actorId:actor.id,actorRoles:actor.roles ?? [],idempotencyKey,build
@@ -142,6 +143,7 @@ export function createPersistentOrchestrator({
     let payload;
     try { payload=JSON.parse(rawBody.toString("utf8")); }
     catch { throw new OrchestratorError("INVALID_WEBHOOK_BODY","Webhook body is not valid JSON."); }
+    if (typeof event!=="string" || event.length<1 || event.length>100) throw new OrchestratorError("INVALID_WEBHOOK_EVENT","Webhook event header is invalid.");
     if (typeof deliveryId!=="string" || deliveryId.length<1 || deliveryId.length>200) {
       throw new OrchestratorError("INVALID_DELIVERY","GitHub delivery ID is required.");
     }
