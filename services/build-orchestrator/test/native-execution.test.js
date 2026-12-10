@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createNativeExecutionScheduler,validateNativeJob,NativeExecutionError,NATIVE_TEMPLATES } from "../src/native-execution.js";
 
 const valid={tenantId:"tenant-a",projectId:"project-a",actorId:"user-a",repository:"acme/demo",ref:"main",commitSha:"a".repeat(40),template:"node-test-v1",idempotencyKey:"job-key-0001",input:{packageManager:"npm",script:"test"}};
-function scheduler(store={},authorize=async()=>({allow:true})){return createNativeExecutionScheduler({store:{enqueue:async x=>x,registerWorker:async x=>x,leaseNext:async()=>null,heartbeat:async()=>({status:"running"}),finish:async x=>x,cancel:async x=>x,...store},authorize});}
+function scheduler(store={},authorize=async()=>({allow:true})){return createNativeExecutionScheduler({store:{enqueue:async x=>x,registerWorker:async x=>x,leaseNext:async()=>null,heartbeatWorker:async()=>({status:"online"}),setWorkerStatus:async x=>x,reapExpiredLeases:async()=>[],heartbeat:async()=>({status:"running"}),finish:async x=>x,cancel:async x=>x,...store},authorize});}
 
 test("validates immutable commit, tenant scope and allowlisted template",()=>{assert.equal(validateNativeJob(valid).commitSha,"a".repeat(40));assert.equal(Object.keys(NATIVE_TEMPLATES).length,3);});
 test("rejects missing immutable SHA",()=>assert.throws(()=>validateNativeJob({...valid,commitSha:"main"}),e=>e.code==="IMMUTABLE_COMMIT_REQUIRED"));
