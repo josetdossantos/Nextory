@@ -28,6 +28,30 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
       if (!Number.isSafeInteger(runId)) throw new Error("GitHub dispatch response did not include workflow_run_id.");
       return {workflowRunId:runId};
     },
+
+    async downloadSourceArchive({repository,commitSha,maxBytes=100*1024*1024}) {
+      if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha)) {
+        throw new Error("Source archive requires the allowlisted repository and a full commit SHA.");
+      }
+      const {token}=await client();
+      const apiUrl=`https://api.github.com/repos/${OWNER}/${REPO}/zipball/${commitSha.toLowerCase()}`;
+      const redirect=await fetch(apiUrl,{
+        headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"},
+        redirect:"manual",signal:AbortSignal.timeout(30000)
+      });
+      if (redirect.status!==302) throw new Error(`Source archive did not return a redirect (HTTP ${redirect.status}).`);
+      const location=new URL(redirect.headers.get("location") ?? "");
+      if(location.protocol!=="https:" || location.hostname!=="codeload.github.com" || location.username || location.password || (location.port && location.port!=="443")) {
+        throw new Error("Source archive redirect host is not approved.");
+      }
+      const response=await fetch(location,{redirect:"error",signal:AbortSignal.timeout(120000)});
+      if(!response.ok || !response.body) throw new Error("Immutable source archive download failed.");
+      const declared=Number(response.headers.get("content-length") ?? 0);
+      if(declared>maxBytes) throw new Error("Source archive exceeds configured size limit.");
+      const reader=response.body.getReader(),chunks=[];let total=0;
+      while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>maxBytes){await reader.cancel();throw new Error("Source archive exceeds configured size limit.");}chunks.push(Buffer.from(value));}
+      return Buffer.concat(chunks,total);
+    },
     async downloadArtifactZip({runId,artifactName,maxBytes=250*1024*1024}) {
       const {octokit,token}=await client();
       const {data}=await octokit.rest.actions.listWorkflowRunArtifacts({owner:OWNER,repo:REPO,run_id:runId,per_page:100});
