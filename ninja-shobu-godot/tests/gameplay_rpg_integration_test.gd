@@ -56,6 +56,7 @@ func _run() -> void:
 	assert(game.max_mana >= 88, "Atributos não aumentaram o limite de mana")
 	game.current_mana = 75
 	game._save_rpg_state()
+	var game_equipment_snapshot: Dictionary = game.equipment_manager.make_snapshot()
 	var expected_gold := int(game.gold)
 	var expected_inventory_size := game.equipment_manager.inventory.size()
 	game.queue_free()
