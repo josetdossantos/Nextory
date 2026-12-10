@@ -108,6 +108,7 @@ export function createNodeWorker({
       }, 20000);
       await sourceProvider.materialize({
         repository: job.repository,
+        ref: job.ref,
         commitSha: job.commitSha,
         destination: directory
       });
