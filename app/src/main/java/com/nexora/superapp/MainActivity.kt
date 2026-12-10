@@ -19,7 +19,8 @@ class MainActivity : Activity() {
     private lateinit var appModule: AppModule
     private lateinit var projectAnalyzer: ProjectAnalyzer
     private lateinit var projectRegistry: ProjectRegistry
-    private lateinit var buildRequestManager: BuildRequestManager\n    private lateinit var artifactVerifier: ArtifactVerifier
+    private lateinit var buildRequestManager: BuildRequestManager
+    private lateinit var artifactVerifier: ArtifactVerifier
     private var pendingProjectId: String = "ninja-shobu-godot"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -30,7 +31,8 @@ class MainActivity : Activity() {
         appModule = AppModule(this, permissionManager)
         projectAnalyzer = ProjectAnalyzer(contentResolver)
         projectRegistry = ProjectRegistry(this)
-        buildRequestManager = BuildRequestManager(this)\n        artifactVerifier = ArtifactVerifier(contentResolver)
+        buildRequestManager = BuildRequestManager(this)
+        artifactVerifier = ArtifactVerifier(contentResolver)
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 16, 31))
             settings.javaScriptEnabled = true
@@ -168,7 +170,9 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface fun verifySelectedApk() { runOnUiThread { permissionManager.openApkPicker() } }\n\n        @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
+        @JavascriptInterface fun verifySelectedApk() { runOnUiThread { permissionManager.openApkPicker() } }
+
+        @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
             val result = runCatching { appModule.launcherApps() }.getOrElse { "[]" }
             runOnUiThread {
