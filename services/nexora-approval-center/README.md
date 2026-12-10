@@ -22,7 +22,7 @@ Revocation is supported before execution. Rejected, expired, revoked, failed and
 
 ## API in this prototype
 
-- `requestDraftPullRequest(input)`
+- `createApprovalCenter({ authorize })` — deny-all unless an authorization policy is injected.\n- `requestDraftPullRequest(input)`
 - `approve({ requestId, approverId, expectedDigest })`
 - `reject({ requestId, actorId, reason })`
 - `revoke({ requestId, actorId, reason })`
@@ -30,7 +30,7 @@ Revocation is supported before execution. Rejected, expired, revoked, failed and
 - `completeExecution(result)` / `failExecution(result)`
 - `getRequest({ requestId })` / `listRequests()`
 
-The module deliberately does not authenticate callers itself. Production routes must obtain requester/approver/executor identities from the trusted NEXORA Identity Provider, never from client-supplied role claims.
+The module defaults to deny-all. Its injected synchronous `authorize({ actorId, capability, repository })` policy must return exactly `true` for each capability (request, approve, revoke, execute). Production routes must derive actor IDs from the trusted NEXORA Identity Provider and implement this callback through Permission Manager/Policy Engine; never accept client-supplied roles or trust an actor ID by itself.
 
 ## Security requirements before enabling a GitHub adapter
 
