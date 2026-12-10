@@ -61,7 +61,7 @@ permissions:
 
 jobs:
   nexora-android:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.project_id == 'nexora') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.project_id == 'nexora') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - name: Validate immutable dispatch input
