@@ -72,6 +72,27 @@ export class OperationGateway {
       };
     }
 
+    try {
+      if (typeof this.#permissionManager.isGrantActive === "function" &&
+          !await this.#permissionManager.isGrantActive(decision.grantId)) {
+        this.#auditLog.record({
+          requestId:request.id, actorId:request.actorId, capability:request.capability,
+          resource:request.resource, decision:"PERMISSION_REVOKED", outcome:"blocked"
+        });
+        return { ok:false, decision:{ allowed:false, code:"PERMISSION_REVOKED" } };
+      }
+      if (typeof this.#permissionManager.isPrincipalActive === "function" &&
+          !await this.#permissionManager.isPrincipalActive(request.actorId)) {
+        this.#auditLog.record({
+          requestId:request.id, actorId:request.actorId, capability:request.capability,
+          resource:request.resource, decision:"IDENTITY_REVOKED", outcome:"blocked"
+        });
+        return { ok:false, decision:{ allowed:false, code:"IDENTITY_REVOKED" } };
+      }
+    } catch {
+      return { ok:false, decision:{ allowed:false, code:"AUTHORIZATION_BACKEND_UNAVAILABLE" } };
+    }
+
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort(callerSignal?.reason ?? new Error("Caller cancelled"));
     if (callerSignal) {
@@ -93,6 +114,10 @@ export class OperationGateway {
         try {
           if (!await this.#permissionManager.isGrantActive(decision.grantId)) {
             controller.abort(new Error("Permission revoked"));
+          }
+          if (typeof this.#permissionManager.isPrincipalActive === "function" &&
+              !await this.#permissionManager.isPrincipalActive(request.actorId)) {
+            controller.abort(new Error("Identity revoked"));
           }
         } catch {
           controller.abort(new Error("Authorization backend unavailable"));
