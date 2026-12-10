@@ -78,6 +78,30 @@ export class OperationGateway {
       };
     }
 
+    // Re-check every non-approval grant after the audit boundary and immediately
+    // before adapter invocation. This closes a revocation/TOCTOU window where a
+    // custom audit sink could revoke or otherwise invalidate the grant.
+    if (!decision.approvalRequired) {
+      const current = this.#permissionManager.authorize(request);
+      if (!current.allowed ||
+          current.grantId !== decision.grantId ||
+          current.requestHash !== decision.requestHash) {
+        this.#recordBestEffort({
+          ...safeMetadata(request),
+          event: "operation.authorization_changed",
+          decision: current.code ?? "AUTHORIZATION_CHANGED",
+          outcome: "blocked"
+        });
+        return {
+          ok: false,
+          decision: {
+            allowed: false,
+            code: current.allowed ? "AUTHORIZATION_CHANGED" : current.code
+          }
+        };
+      }
+    }
+
     if (decision.approvalRequired) {
       if (typeof this.#permissionManager.consumeApproval !== "function") {
         this.#recordBestEffort({
