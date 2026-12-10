@@ -34,7 +34,14 @@ func set_quality_preset(preset: int) -> void:
 		QualityPreset.HIGH:
 			resolution_scale = 1.0
 			max_active_enemies = 32
+	_apply_graphics_settings()
 	quality_changed.emit(get_preset_name(), resolution_scale, max_active_enemies)
+
+func _apply_graphics_settings() -> void:
+	# This changes the actual 3D render target scale, not just a displayed preference.
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.scaling_3d_scale = resolution_scale
 
 func set_adaptive_enabled(enabled: bool) -> void:
 	adaptive_enabled = enabled
@@ -85,5 +92,6 @@ func get_telemetry() -> Dictionary:
 		"node_count": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"preset": get_preset_name(),
 		"resolution_scale": resolution_scale,
+		"resolution_scale_applied": get_viewport().scaling_3d_scale if get_viewport() != null else 0.0,
 		"max_active_enemies": max_active_enemies,
 	}
