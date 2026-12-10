@@ -58,7 +58,11 @@ function validateBuildRequest(body) {
   if (body.branch !== project.branch) throw Object.assign(new Error('branch_not_allowed'), { status: 400 });
   if (!/^[a-f0-9]{40}$/i.test(body.commitSha || '')) throw Object.assign(new Error('invalid_commit_sha'), { status: 400 });
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(body.idempotencyKey || '')) throw Object.assign(new Error('invalid_idempotency_key'), { status: 400 });
-  if (body.consentReceipt?.approved !== true || typeof body.consentReceipt?.acceptedAt !== 'string' || !Number.isFinite(Date.parse(body.consentReceipt.acceptedAt))) {
+  const consent = body.consentReceipt;
+  const acceptedAt = Date.parse(consent?.acceptedAt || '');
+  if (consent?.approved !== true || consent?.action !== 'remote_build' ||
+      consent.projectId !== body.projectId || consent.commitSha !== body.commitSha || consent.target !== body.target ||
+      !Number.isFinite(acceptedAt) || acceptedAt > Date.now() + 30_000 || acceptedAt < Date.now() - 15 * 60_000) {
     throw Object.assign(new Error('explicit_consent_required'), { status: 403 });
   }
   return project;
@@ -90,6 +94,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
       if (bucket.count > 30) return send(response, 429, { error: 'rate_limit_exceeded' });
 
       if (request.method === 'POST' && url.pathname === '/v1/build-requests') {
+        if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return send(response, 415, { error: 'application_json_required' });
         const body = await readJson(request);
         const project = validateBuildRequest(body);
         const prior = await store.findByIdempotency(claims.sub, body.idempotencyKey);
