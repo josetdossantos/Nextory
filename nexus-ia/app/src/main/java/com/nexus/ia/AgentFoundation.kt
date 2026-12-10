@@ -9,7 +9,7 @@ enum class AgentRole {
 }
 
 enum class AgentCapability {
-    RESEARCH, DESIGN, PROPOSE_CHANGE, RUN_LOCAL_TESTS, REVIEW_SECURITY, DOCUMENT
+    RESEARCH, DESIGN, PROPOSE_CHANGE, RUN_LOCAL_TESTS, REVIEW_SECURITY, DOCUMENT, COORDINATE
 }
 
 enum class AgentTrust {
@@ -28,6 +28,22 @@ data class AgentDescriptor(
 
 class AgentRegistry {
     private val agents = linkedMapOf<String, AgentDescriptor>()
+
+    companion object {
+        /** Seven local role descriptors; registration does not start workers or call models. */
+        fun foundationDefaults(): AgentRegistry = AgentRegistry().apply {
+            val defaults = listOf(
+                AgentDescriptor("researcher.local", AgentRole.RESEARCHER, "0.1.0", setOf(AgentCapability.RESEARCH), inputSchema = "research.input.v1", outputSchema = "research.output.v1"),
+                AgentDescriptor("architect.local", AgentRole.ARCHITECT, "0.1.0", setOf(AgentCapability.DESIGN), inputSchema = "architecture.input.v1", outputSchema = "architecture.output.v1"),
+                AgentDescriptor("developer.local", AgentRole.DEVELOPER, "0.1.0", setOf(AgentCapability.PROPOSE_CHANGE), inputSchema = "change.input.v1", outputSchema = "change.proposal.v1"),
+                AgentDescriptor("qa.local", AgentRole.QA, "0.1.0", setOf(AgentCapability.RUN_LOCAL_TESTS), inputSchema = "qa.input.v1", outputSchema = "qa.result.v1"),
+                AgentDescriptor("security.local", AgentRole.SECURITY_REVIEWER, "0.1.0", setOf(AgentCapability.REVIEW_SECURITY), inputSchema = "security.input.v1", outputSchema = "security.report.v1"),
+                AgentDescriptor("librarian.local", AgentRole.LIBRARIAN, "0.1.0", setOf(AgentCapability.DOCUMENT), inputSchema = "document.input.v1", outputSchema = "document.output.v1"),
+                AgentDescriptor("coordinator.local", AgentRole.COORDINATOR, "0.1.0", setOf(AgentCapability.COORDINATE), inputSchema = "plan.input.v1", outputSchema = "plan.output.v1")
+            )
+            defaults.forEach { register(it) }
+        }
+    }
 
     fun register(agent: AgentDescriptor): Boolean {
         require(agent.id.isNotBlank() && agent.id.length <= 96)
