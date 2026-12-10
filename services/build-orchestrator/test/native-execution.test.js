@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNativeExecutionScheduler,validateNativeJob,NativeExecutionError,NATIVE_TEMPLATES } from "../src/native-execution.js";
 
-const valid={tenantId:"tenant-a",projectId:"project-a",actorId:"user-a",repository:"acme/demo",ref:"main",commitSha:"a".repeat(40),template:"node-test-v1",idempotencyKey:"job-key-0001",input:{testCommand:"npm test"}};
+const valid={tenantId:"tenant-a",projectId:"project-a",actorId:"user-a",repository:"acme/demo",ref:"main",commitSha:"a".repeat(40),template:"node-test-v1",idempotencyKey:"job-key-0001",input:{packageManager:"npm",script:"test"}};
 function scheduler(store={},authorize=async()=>({allow:true})){return createNativeExecutionScheduler({store:{enqueue:async x=>x,registerWorker:async x=>x,leaseNext:async()=>null,heartbeat:async()=>({status:"running"}),finish:async x=>x,cancel:async x=>x,...store},authorize});}
 
 test("validates immutable commit, tenant scope and allowlisted template",()=>{assert.equal(validateNativeJob(valid).commitSha,"a".repeat(40));assert.equal(Object.keys(NATIVE_TEMPLATES).length,3);});
 test("rejects missing immutable SHA",()=>assert.throws(()=>validateNativeJob({...valid,commitSha:"main"}),e=>e.code==="IMMUTABLE_COMMIT_REQUIRED"));
 test("rejects arbitrary shell template",()=>assert.throws(()=>validateNativeJob({...valid,template:"shell"}),e=>e.code==="TEMPLATE_NOT_ALLOWED"));
 test("rejects unsafe refs",()=>assert.throws(()=>validateNativeJob({...valid,ref:"main;curl evil"}),e=>e.code==="INVALID_REF"));
-test("rejects oversized job input",()=>assert.throws(()=>validateNativeJob({...valid,input:{payload:"x".repeat(17000)}}),e=>e.code==="INVALID_JOB_INPUT"));
+test("rejects unapproved template input keys",()=>assert.throws(()=>validateNativeJob({...valid,input:{command:"npm test"}}),e=>e.code==="INVALID_JOB_INPUT"));
 test("enqueue requires trusted active actor and policy grant",async()=>{let called=false;const s=scheduler({enqueue:async j=>(called=true,j)});await assert.rejects(s.enqueue({actor:{id:"user-a",active:true},input:valid}),e=>e.code==="PERMISSION_DENIED");assert.equal(called,false);});
 test("enqueue authorizes before persistent queue write",async()=>{let called=false;const s=scheduler({enqueue:async j=>(called=true,j)});const job=await s.enqueue({actor:{id:"user-a",active:true},input:valid});assert.equal(called,true);assert.equal(job.template,"node-test-v1");});
 test("actor identity cannot be substituted by job payload",async()=>{const s=scheduler();await assert.rejects(s.enqueue({actor:{id:"other-user",active:true},input:valid}),e=>e.code==="UNAUTHENTICATED");});
