@@ -1,6 +1,12 @@
 name: NEXORA Fusion contract validation
 
 on:
+  push:
+    branches:
+      - feat/nexora-fusion-aosp-prototype
+    paths:
+      - "nexora-fusion-aosp/**"
+      - ".github/workflows/nexora-fusion-contracts.yml"
   pull_request:
     paths:
       - "nexora-fusion-aosp/**"
