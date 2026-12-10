@@ -1,0 +1,122 @@
+# NEXORA Studio — protótipo de engenharia
+
+## Objetivo
+
+O NEXORA Studio é o ambiente interno para organizar, analisar, preparar, compilar, testar e entregar os próprios aplicativos da plataforma. Ele deve gerenciar projetos independentes, incluindo:
+
+- **NEXORA:** Android nativo Kotlin + WebView, compilação por Gradle.
+- **Ninja Shobu 3D:** jogo independente em Godot 4.5.1, exportação Android pelo motor Godot.
+
+O Studio não deve confundir a interface de gerenciamento com o executor real. Uma ação só é considerada concluída quando o executor retorna evidência verificável e os testes correspondentes passam.
+
+## Protótipo implementado nesta etapa
+
+- Tela NEXORA Studio / Build Center no app Android.
+- Seleção explícita do projeto (NEXORA ou Ninja Shobu Godot).
+- Seleção do destino APK Android debug.
+- Criação de um objeto JSON versionado `nexora.build-request.v1`.
+- Compartilhamento explícito da solicitação pelo seletor nativo do Android.
+- Auditoria da abertura do compartilhamento via PermissionManager.
+- Validação Gradle para garantir que a tela e a função de solicitação estejam empacotadas.
+- A solicitação contém repositório, ID e caminho do projeto, alvo, executor, modo e status `not_dispatched`.
+
+### Limites atuais — não interpretar como funcionalidades prontas
+
+Esta etapa **não** executa compilação local nem aciona GitHub Actions automaticamente. Também não lê o conteúdo dos projetos selecionados, não instala toolchains e não baixa APKs. A interface deixa esses limites visíveis para não simular sucesso.
+
+## Arquitetura alvo
+
+```text
+NEXORA Studio (Android)
+  ├── Project Registry
+  ├── Code Intelligence / Analyzer
+  ├── Build Request Manager
+  ├── Permission Manager (obrigatório)
+  ├── Operation Gateway (obrigatório)
+  ├── Audit & Provenance
+  └── Artifact Manager
+          |
+          v
+  Build Orchestrator (serviço confiável)
+      ├── Android Gradle Worker
+      ├── Godot Android Worker
+      └── Test / Signing / Verification Workers
+          |
+          v
+  Artifact Store
+      ├── APK + SHA-256 + build manifest
+      ├── assinatura/certificado público
+      ├── logs e relatórios de teste
+      └── origem commit/tag + versões de toolchain
+```
+
+## Integração de execução — próximo marco
+
+1. Criar um Build Orchestrator fora do processo Android.
+2. Autenticar o app sem colocar token pessoal do GitHub ou chave privada dentro do APK.
+3. Preferir GitHub App / backend com credenciais de curta duração e permissões mínimas.
+4. Aceitar apenas projetos, branches, workflows e alvos permitidos por política.
+5. Validar a solicitação e passar pelo Permission Manager e Operation Gateway.
+6. Criar uma execução GitHub Actions com workflow allowlisted.
+7. Acompanhar estados reais: queued, running, failed, succeeded.
+8. Obter artefatos por API autenticada, verificar SHA-256 e assinatura e apresentar proveniência.
+9. Instalar apenas após confirmação do usuário; nunca substituir app instalado automaticamente.
+
+## Compilação local e remota
+
+### Fase inicial: compilação remota
+
+É a opção recomendada para Godot e para os primeiros APKs Android. O celular controla o fluxo e recebe o resultado; o executor isolado fornece SDKs, NDK, JDK, Gradle e templates. Isso reduz consumo de armazenamento, memória e CPU no aparelho e permite builds reproduzíveis.
+
+### Fase posterior: compilação no aparelho
+
+Investigar um runtime de build local para projetos Android simples, com toolchains sob demanda, limites de espaço/memória, processos isolados e cancelamento. Não presumir que todos os projetos Gradle ou Godot possam compilar no Moto G04s. Medir tempo, memória, temperatura, armazenamento e confiabilidade antes de habilitar.
+
+## Analyzer / ferramenta de análise
+
+O analisador deve ser um módulo independente com entradas e resultados estruturados:
+
+- Inventário de arquivos e módulos.
+- Detecção de linguagens, motores, versões e dependências.
+- Validação de manifests, Gradle, presets Godot e configurações.
+- Execução de testes estáticos e comandos permitidos em worker isolado.
+- Classificação de erros com evidência, arquivo, linha, log e hipótese.
+- Sugestões de correção em diff revisável; nunca alterar arquivos sem autorização.
+- Repetição de testes após correções e comparação antes/depois.
+- Relatório de qualidade, riscos, compatibilidade e artefatos.
+
+A análise por IA deve distinguir fato observado, hipótese e recomendação. Não pode declarar build aprovado sem log de sucesso e verificação do APK.
+
+## Segurança obrigatória
+
+- Todas as ações privilegiadas passam pelo Permission Manager e Operation Gateway.
+- Negar por padrão; escopo mínimo; consentimento explícito para operações relevantes.
+- Workers efêmeros, sem acesso aos dados privados do telefone.
+- Não armazenar PAT, token de longa duração ou keystore de produção no APK, repositório ou logs.
+- Separar código-fonte, dados, artefatos e credenciais.
+- Não carregar DEX/JAR/SO ou scripts arbitrários baixados dentro do processo privilegiado da NEXORA.
+- Assinatura de release protegida em serviço/ambiente seguro; debug signing separado.
+- Manifesto de build, hashes, origem do código, versões do SDK e logs de auditoria.
+- Aprovação humana antes de instalar, publicar, substituir, apagar ou alterar aplicações.
+
+## Critérios de aceite do próximo marco
+
+- Solicitação criada no app e validada no serviço.
+- Workflow real disparado sem token pessoal embutido no APK.
+- Estados e falhas apresentados no Studio.
+- APK recebido, tamanho > 0, integridade ZIP, package ID, ABI, assinatura e SHA-256 verificados.
+- Smoke test no emulador.
+- Artefato acompanhado de commit, versão do motor/SDK e logs.
+- Instalação física no Moto G04s feita pelo usuário, com feedback registrado.
+
+## Referências
+
+- Android build CLI: https://developer.android.com/build/building-cmdline
+- Android build overview: https://developer.android.com/build
+- Android app-specific storage: https://developer.android.com/training/data-storage/app-specific
+- Android security tips: https://developer.android.com/privacy-and-security/security-tips
+- Godot 4.5 Android export: https://docs.godotengine.org/pt-br/4.5/tutorials/export/exporting_for_android.html
+- Godot 4.5 command line: https://docs.godotengine.org/pt-br/4.5/tutorials/editor/command_line_tutorial.html
+- GitHub Actions: https://docs.github.com/pt/actions
+- Code on the Go: https://appdevforall.org/code-on-the-go/
+- Derle: https://derle.app/build-an-android-app-on-your-phone

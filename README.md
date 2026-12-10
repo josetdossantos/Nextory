@@ -77,6 +77,10 @@ The repository does not yet contain a production app builder, system repair engi
 See [Architecture](docs/ARCHITECTURE.md), [Security model](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 
+## NEXORA Studio prototype
+
+The Android app now includes an initial Studio / Build Center screen for selecting NEXORA or Ninja Shobu Godot and preparing a structured, audited build request. In this prototype, the request is shared through Android's native chooser; it does **not** yet dispatch a remote build or compile an APK from inside the app. The secure Build Orchestrator, remote artifact retrieval, project analyzer, and local on-device build runtime remain future implementation stages. See [NEXORA Studio prototype](docs/NEXORA_STUDIO_PROTOTYPE.md).
+
 ## Android prototype
 
 See [Android build instructions](docs/ANDROID_BUILD.md). Both Android apps are built with JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Android SDK 35, and a Gradle 8.9 Wrapper bootstrapped in CI. Their debug APKs are uploaded as GitHub Actions artifacts for device testing; they are not Play Store releases.

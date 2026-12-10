@@ -97,6 +97,47 @@ class MainActivity : Activity() {
                 web.evaluateJavascript("""(function(){const d=$result;const e=document.getElementById('nativeStatus');if(!e)return;e.textContent=d.error?'Falha ao consultar o aparelho. Consulte a auditoria.':d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null)
             }
         }
+        @JavascriptInterface fun shareBuildRequest(projectId: String, targetId: String) {
+            val projectPath = when (projectId) {
+                "nexora" -> "app"
+                "ninja-shobu-godot" -> "ninja-shobu-godot"
+                else -> {
+                    permissionManager.audit("build", "request_rejected_unknown_project")
+                    runOnUiThread { Toast.makeText(this@MainActivity, "Projeto não reconhecido.", Toast.LENGTH_LONG).show() }
+                    return
+                }
+            }
+            if (targetId != "android-debug") {
+                permissionManager.audit("build", "request_rejected_unknown_target")
+                runOnUiThread { Toast.makeText(this@MainActivity, "Destino de compilação não reconhecido.", Toast.LENGTH_LONG).show() }
+                return
+            }
+            val request = JSONObject()
+                .put("schema", "nexora.build-request.v1")
+                .put("repository", "josetdossantos/Nextory")
+                .put("projectId", projectId)
+                .put("projectPath", projectPath)
+                .put("target", targetId)
+                .put("executor", if (projectId == "ninja-shobu-godot") "godot-4.5.1-android" else "gradle-android")
+                .put("mode", "remote-ci")
+                .put("dispatchStatus", "not_dispatched")
+                .put("createdAt", java.time.Instant.now().toString())
+                .put("notice", "Solicitação preparada pelo protótipo NEXORA Studio. Nenhuma compilação foi iniciada.")
+            runOnUiThread {
+                runCatching {
+                    permissionManager.track("build", "request_chooser_opened") {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "NEXORA Studio — solicitação de build")
+                            putExtra(Intent.EXTRA_TEXT, request.toString(2))
+                        }
+                        startActivity(Intent.createChooser(send, "Compartilhar solicitação de compilação"))
+                    }
+                }.onFailure {
+                    Toast.makeText(this@MainActivity, "Não foi possível compartilhar a solicitação.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
             val result = runCatching { appModule.launcherApps() }.getOrElse { "[]" }

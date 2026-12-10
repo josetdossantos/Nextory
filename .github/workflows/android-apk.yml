@@ -10,17 +10,19 @@ on:
       - 'gradle.properties'
       - 'app/**'
       - 'ninja-shobu/**'
+      - 'ninja-shobu-godot/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
   push:
-    branches: [ main ]
+    branches: [ main, feat/ninja-shobu-godot4-foundation ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
       - 'gradle.properties'
       - 'app/**'
       - 'ninja-shobu/**'
+      - 'ninja-shobu-godot/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
@@ -53,7 +55,7 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        run: sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -72,22 +74,18 @@ jobs:
           npm run check
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon clean :app:assembleDebug :ninja-shobu:assembleDebug
+        run: ./gradlew --no-daemon clean :app:assembleDebug
 
       - name: Verify APK archive, signature and checksum
         id: verify_apks
         run: |
           NEXORA=app/build/outputs/apk/debug/app-debug.apk
-          NINJA=ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
-          for APK in "$NEXORA" "$NINJA"; do
-            test -s "$APK"
-            unzip -t "$APK"
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          done
+          test -s "$NEXORA"
+          unzip -t "$NEXORA"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$NEXORA"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
-          "$AAPT" dump badging "$NINJA" | grep -q "package: name='com.ninjashobu.game'"
-          sha256sum "$NEXORA" "$NINJA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          sha256sum "$NEXORA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
 
       - name: Enable KVM for Android emulator
         run: |
@@ -109,7 +107,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
             adb logcat -c
             adb shell am start -W -n com.nexora.superapp/.MainActivity
             sleep 8
@@ -117,36 +114,160 @@ jobs:
             adb logcat -d -t 5000 > /tmp/nexora-smoke-logcat.txt
             ! grep -Eq "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt || { echo "NEXORA smoke test failed: app process crashed."; exit 1; }
             adb shell am force-stop com.nexora.superapp
-            adb logcat -c
-            adb shell am start -W -n com.ninjashobu.game/.MainActivity
-            sleep 8
-            adb shell dumpsys activity activities | grep -q "com.ninjashobu.game"
-            adb logcat -d -t 5000 > /tmp/ninja-shobu-smoke-logcat.txt
-            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt || { echo "Ninja Shobu smoke test failed: app process crashed."; exit 1; }
 
-      # Preserve the verified APK even if the hosted emulator infrastructure fails.
-      # The workflow remains failed when the smoke test fails; this does not waive testing.
-      - name: Upload APK and checksum
+      - name: Upload NEXORA APK and checksum
         if: always() && steps.verify_apks.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-NINJA-SHOBU-Android-debug
+          name: NEXORA-Android-debug
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 30
 
-      - name: Publish one-time public test release
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-test-apk]')
-        env:
-          GH_TOKEN: ${{ github.token }}
+  godot-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android export dependencies
         run: |
-          TAG="nexora-ninja-shobu-debug-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" \
-            app/build/outputs/apk/debug/app-debug.apk \
-            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk \
-            app/build/outputs/apk/debug/SHA256SUMS.txt \
-            --title "NEXORA + NINJA SHOBU — APK de teste" \
-            --notes "Pré-lançamento público de depuração para instalação e feedback. Não é uma versão de produção nem uma publicação na Google Play. SHA-256 incluído." \
-            --prerelease
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;28.1.13356709"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+
+      - name: Set up Godot 4.5.1 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.5.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -d "$ANDROID_HOME/ndk/28.1.13356709"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          grep -Fq "$ANDROID_HOME" "$HOME/.config/godot/editor_settings-4.5.tres"
+          grep -Fq "$JAVA_HOME" "$HOME/.config/godot/editor_settings-4.5.tres"
+
+      - name: Import Godot project
+        run: godot --headless --editor --path ninja-shobu-godot --import --quit
+
+      - name: Run Godot camera and combat scene tests
+        run: |
+          godot --headless --path ninja-shobu-godot --script res://tests/camera_combat_test.gd
+          echo "Camera combat scene structural and behavior smoke tests completed."
+
+      - name: Verify Godot export templates
+        run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          test -d "$TEMPLATE_DIR"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          echo "Godot 4.5.1 Android export templates found."
+
+      - name: Create ephemeral Android debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/ninja-shobu-debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/ninja-shobu-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Validate debug signing material
+        run: |
+          test -s "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          keytool -list -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -storepass android -alias androiddebugkey
+
+      - name: Export Ninja Shobu Godot unsigned debug APK
+        run: |
+          mkdir -p build/godot
+          godot --headless --verbose --path ninja-shobu-godot --export-debug "Android" "$GITHUB_WORKSPACE/build/godot/ninja-shobu-godot-unsigned.apk"
+          test -s build/godot/ninja-shobu-godot-unsigned.apk
+
+      - name: Sign Ninja Shobu debug APK
+        run: |
+          APK="build/godot/ninja-shobu-godot-unsigned.apk"
+          SIGNED="build/godot/ninja-shobu-godot-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" \
+            --ks-key-alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" \
+            --ks-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --key-pass env:GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD \
+            --out "$SIGNED" "$APK"
+          test -s "$SIGNED"
+
+      - name: Verify Godot APK and checksum
+        id: verify_godot_apk
+        run: |
+          APK="build/godot/ninja-shobu-godot-debug.apk"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.ninjashobu.game3d'"
+          sha256sum "$APK" | tee build/godot/SHA256SUMS.txt
+
+      - name: Enable KVM for Godot Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Ninja Shobu Godot emulator smoke test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          emulator-boot-timeout: 300
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r build/godot/ninja-shobu-godot-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.ninjashobu.game3d 1
+            sleep 10
+            adb shell pidof com.ninjashobu.game3d
+            adb logcat -d -t 5000 > /tmp/ninja-shobu-godot-logcat.txt
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-godot-logcat.txt || { echo "Ninja Shobu smoke test failed: app process crashed."; exit 1; }
+
+      - name: Upload Ninja Shobu Godot APK
+        if: always() && steps.verify_godot_apk.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ninja-Shobu-Godot4-Android-debug
+          path: |
+            build/godot/ninja-shobu-godot-debug.apk
+            build/godot/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

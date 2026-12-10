@@ -23,3 +23,18 @@ jobs:
         run: npm run check
       - name: Automated tests
         run: npm test
+
+  godot-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Godot 4.5.1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.1
+          use-dotnet: false
+      - name: Import Godot project
+        run: godot --headless --editor --path ninja-shobu-godot --import --quit
+      - name: Run Godot startup smoke test
+        run: godot --headless --path ninja-shobu-godot --quit-after 3
