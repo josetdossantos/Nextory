@@ -59,7 +59,7 @@ test("compara versões e evidencia componentes/permissões adicionados", () => {
 });
 test("rejeita entrada ZIP com CRC adulterado", () => {
   const zip = makeZip("AndroidManifest.xml", manifest("1"));
-  const corrupt = Buffer.from(zip); corrupt[14] ^= 0xff;
+  const corrupt = Buffer.from(zip); const centralOffset = corrupt.readUInt32LE(corrupt.length - 22 + 16); corrupt[centralOffset + 16] ^= 0xff;
   assert.throws(() => readZipEntry(corrupt, "AndroidManifest.xml"), /Integridade/);
 });
 test("rejeita relatório incompatível na comparação", () => {
