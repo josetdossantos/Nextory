@@ -2,8 +2,8 @@ name: Ninja Shobu Android Validation
 run-name: Ninja Shobu Android • ${{ inputs.project_id || 'game-validation' }} • ${{ inputs.request_id || github.sha }}
 
 concurrency:
-  group: ninja-shobu-android-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: ninja-shobu-android-${{ github.event.pull_request.number || github.ref }}-${{ inputs.project_id || 'pull-request' }}
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
@@ -60,7 +60,7 @@ permissions:
   actions: read
 
 jobs:
-  build-and-verify:
+  nexora-android:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.project_id == 'nexora') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
@@ -170,7 +170,7 @@ jobs:
           retention-days: 30
 
   godot-android:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.project_id == 'ninja-shobu-godot' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.project_id == 'ninja-shobu-godot') || github.event_name == 'pull_request' || (github.event_name == 'push' && contains(fromJSON('["refs/heads/main","refs/heads/feat/ninja-shobu-godot4-foundation"]'), github.ref)) }}
     runs-on: ubuntu-latest
     steps:
       - name: Validate immutable dispatch input
