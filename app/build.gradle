@@ -36,12 +36,13 @@ tasks.register('verifyWebAssets') {
             'src/main/java/com/nexora/superapp/ArtifactVerifier.kt',
             'src/main/java/com/nexora/superapp/CodeIntelligence.kt',
             'src/main/java/com/nexora/superapp/GameGenerator.kt',
-            'src/main/java/com/nexora/superapp/AssetInspector.kt'
+            'src/main/java/com/nexora/superapp/AssetInspector.kt',
+            'src/main/java/com/nexora/superapp/AgentTaskManager.kt'
         ].each { path ->
             if (!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}")
         }
         def html = file('src/main/assets/index.html').getText('UTF-8')
-        if (!html.contains('NEXORA Studio / Build Center') || !html.contains('prepareBuildRequest') || !html.contains('analyzeProject') || !html.contains('Build Queue') || !html.contains('Inspecionar APK') || !html.contains('Game Generator') || !html.contains('codeDiagnostics') || !html.contains('assetDiagnostics')) {
+        if (!html.contains('NEXORA Studio / Build Center') || !html.contains('prepareBuildRequest') || !html.contains('analyzeProject') || !html.contains('Build Queue') || !html.contains('Inspecionar APK') || !html.contains('Game Generator') || !html.contains('codeDiagnostics') || !html.contains('assetDiagnostics') || !html.contains('agentPlanStatus')) {
             throw new GradleException('O protótipo NEXORA Studio/Build Center está ausente ou incompleto.')
         }
     }
