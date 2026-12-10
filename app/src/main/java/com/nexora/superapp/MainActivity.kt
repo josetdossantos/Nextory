@@ -101,6 +101,9 @@ class MainActivity : Activity() {
               const d=ci.diagnostics||[];
               const ce=document.getElementById('codeDiagnostics');
               if(ce) ce.textContent='Code Intelligence: '+(ci.filesScanned||0)+' arquivo(s), '+(ci.errors||0)+' erro(s), '+(ci.warnings||0)+' aviso(s), '+(ci.info||0)+' observação(ões). '+d.slice(0,12).map(x=>x.file+':'+x.line+' ['+x.rule+'] '+x.message).join(' | ');
+              const ae=document.getElementById('assetDiagnostics');
+              const assets=result.assetFindings||[];
+              if(ae) ae.textContent='Asset Studio: '+(result.assetsInspected||0)+' recurso(s) inspecionado(s). '+assets.slice(0,12).map(x=>x.file+' ['+(x.assetType||x.extension)+'] '+x.status+' '+(x.width?x.width+'x'+x.height:'')+' '+(x.meshes!==undefined?'malhas '+x.meshes:'')+' '+(x.materials!==undefined?'materiais '+x.materials:'')+' '+(x.animations!==undefined?'animações '+x.animations:'')).join(' | ');
               const p=document.getElementById('projectRegistry');
               if(p) p.textContent='Projetos registrados: '+(window.NativeApp ? 'atualize a lista para consultar.' : 'bridge indisponível');
             })();
