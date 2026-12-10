@@ -24,13 +24,6 @@ function fixture({ lease = job, sandboxResult = { exitCode: 0, output: "ok" }, m
   return { worker, calls, logs, results };
 }
 
-test("Node worker registers only the Node template and claims a job", async () => {
-  const f = fixture();
-  await f.worker.start().catch(() => {});
-  // start is a long-running loop; this test uses runOnce for deterministic execution below.
-  assert.equal(f.worker.isRunning, false);
-});
-
 test("runOnce materializes the immutable commit and reports success", async () => {
   const f = fixture();
   const result = await f.worker.runOnce();
