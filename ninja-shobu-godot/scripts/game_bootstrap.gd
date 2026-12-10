@@ -7,6 +7,7 @@ const PLAYER_MAX_HEALTH := 100
 const ENEMY_MAX_HEALTH := 180
 const CAMERA_HEIGHT := 8.2
 const CAMERA_DISTANCE := 9.0
+const RPG_RULES = preload("res://scripts/progression/rpg_rules.gd")
 
 var player: CharacterBody3D
 var enemy: CharacterBody3D
@@ -22,6 +23,7 @@ var menu_layer: CanvasLayer
 var menu_info: Label
 var player_health_bar: ProgressBar
 var enemy_health_bar: ProgressBar
+var spawn_director: Node
 var mobile_move := Vector2.ZERO
 var yaw := 0.0
 var player_health := PLAYER_MAX_HEALTH
@@ -42,6 +44,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_player()
 	_build_enemy()
+	_build_spawn_director()
 	_build_camera()
 	_build_hud()
 	_build_main_menu()
@@ -242,6 +245,7 @@ func _build_player() -> void:
 	add_child(player)
 
 func _build_enemy() -> void:
+	enemy_health = ENEMY_MAX_HEALTH
 	enemy = CharacterBody3D.new()
 	enemy.name = "Rival"
 	enemy.position = Vector3(0, 0.08, -3.7)
@@ -308,6 +312,20 @@ func _add_sphere_part(parent: Node3D, part_name: String, at: Vector3, radius: fl
 	material.roughness = 0.8
 	part.material_override = material
 	parent.add_child(part)
+
+
+func _build_spawn_director() -> void:
+	spawn_director = Node.new()
+	spawn_director.name = "SpawnDirector"
+	spawn_director.set_script(preload("res://scripts/world/spawn_director.gd"))
+	add_child(spawn_director)
+	spawn_director.respawn_due.connect(_on_enemy_respawn_due)
+
+func _on_enemy_respawn_due(area_id: String, monster_id: String, monster_data: Dictionary) -> void:
+	if area_id != "dojo" or monster_id != "rival" or (enemy != null and is_instance_valid(enemy)):
+		return
+	_build_enemy()
+	_update_hud_text()
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -518,6 +536,10 @@ func _try_attack() -> void:
 		enemy_health = maxi(0, enemy_health - damage)
 		enemy_health_bar.value = float(enemy_health) / float(ENEMY_MAX_HEALTH) * 100.0
 		if enemy_health == 0:
+			var reward: Dictionary = RPG_RULES.calculate_reward(25, 5, GameSession.level, 1, 0, {"power": 0})
+			GameSession.add_experience(int(reward["xp"]))
+			if spawn_director != null:
+				spawn_director.schedule_respawn("dojo", "rival", 0, {"level": GameSession.level, "kind": "normal"})
 			enemy.queue_free()
 			enemy = null
 	_update_hud_text()
