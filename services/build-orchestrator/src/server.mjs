@@ -139,18 +139,37 @@ export function createHandler({ config, store, github, clock = () => new Date() 
       if (request.method === 'GET' && match) {
         const record = await store.get(match[1], claims.sub);
         if (!record) return send(response, 404, { error: 'build_request_not_found' });
+        let jobSummaries = [];
+        let artifactSummaries = [];
         if (record.dispatch_status === 'dispatched') {
           const run = await github.findRun({ workflowId: record.workflow_id, branch: record.branch, commitSha: record.commit_sha, requestId: record.request_id });
-          if (run) await store.update(record.request_id, claims.sub, {
-            github_run_id: run.id, status: run.status, conclusion: run.conclusion,
-            run_url: run.html_url, started_at: run.run_started_at || run.created_at, completed_at: run.status === 'completed' ? run.updated_at : null
-          });
+          if (run) {
+            const [jobs, artifacts] = await Promise.all([
+              github.getRunJobs(run.id),
+              github.getRunArtifacts(run.id)
+            ]);
+            jobSummaries = jobs.map((job) => ({
+              name: job.name, status: job.status, conclusion: job.conclusion || null,
+              startedAt: job.started_at || null, completedAt: job.completed_at || null
+            }));
+            artifactSummaries = artifacts.map((artifact) => ({
+              id: artifact.id, name: artifact.name, sizeBytes: artifact.size_in_bytes,
+              expired: Boolean(artifact.expired), createdAt: artifact.created_at || null,
+              expiresAt: artifact.expires_at || null
+            }));
+            await store.update(record.request_id, claims.sub, {
+              github_run_id: run.id, status: run.status, conclusion: run.conclusion,
+              run_url: run.html_url, started_at: run.run_started_at || run.created_at,
+              completed_at: run.status === 'completed' ? run.updated_at : null
+            });
+          }
         }
         const latest = await store.get(match[1], claims.sub);
         return send(response, 200, {
           requestId: latest.request_id, projectId: latest.project_id, commitSha: latest.commit_sha,
           status: latest.status, dispatchStatus: latest.dispatch_status, conclusion: latest.conclusion || null,
-          runUrl: latest.run_url || null, createdAt: latest.created_at, updatedAt: latest.updated_at
+          runUrl: latest.run_url || null, jobs: jobSummaries, artifacts: artifactSummaries,
+          createdAt: latest.created_at, updatedAt: latest.updated_at
         });
       }
       return send(response, 404, { error: 'route_not_found' });
