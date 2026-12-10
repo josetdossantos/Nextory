@@ -7,10 +7,6 @@ on:
     paths:
       - "integration-lab/identity-permission/**"
       - ".github/workflows/identity-permission-contract.yml"
-  pull_request:
-    paths:
-      - "integration-lab/identity-permission/**"
-      - ".github/workflows/identity-permission-contract.yml"
 
 permissions:
   contents: read
