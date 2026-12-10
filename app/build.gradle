@@ -29,7 +29,11 @@ tasks.register('verifyWebAssets') {
         [
             'src/main/assets/index.html',
             'src/main/assets/game/index.html',
-            'src/main/java/com/nexora/superapp/PermissionManager.kt',\n            'src/main/java/com/nexora/superapp/ProjectAnalyzer.kt',\n            'src/main/java/com/nexora/superapp/ProjectRegistry.kt',\n            'src/main/java/com/nexora/superapp/BuildRequestManager.kt',\n            'src/main/java/com/nexora/superapp/ArtifactVerifier.kt'
+            'src/main/java/com/nexora/superapp/PermissionManager.kt',
+            'src/main/java/com/nexora/superapp/ProjectAnalyzer.kt',
+            'src/main/java/com/nexora/superapp/ProjectRegistry.kt',
+            'src/main/java/com/nexora/superapp/BuildRequestManager.kt',
+            'src/main/java/com/nexora/superapp/ArtifactVerifier.kt'
         ].each { path ->
             if (!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}")
         }
