@@ -2,40 +2,84 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.5.1</title>
+<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.6.1</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#13263b;--line:#31516d;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b6d,#07111f 65%);color:var(--text);font:16px system-ui,sans-serif}
-header,main,footer{max-width:980px;margin:auto;padding:18px}header{padding-top:24px}.brand{letter-spacing:.28em;color:var(--cyan);font-weight:900}
-h1{font-size:clamp(2.1rem,8vw,4rem);line-height:1;margin:18px 0 8px}.muted{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
-.card{background:linear-gradient(145deg,#172e47,#0d1a2a);border:1px solid var(--line);border-radius:16px;padding:18px}
-h2{font-size:1.15rem;margin:0 0 10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 10px;color:var(--cyan);font-size:.8rem}
+header,main,footer{max-width:1000px;margin:auto;padding:16px}.brand{letter-spacing:.28em;color:var(--cyan);font-weight:900}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 10px;color:var(--cyan);font-size:.8rem}
+h1{font-size:clamp(2rem,8vw,3.4rem);line-height:1.02;margin:16px 0 8px}.muted,.hint{color:var(--muted);line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.card{background:linear-gradient(145deg,#172e47,#0d1a2a);border:1px solid var(--line);border-radius:16px;padding:16px}h2{font-size:1.1rem;margin:0 0 9px}
 button,a.btn{display:inline-block;border:1px solid #52748f;border-radius:11px;padding:11px 14px;background:#1d3c58;color:white;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(--cyan)}button.gold{background:var(--gold);color:#201704;border-color:var(--gold)}
 .status{padding:10px;border-radius:10px;background:#091725;border:1px solid var(--line);min-height:42px;white-space:pre-wrap;font-size:.9rem}
-footer{text-align:center;color:#8198af;font-size:.82rem}
+#labFrame{width:100%;height:min(76vh,720px);min-height:540px;border:1px solid #52748f;border-radius:14px;background:#091523}#emulatorFrame{width:100%;height:min(82vh,820px);min-height:680px;border:1px solid #52748f;border-radius:14px;background:#091523}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hide{display:none!important}footer{text-align:center;color:#8198af;font-size:.82rem}
 </style>
 </head>
 <body>
-<header><div class="brand">N E X O R A</div><span class="pill">SUPER APP • ANDROID 0.5.1</span><h1>Construir.<br>Diagnosticar.<br>Evoluir.</h1><p class="muted">Plataforma modular para criação, testes e cuidado de software. As operações nativas passam pelo Permission Manager e geram registros de auditoria.</p></header>
+<header><div class="brand">N E X O R A</div><span class="pill">APP & GAME LAB • ANDROID 0.6.1</span>
+<h1>Construir. Testar.<br>Diagnosticar. Corrigir.</h1>
+<p class="muted">O NEXORA App & Game Lab executa o Ninja Shobu dentro do próprio ambiente, coleta falhas reportadas pelo jogo e registra evidências para orientar correções. Nenhuma alteração no projeto é aplicada automaticamente.</p></header>
 <main>
 <section class="grid">
-<article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Centro de orientação e organização dos módulos NEXORA.</p><span class="pill">Núcleo inicial</span></article>
-<article class="card"><h2>🛠️ Studio / BuildKit</h2><p class="muted">Ambiente inicial de criação e preparação de projetos. A compilação Android é feita pelo Gradle.</p><span class="pill">Protótipo</span></article>
-<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Controle central de operações nativas, seleção explícita de arquivos e auditoria local com resultados.</p><span class="pill">Ativo no protótipo</span></article>
-<article class="card"><h2>🥷 Ninja Shobu</h2><p class="muted">Protótipo 2D integrado ao ecossistema para testes de navegação e interação.</p><a class="btn primary" href="./game/index.html">Abrir Ninja Shobu</a></article>
+<article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Organiza o ciclo de análise, testes e melhoria dos projetos.</p><span class="pill">Núcleo</span></article>
+<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">As operações nativas e os registros passam pelo controle central.</p><span class="pill">Ativo</span></article>
+<article class="card"><h2>🧪 App & Game Lab</h2><p class="muted">Área de execução integrada, verificação de interface e coleta de falhas.</p><span class="pill">Teste local</span></article>
 </section>
-<section class="card"><h2>Recursos Android (sob ação explícita)</h2><p class="muted">Os botões abaixo solicitam apenas as operações indicadas. A seleção de arquivos não lê nem retém o conteúdo nesta versão.</p>
-<div class="grid">
-<button onclick="NativeApp.refreshDevice()">Status do aparelho</button>
-<button onclick="NativeApp.listApps()">Ver apps com atalho</button>
-<button onclick="NativeApp.openFiles()">Escolher arquivos</button>
-<button onclick="NativeApp.showAudit()">Consultar auditoria</button>
-</div>
-<div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div>
-<div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
+<section class="card"><h2>📱 Emulador NEXORA — ambiente interno</h2><p class="muted">Inicie um runtime de teste dentro do próprio NEXORA. Ele mede as capacidades reais do WebView no aparelho e executa o Ninja Shobu em uma sessão interna. Não é uma virtualização completa do Android nem simula modem ou rede móvel.</p><div class="row"><button class="primary" id="openEmulator">Abrir emulador interno</button><button id="reloadEmulator">Reiniciar emulador</button></div><p class="status" id="emulatorStatus" aria-live="polite">Emulador ainda não iniciado.</p><iframe id="emulatorFrame" title="Emulador interno NEXORA" src="about:blank" allow="fullscreen"></iframe></section>
+<section class="card">
+<h2>🥷 Ninja Shobu — executar dentro do NEXORA</h2>
+<p class="muted">O jogo é carregado em um quadro interno. Use os controles do próprio jogo. Os erros JavaScript e eventos de diagnóstico comunicados pelo jogo aparecem no relatório abaixo.</p>
+<div class="row"><button class="primary" id="openGame">Abrir / reiniciar jogo</button><button id="runChecks">Verificar carregamento</button><button id="clearReport">Limpar relatório desta sessão</button></div>
+<p id="labStatus" class="status" aria-live="polite">Aguardando abertura do jogo.</p>
+<iframe id="labFrame" title="Ninja Shobu executado dentro do NEXORA" src="about:blank" allow="fullscreen"></iframe>
 </section>
-<section class="card" style="margin-top:14px"><h2>Limites desta versão</h2><p class="muted">Esta é uma compilação de desenvolvimento. Diagnóstico profundo, reparo de sistema, recuperação de dados, agentes de IA conectados e distribuição de produção ainda exigem implementação e validação próprias. O protótipo não altera configurações do sistema.</p></section>
-</main><footer>NEXORA • Segurança centralizada • Build de depuração para testes</footer>
+<section class="card" style="margin-top:14px">
+<h2>Relatório de testes e falhas</h2><p class="muted">Registros limitados a esta sessão. Não são enviados à internet. A NEXORA não altera o código automaticamente: ela identifica e registra o problema para uma correção revisada e testada.</p>
+<div id="testSummary" class="status">Nenhum teste executado.</div>
+<ol id="issueList" class="muted"></ol>
+</section>
+<section class="card" style="margin-top:14px">
+<h2>Recursos Android (sob ação explícita)</h2>
+<div class="grid"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
+<div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div><div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
+</section>
+</main><footer>NEXORA • App & Game Lab 0.6.1 • Segurança centralizada</footer>
+<script>
+(()=>{'use strict';
+const emulatorFrame=document.getElementById('emulatorFrame'),emulatorStatus=document.getElementById('emulatorStatus');
+document.getElementById('openEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.6.1';emulatorStatus.textContent='Abrindo runtime interno NEXORA…';});
+document.getElementById('reloadEmulator').addEventListener('click',()=>{emulatorFrame.src='./emulator/index.html?v=0.6.1&reload='+Date.now();emulatorStatus.textContent='Reiniciando runtime interno…';});
+emulatorFrame.addEventListener('load',()=>{if(emulatorFrame.src!=='about:blank')emulatorStatus.textContent='Emulador carregado dentro do NEXORA. Toque em “Ligar emulador” no painel interno.';});
+const frame=document.getElementById('labFrame'),status=document.getElementById('labStatus'),summary=document.getElementById('testSummary'),list=document.getElementById('issueList');
+let issues=[],ready=false,lastLoaded=false,gameHealth=null;
+function record(type,message,source='game'){
+ const item={time:new Date().toLocaleTimeString('pt-BR'),type:String(type).slice(0,48),message:String(message||'').slice(0,240),source};
+ issues.push(item);if(issues.length>80)issues.shift();
+ const li=document.createElement('li');li.textContent=item.time+' • '+item.type+' • '+item.message;list.prepend(li);
+ summary.textContent=issues.length+' evento(s) registrado(s) nesta sessão.';
+ try{if(window.NativeApp&&typeof NativeApp.reportGameIssue==='function')NativeApp.reportGameIssue(item.type,item.message,item.source)}catch(_){}
+}
+function openGame(){ready=false;lastLoaded=false;status.textContent='Carregando Ninja Shobu no ambiente interno…';frame.src='./game/index.html?lab=1&v=0.2.2'}
+document.getElementById('openGame').addEventListener('click',openGame);
+document.getElementById('clearReport').addEventListener('click',()=>{issues=[];list.replaceChildren();summary.textContent='Relatório da sessão limpo.';try{NativeApp.auditGameLab('report_cleared')}catch(_){}});
+frame.addEventListener('load',()=>{lastLoaded=true;status.textContent='Documento do jogo carregado. Aguardando confirmação de inicialização…';});
+window.addEventListener('message',event=>{
+ if(event.source!==frame.contentWindow||!event.data||event.data.channel!=='NEXORA_GAME_LAB')return;
+ const d=event.data;
+ if(d.type==='ready'){ready=true;status.textContent='Jogo inicializado dentro da NEXORA. Versão '+String(d.version||'não informada')+'.';try{NativeApp.auditGameLab('game_ready')}catch(_){}}
+ else if(d.type==='health'){gameHealth=d.checks||null;}
+ else if(d.type==='error'||d.type==='unhandledrejection'||d.type==='diagnostic'){record(d.type,d.message||d.detail||'Falha sem mensagem',d.source||'game')}
+ else if(d.type==='event'){try{NativeApp.auditGameLab(String(d.name||'game_event').slice(0,48))}catch(_){}}
+});
+document.getElementById('runChecks').addEventListener('click',()=>{
+ const checks=[['iframe carregado',lastLoaded],['jogo confirmou inicialização',ready],['canvas encontrado',!!(gameHealth&&gameHealth.canvas)],['contexto 2D disponível',!!(gameHealth&&gameHealth.context2d)],['botão de iniciar presente',!!(gameHealth&&gameHealth.startButton)],['controles de toque encontrados',!!(gameHealth&&gameHealth.touchControls)]];
+ summary.textContent=checks.map(([name,ok])=>(ok?'PASSOU':'FALHOU/PENDENTE')+' — '+name).join('\\n');
+ try{NativeApp.auditGameLab('manual_checks_'+checks.filter(x=>x[1]).length+'_of_'+checks.length)}catch(_){}
+ if(checks.some(x=>!x[1]))record('test_incomplete','Uma ou mais verificações não passaram. Veja o resumo.','nexora-lab');
+});
+window.addEventListener('error',e=>record('host_error',e.message||'Erro na interface NEXORA',e.filename||'nexora'));
+window.addEventListener('unhandledrejection',e=>record('host_rejection',String(e.reason||'Promise rejeitada'),'nexora'));
+})();
+</script>
 </body></html>
