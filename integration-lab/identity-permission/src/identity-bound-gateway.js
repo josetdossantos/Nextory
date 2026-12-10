@@ -21,7 +21,7 @@ export class IdentityBoundGateway {
   async execute(principal, request, payload = {}, options = {}) {
     let context;
     try {
-      context = this.#identity.getPrincipalContext(principal);
+      context = await this.#identity.getPrincipalContext(principal);
     } catch (error) {
       return {
         ok: false,
