@@ -43,8 +43,8 @@ class AssetInspector(private val resolver: ContentResolver) {
 
     private fun inspectImage(uri: Uri, result: JSONObject): JSONObject {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: throw IllegalStateException("asset_unreadable")
+        val stream = resolver.openInputStream(uri) ?: throw IllegalStateException("asset_unreadable")
+        stream.use { BitmapFactory.decodeStream(it, null, options) }
         val valid = options.outWidth > 0 && options.outHeight > 0
         return result.put("supported", true)
             .put("status", if (valid) "metadata_valid" else "invalid_image_header")
