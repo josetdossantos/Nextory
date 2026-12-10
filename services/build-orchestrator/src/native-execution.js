@@ -1,12 +1,10 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export const NATIVE_TEMPLATES = Object.freeze({
   "node-test-v1": Object.freeze({ version: 1, platform: "linux-amd64", network: "deny-by-default" }),
   "android-debug-v1": Object.freeze({ version: 1, platform: "linux-amd64", network: "dependency-mirrors-only" }),
   "godot-check-v1": Object.freeze({ version: 1, platform: "linux-amd64", network: "dependency-mirrors-only" })
 });
-const TERMINAL = new Set(["succeeded","failed","cancelled","timed_out"]);
-const ACTIVE = new Set(["leased","running"]);
 
 export class NativeExecutionError extends Error {
   constructor(code,message,status=400){super(message);this.name="NativeExecutionError";this.code=code;this.status=status;}
@@ -30,6 +28,15 @@ export function validateNativeJob(input) {
   if(maxAttempts<1||maxAttempts>5||timeoutSeconds<30||timeoutSeconds>14400) throw new NativeExecutionError("INVALID_EXECUTION_LIMIT","Attempt or timeout limit is outside policy.");
   const jobInput=input.input??{};
   if(!jobInput||typeof jobInput!=="object"||Array.isArray(jobInput)||Buffer.byteLength(JSON.stringify(jobInput))>16384) throw new NativeExecutionError("INVALID_JOB_INPUT","Template input must be a JSON object no larger than 16 KiB.");
+  const schemas={
+    "node-test-v1":{packageManager:["npm","pnpm","yarn"],script:/^[a-zA-Z0-9:_-]{1,80}$/},
+    "android-debug-v1":{gradleTask:["assembleDebug",":app:assembleDebug",":nexora:assembleDebug"]},
+    "godot-check-v1":{projectPath:/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./-]{1,180}$/}
+  };
+  for(const [key,value] of Object.entries(jobInput)){
+    const rule=schemas[template][key];
+    if(!rule || (Array.isArray(rule)?!rule.includes(value):typeof value!=="string"||!rule.test(value))) throw new NativeExecutionError("INVALID_JOB_INPUT",`Input field ${key} is not allowed by template ${template}.`);
+  }
   return Object.freeze({tenantId,projectId,actorId,repository,ref,commitSha:commitSha.toLowerCase(),template,templateVersion:NATIVE_TEMPLATES[template].version,input:jobInput,priority,maxAttempts,timeoutSeconds,idempotencyKey});
 }
 
@@ -55,7 +62,7 @@ export function createNativeExecutionScheduler({store,authorize,now=()=>new Date
     const result=await store.leaseNext({workerId:worker.id,tenantId,leaseTokenHash:sha256(leaseToken),leaseSeconds,workerStaleSeconds});
     return result?{...result,leaseToken}:null;
   }
-  async function heartbeat({workerId,jobId,leaseToken}) {
+  async function heartbeatWorker({worker,tenantId}) {\n    if(!worker?.id||!safeId(tenantId)) throw new NativeExecutionError("INVALID_WORKER","Authenticated worker identity is required.");\n    return store.heartbeatWorker({workerId:worker.id,tenantId});\n  }\n  async function setWorkerStatus({worker,tenantId,status}) {\n    if(!worker?.id||!safeId(tenantId)||!["online","draining","offline"].includes(status)) throw new NativeExecutionError("INVALID_WORKER_STATUS","Worker status is invalid.");\n    return store.setWorkerStatus({workerId:worker.id,tenantId,status});\n  }\n  async function reapExpiredLeases({limit=50}={}) {\n    if(!Number.isInteger(limit)||limit<1||limit>500) throw new NativeExecutionError("INVALID_REAPER_LIMIT","Reaper limit must be 1..500.");\n    return store.reapExpiredLeases({limit});\n  }\n  async function heartbeat({workerId,jobId,leaseToken}) {
     if(typeof leaseToken!=="string"||leaseToken.length<32) throw new NativeExecutionError("INVALID_LEASE","Lease token is invalid.",401);
     return store.heartbeat({workerId,jobId,leaseTokenHash:sha256(leaseToken),leaseSeconds});
   }
@@ -72,7 +79,7 @@ export function createNativeExecutionScheduler({store,authorize,now=()=>new Date
     if(decision?.allow!==true) throw new NativeExecutionError("PERMISSION_DENIED","Cancellation denied.",403);
     return store.cancel({jobId,tenantId,actorId:actor.id});
   }
-  return Object.freeze({enqueue,registerWorker,leaseNext,heartbeat,finish,cancel});
+  return Object.freeze({enqueue,registerWorker,leaseNext,heartbeatWorker,setWorkerStatus,reapExpiredLeases,heartbeat,finish,cancel});
 }
 
 export function constantTimeTokenMatch(expectedHash,providedHash) {
