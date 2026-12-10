@@ -23,7 +23,7 @@ func _ready() -> void:
 func set_quality_preset(preset: int) -> void:
 	if preset < QualityPreset.LOW or preset > QualityPreset.HIGH:
 		return
-	current_preset = preset as QualityPreset
+	current_preset = preset
 	match current_preset:
 		QualityPreset.LOW:
 			resolution_scale = 0.70
