@@ -29,11 +29,11 @@ export function validateNativeJob(input) {
   const jobInput=input.input??{};
   if(!jobInput||typeof jobInput!=="object"||Array.isArray(jobInput)||Buffer.byteLength(JSON.stringify(jobInput))>16384) throw new NativeExecutionError("INVALID_JOB_INPUT","Template input must be a JSON object no larger than 16 KiB.");
   const schemas={
-    "node-test-v1":{packageManager:["npm","pnpm","yarn"],script:/^[a-zA-Z0-9:_-]{1,80}$/},
+    "node-test-v1":{packageManager:["npm"],script:/^[a-zA-Z0-9:_-]{1,80}$/},
     "android-debug-v1":{gradleTask:["assembleDebug",":app:assembleDebug",":nexora:assembleDebug"]},
     "godot-check-v1":{projectPath:/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./-]{1,180}$/}
   };
-  for(const [key,value] of Object.entries(jobInput)){
+  if(template==="node-test-v1" && (!jobInput.packageManager || !jobInput.script)) throw new NativeExecutionError("INVALID_JOB_INPUT","node-test-v1 requires packageManager=npm and a named script.");\n  for(const [key,value] of Object.entries(jobInput)){
     const rule=schemas[template][key];
     if(!rule || (Array.isArray(rule)?!rule.includes(value):typeof value!=="string"||!rule.test(value))) throw new NativeExecutionError("INVALID_JOB_INPUT",`Input field ${key} is not allowed by template ${template}.`);
   }
