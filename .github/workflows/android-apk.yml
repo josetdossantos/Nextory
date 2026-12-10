@@ -235,7 +235,8 @@ jobs:
         run: |
           godot --headless --path ninja-shobu-godot --script res://tests/camera_combat_test.gd
           godot --headless --path ninja-shobu-godot --script res://tests/architecture_smoke_test.gd
-          echo "Camera/combat and architecture smoke tests completed."
+          godot --headless --path ninja-shobu-godot --script res://tests/rpg_systems_test.gd
+          echo "Camera/combat, architecture and RPG systems tests completed."
 
       - name: Verify Godot export templates
         run: |
