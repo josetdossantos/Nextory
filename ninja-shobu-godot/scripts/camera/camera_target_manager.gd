@@ -84,7 +84,7 @@ func _has_line_of_sight(target: Node3D) -> bool:
 	if world == null:
 		return true
 	var query := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, target.global_position + Vector3.UP)
-	query.exclude = [player]
+	query.exclude = [player.get_rid()]
 	query.collide_with_areas = false
 	var hit := world.direct_space_state.intersect_ray(query)
 	return hit.is_empty() or hit.get("collider") == target
