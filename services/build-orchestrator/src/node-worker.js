@@ -18,6 +18,7 @@ export class NodeWorkerError extends Error {
  */
 export function createDockerNodeSandbox({
   image,
+  npmCacheDirectory,
   dockerBinary = "docker",
   spawnProcess = spawn,
   maxMemory = "1g",
@@ -31,9 +32,13 @@ export function createDockerNodeSandbox({
       if (!SCRIPT_NAME.test(script)) throw new NodeWorkerError("INVALID_SCRIPT", "Node test script name is invalid.");
       const source = resolve(sourceDirectory);
       const info = await lstat(source);
+      const cache = resolve(npmCacheDirectory);
+      const cacheInfo = await lstat(cache);
       if (!info.isDirectory() || info.isSymbolicLink()) throw new NodeWorkerError("INVALID_SOURCE", "Source must be a real directory.");
+      if (!cacheInfo.isDirectory() || cacheInfo.isSymbolicLink()) throw new NodeWorkerError("INVALID_NPM_CACHE", "npm cache must be a trusted real directory.");
+      const containerName = "nexora-node-" + randomUUID();
       const args = [
-        "run", "--rm", "--network=none", "--read-only",
+        "run", "--rm", "--name", containerName, "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--pids-limit", String(maxPids), "--memory", maxMemory, "--cpus", maxCpus,
         "--user", "10001:10001",
