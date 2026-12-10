@@ -70,6 +70,16 @@ export class GitHubAppClient {
     return { dispatched: true };
   }
 
+  async getRunJobs(runId) {
+    const data = await this.request(`/actions/runs/${encodeURIComponent(runId)}/jobs?per_page=100`);
+    return data.jobs ?? [];
+  }
+
+  async getRunArtifacts(runId) {
+    const data = await this.request(`/actions/runs/${encodeURIComponent(runId)}/artifacts?per_page=100`);
+    return data.artifacts ?? [];
+  }
+
   async cancelRun(runId) {
     await this.request(`/actions/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST' });
   }
