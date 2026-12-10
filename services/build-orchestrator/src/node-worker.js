@@ -26,7 +26,8 @@ export function createDockerNodeSandbox({
   maxPids = 128,
   maxLogBytes = MAX_LOG_BYTES
 } = {}) {
-  if (typeof image !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}@sha256:[a-f0-9]{64}$/.test(image)) throw new Error("Runner image must be pinned by sha256 digest.");\n  if (typeof npmCacheDirectory !== "string") throw new Error("A trusted pre-populated npm cache directory is required.");
+  if (typeof image !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}@sha256:[a-f0-9]{64}$/.test(image)) throw new Error("Runner image must be pinned by sha256 digest.");
+  if (typeof npmCacheDirectory !== "string") throw new Error("A trusted pre-populated npm cache directory is required.");
   return Object.freeze({
     async run({ sourceDirectory, script, timeoutSeconds, onLog = () => {} }) {
       if (!SCRIPT_NAME.test(script)) throw new NodeWorkerError("INVALID_SCRIPT", "Node test script name is invalid.");
@@ -44,7 +45,8 @@ export function createDockerNodeSandbox({
         "--user", "10001:10001",
         "--tmpfs", "/workspace:rw,nosuid,nodev,size=512m",
         "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m",
-        "--mount", `type=bind,src=${source},dst=/input,readonly`,\n        "--mount", `type=bind,src=${cache},dst=/npm-cache,readonly`,
+        "--mount", `type=bind,src=${source},dst=/input,readonly`,
+        "--mount", `type=bind,src=${cache},dst=/npm-cache,readonly`,
         "--env", `NEXORA_TEST_SCRIPT=${script}`,
         "--workdir", "/workspace",
         image, "sh", "-lc", FIXED_CONTAINER_SCRIPT
