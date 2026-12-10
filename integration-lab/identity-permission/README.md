@@ -58,3 +58,33 @@ reuse of one approval, and adapter exception containment.
 
 The test for in-flight expiry documents current behavior as a known limitation;
 it is not evidence that cancellation is implemented.
+
+## Cancellation contract
+
+The Operation Gateway now passes an `AbortSignal` to adapters and aborts it
+when the caller cancels, the permission grant is revoked, or its authorization
+lease expires. Adapters must cooperate with this signal. A non-cooperative
+adapter may continue its side effects; the gateway cannot forcibly terminate
+an arbitrary in-process function. Production privileged operations must run in
+supervised, isolated workers that can be terminated.
+
+## PostgreSQL durability contract
+
+The lab includes a PostgreSQL schema and adapter for tenant-scoped identity
+revocation, permission grants, one-time approvals, and audit events. Approval
+consumption uses a single conditional UPDATE so two independent processes
+cannot both consume the same approval. The transaction test checks that grant
+revocation and its audit event roll back together.
+
+GitHub Actions starts PostgreSQL 16 and runs the cross-process and restart tests.
+When run without `DATABASE_URL`, PostgreSQL tests are skipped; that is not a
+passing persistence validation. The in-memory managers are still used by the
+basic unit contracts and are not transparently replaced by this adapter.
+
+## Gate before Build Orchestrator / agents
+
+Do not connect Build Orchestrator or agent workers until the latest workflow
+passes, the PostgreSQL tests are confirmed non-skipped, cancellation semantics
+are reviewed for non-cooperative work, and the durable store is wired behind a
+single authorization interface with tenant isolation and authenticated
+process identity.
