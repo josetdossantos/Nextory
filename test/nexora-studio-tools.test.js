@@ -8,7 +8,8 @@ test('NEXORA Studio exposes read-only project analysis and persistent registries
     read('../app/src/main/assets/index.html'),
     read('../app/src/main/java/com/nexora/superapp/ProjectAnalyzer.kt'),
     read('../app/src/main/java/com/nexora/superapp/ProjectRegistry.kt'),
-    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt')
+    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt'),
+    read('../app/src/main/java/com/nexora/superapp/ArtifactVerifier.kt')
   ]);
   assert.ok(html.includes('analyzeProject()'));
   assert.ok(html.includes('Code Intelligence'));
@@ -19,7 +20,10 @@ test('NEXORA Studio exposes read-only project analysis and persistent registries
   assert.ok(analyzer.includes('SHA-256'));
   assert.ok(registry.includes('nexora_project_registry_v1'));
   assert.ok(activity.includes('REQUEST_PROJECT_ANALYSIS'));
-  assert.ok(activity.includes('projectRegistry.register'));\n  assert.ok(verifier.includes('MAX_APK_BYTES'));\n  assert.ok(verifier.includes('signatureVerification'));\n  assert.ok(verifier.includes('archiveStructureValid'));
+  assert.ok(activity.includes('projectRegistry.register'));
+  assert.ok(verifier.includes('MAX_APK_BYTES'));
+  assert.ok(verifier.includes('signatureVerification'));
+  assert.ok(verifier.includes('archiveStructureValid'));
 });
 
 test('build requests are local-only and cannot claim a remote dispatch', async () => {
@@ -33,5 +37,6 @@ test('build requests are local-only and cannot claim a remote dispatch', async (
   assert.ok(manager.includes('Solicitação local persistida'));
   assert.ok(activity.includes('buildRequestManager.create'));
   assert.ok(html.includes('Fila local'));
-  assert.ok(html.includes('não inicia workflows remotos'));\n  assert.ok(html.includes('Inspecionar APK'));
+  assert.ok(html.includes('não inicia workflows remotos'));
+  assert.ok(html.includes('Inspecionar APK'));
 });
