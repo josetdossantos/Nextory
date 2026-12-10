@@ -29,11 +29,13 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
       return {workflowRunId:runId};
     },
 
-    async downloadSourceArchive({repository,commitSha,maxBytes=100*1024*1024}) {
-      if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha)) {
-        throw new Error("Source archive requires the allowlisted repository and a full commit SHA.");
+    async downloadSourceArchive({repository,ref,commitSha,maxBytes=100*1024*1024}) {
+      if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha) || typeof ref!=="string" || ref.length>255 || ref.startsWith("-") || /[\\x00-\\x20~^:?*\\[\\\\]/.test(ref) || ref.includes("..")) {
+        throw new Error("Source archive requires the allowlisted repository, a valid ref and a full commit SHA.");
       }
-      const {token}=await client({contents:"read"});
+      const {token,octokit}=await client({contents:"read"});
+      const comparison=await octokit.rest.repos.compareCommits({owner:OWNER,repo:REPO,base:commitSha.toLowerCase(),head:ref});
+      if(!["ahead","identical"].includes(comparison.data.status)) throw new Error("Requested commit is not reachable from the authorized ref.");
       const apiUrl=`https://api.github.com/repos/${OWNER}/${REPO}/zipball/${commitSha.toLowerCase()}`;
       const redirect=await fetch(apiUrl,{
         headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"},
