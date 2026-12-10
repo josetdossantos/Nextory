@@ -152,3 +152,176 @@ test("missing principal is denied without invoking adapter", async () => {
   assert.equal(result.decision.code, "UNTRUSTED_PRINCIPAL");
   assert.equal(f.adapterCalls, 0);
 });
+
+import { RevocableIdentityBoundary } from "../src/revocable-identity-boundary.js";
+
+test("revoked identity is denied before permission evaluation", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  const revocable = new RevocableIdentityBoundary(f.identity);
+  const protectedGateway = new IdentityBoundGateway({
+    identityManager: revocable,
+    operationGateway: { execute: (...args) => f.bound.execute(...args) }
+  });
+  assert.equal(revocable.revoke(principal), true);
+  const result = await protectedGateway.execute(principal, readRequest(), { target: "fixture" });
+  assert.equal(result.ok, false);
+  assert.equal(result.decision.code, "UNTRUSTED_PRINCIPAL");
+  assert.equal(f.adapterCalls, 0);
+});
+
+test("permission grant revocation blocks the next operation", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  const grantId = f.permissions.addGrant({
+    id: "revocable-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 1000
+  });
+  assert.equal(f.permissions.revokeGrant(grantId), true);
+  const result = await f.bound.execute(principal, readRequest(), { target: "fixture" });
+  assert.equal(result.ok, false);
+  assert.equal(result.decision.code, "PERMISSION_DENIED");
+  assert.equal(f.adapterCalls, 0);
+});
+
+test("expired permission grant is denied at authorization time", async () => {
+  let now = NOW;
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof, trustedIssuers: ["nexora.test"], clock: () => now
+  });
+  const permissions = new PermissionManager({ clock: () => now });
+  const audit = new AuditLog({ clock: () => now });
+  let calls = 0;
+  const operation = new OperationGateway({
+    permissionManager: permissions, auditLog: audit,
+    adapters: { "sandbox.inspect": async () => { calls += 1; } }
+  });
+  const principal = await identity.authenticate(claims());
+  const bound = new IdentityBoundGateway({ identityManager: identity, operationGateway: operation });
+  permissions.addGrant({
+    id: "short-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 1
+  });
+  now = NOW + 2;
+  const result = await bound.execute(principal, readRequest(), {});
+  assert.equal(result.ok, false);
+  assert.equal(result.decision.code, "PERMISSION_DENIED");
+  assert.equal(calls, 0);
+});
+
+test("approval is bound to exact payload and cannot be replayed", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  const { fingerprintPayload } = await import("../src/permission-manager.js");
+  f.permissions.addGrant({
+    id: "write-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "write", expiresAt: NOW + 1000
+  });
+  const payload = { target: "fixture", value: "approved" };
+  f.permissions.registerApproval({
+    id: "approval-once", requestId: "write-1", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "write", purpose: "Approved sandbox write", risk: "R2",
+    payloadDigest: fingerprintPayload(payload), approved: true, expiresAt: NOW + 1000
+  });
+  const request = readRequest({
+    id: "write-1", access: "write", risk: "R2",
+    purpose: "Approved sandbox write", approvalId: "approval-once"
+  });
+  const first = await f.bound.execute(principal, request, payload);
+  assert.equal(first.ok, true);
+  const replay = await f.bound.execute(principal, request, payload);
+  assert.equal(replay.ok, false);
+  assert.equal(replay.decision.code, "APPROVAL_REPLAYED");
+  assert.equal(f.adapterCalls, 1);
+});
+
+test("same approval submitted concurrently authorizes at most one adapter call", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  const { fingerprintPayload } = await import("../src/permission-manager.js");
+  f.permissions.addGrant({
+    id: "concurrent-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "write", expiresAt: NOW + 1000
+  });
+  const payload = { target: "fixture" };
+  f.permissions.registerApproval({
+    id: "approval-concurrent", requestId: "write-concurrent",
+    actorId: "principal:test-user", capability: "sandbox.inspect",
+    resource: "sandbox:fixture", access: "write",
+    purpose: "Concurrent approval test", risk: "R2",
+    payloadDigest: fingerprintPayload(payload), approved: true, expiresAt: NOW + 1000
+  });
+  const request = readRequest({
+    id: "write-concurrent", access: "write", risk: "R2",
+    purpose: "Concurrent approval test", approvalId: "approval-concurrent"
+  });
+  const results = await Promise.all([
+    f.bound.execute(principal, request, payload),
+    f.bound.execute(principal, request, payload)
+  ]);
+  assert.equal(results.filter(x => x.ok).length, 1);
+  assert.equal(results.filter(x => x.decision.code === "APPROVAL_REPLAYED").length, 1);
+  assert.equal(f.adapterCalls, 1);
+});
+
+test("adapter failure is contained and audited without leaking exception details", async () => {
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof, trustedIssuers: ["nexora.test"], clock: () => NOW
+  });
+  const permissions = new PermissionManager({ clock: () => NOW });
+  const audit = new AuditLog({ clock: () => NOW });
+  permissions.addGrant({
+    id: "failure-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 1000
+  });
+  const operation = new OperationGateway({
+    permissionManager: permissions, auditLog: audit,
+    adapters: { "sandbox.inspect": async () => { throw new Error("private secret details"); } }
+  });
+  const principal = await identity.authenticate(claims());
+  const bound = new IdentityBoundGateway({ identityManager: identity, operationGateway: operation });
+  const result = await bound.execute(principal, readRequest(), {});
+  assert.equal(result.ok, false);
+  assert.equal(result.error, "ADAPTER_EXECUTION_FAILED");
+  assert.equal(JSON.stringify(result).includes("private secret details"), false);
+  assert.equal(audit.list()[0].outcome, "failed");
+  assert.equal(audit.list()[0].error, "ADAPTER_EXECUTION_FAILED");
+});
+
+test("in-flight adapter continues after grant expiry: cancellation is not implemented yet", async () => {
+  let now = NOW;
+  let release;
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof, trustedIssuers: ["nexora.test"], clock: () => now
+  });
+  const permissions = new PermissionManager({ clock: () => now });
+  const audit = new AuditLog({ clock: () => now });
+  let started = false;
+  const operation = new OperationGateway({
+    permissionManager: permissions, auditLog: audit,
+    adapters: { "sandbox.inspect": async () => {
+      started = true;
+      await new Promise(resolve => { release = resolve; });
+      return "finished";
+    } }
+  });
+  const principal = await identity.authenticate(claims());
+  permissions.addGrant({
+    id: "inflight-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 1
+  });
+  const bound = new IdentityBoundGateway({ identityManager: identity, operationGateway: operation });
+  const pending = bound.execute(principal, readRequest(), {});
+  await Promise.resolve();
+  assert.equal(started, true);
+  now = NOW + 2;
+  release();
+  assert.equal((await pending).ok, true);
+});
