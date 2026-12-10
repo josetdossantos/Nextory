@@ -10,7 +10,7 @@ const PROJECTS = Object.freeze({
 const REPOSITORY = 'josetdossantos/Nextory';
 const TARGETS = new Set(['android-debug']);
 
-function verifyAccessToken(token, secret, now = Math.floor(Date.now() / 1000)) {
+function verifyAccessToken(token, secret, issuer, now = Math.floor(Date.now() / 1000)) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw new Error('invalid_access_token');
   let header;
@@ -23,7 +23,9 @@ function verifyAccessToken(token, secret, now = Math.floor(Date.now() / 1000)) {
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new Error('invalid_access_token');
   let claims;
   try { claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch { throw new Error('invalid_access_token'); }
-  if (!claims.sub || claims.aud !== 'nexora-build-orchestrator' || !Number.isInteger(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now)) {
+  if (!claims.sub || claims.aud !== 'nexora-build-orchestrator' || claims.iss !== issuer ||
+      !Number.isInteger(claims.iat) || claims.iat > now + 30 || !Number.isInteger(claims.exp) ||
+      claims.exp <= now || claims.exp <= claims.iat || claims.exp - claims.iat > 15 * 60) {
     throw new Error('invalid_access_token_claims');
   }
   return claims;
@@ -84,7 +86,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
       const auth = request.headers.authorization || '';
       if (!auth.startsWith('Bearer ')) return send(response, 401, { error: 'authentication_required' });
       let claims;
-      try { claims = verifyAccessToken(auth.slice(7), config.authSecret); }
+      try { claims = verifyAccessToken(auth.slice(7), config.authSecret, config.authIssuer); }
       catch { return send(response, 401, { error: 'invalid_access_token' }); }
 
       const key = claims.sub;
@@ -180,11 +182,16 @@ export function createHandler({ config, store, github, clock = () => new Date() 
 }
 
 export function loadConfig(env = process.env) {
-  const required = ['NEXORA_AUTH_SECRET', 'GITHUB_APP_ID', 'GITHUB_APP_PRIVATE_KEY', 'GITHUB_INSTALLATION_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
+  const required = ['NEXORA_AUTH_SECRET', 'NEXORA_AUTH_ISSUER', 'GITHUB_APP_ID', 'GITHUB_APP_PRIVATE_KEY', 'GITHUB_INSTALLATION_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
   for (const name of required) if (!env[name]) throw new Error(`missing_env_${name}`);
-  if (env.NEXORA_AUTH_SECRET.length < 32) throw new Error('auth_secret_must_be_at_least_32_characters');
+  if (Buffer.byteLength(env.NEXORA_AUTH_SECRET, 'utf8') < 32) throw new Error('auth_secret_must_be_at_least_32_bytes');
+  if (!/^\\d+$/.test(env.GITHUB_APP_ID) || !/^\\d+$/.test(env.GITHUB_INSTALLATION_ID)) throw new Error('github_app_ids_must_be_numeric');
+  let databaseUrl;
+  try { databaseUrl = new URL(env.SUPABASE_URL); } catch { throw new Error('invalid_supabase_url'); }
+  if (databaseUrl.protocol !== 'https:') throw new Error('supabase_url_must_use_https');
   return {
     authSecret: env.NEXORA_AUTH_SECRET,
+    authIssuer: env.NEXORA_AUTH_ISSUER,
     allowedOrigins: (env.NEXORA_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean)
   };
 }
