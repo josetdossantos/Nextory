@@ -22,8 +22,14 @@ export class IdentityBoundGateway {
     let context;
     try {
       context = this.#identity.getPrincipalContext(principal);
-    } catch {
-      return { ok: false, decision: { allowed: false, code: "UNTRUSTED_PRINCIPAL" } };
+    } catch (error) {
+      return {
+        ok: false,
+        decision: {
+          allowed: false,
+          code: error?.code === "IDENTITY_REVOKED" ? "IDENTITY_REVOKED" : "UNTRUSTED_PRINCIPAL"
+        }
+      };
     }
 
     if (!request || (request.actorId !== undefined && request.actorId !== context.actorId)) {
