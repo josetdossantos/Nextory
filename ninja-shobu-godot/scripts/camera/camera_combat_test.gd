@@ -97,6 +97,8 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color, 
 	var root: Node3D = StaticBody3D.new() if collision else Node3D.new()
 	root.name = node_name
 	root.position = at
+	if collision:
+		root.collision_layer = 2
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
@@ -168,7 +170,7 @@ func _build_camera_system() -> void:
 	spring_arm.name = "SpringArm3D"
 	spring_arm.spring_length = 4.5
 	spring_arm.margin = 0.18
-	spring_arm.collision_mask = 1
+	spring_arm.collision_mask = 2
 	var arm_shape := SphereShape3D.new()
 	arm_shape.radius = 0.22
 	spring_arm.shape = arm_shape
