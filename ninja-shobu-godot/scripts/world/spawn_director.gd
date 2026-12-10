@@ -13,6 +13,9 @@ const BOSS_RESPAWN_SECONDS := 300.0
 
 var _pending: Dictionary = {}
 
+func _process(_delta: float) -> void:
+	process_respawns()
+
 func schedule_respawn(area_id: String, monster_id: String, kind: MonsterKind, monster_data: Dictionary, now_seconds: float = -1.0) -> bool:
 	if area_id.is_empty() or monster_id.is_empty() or kind == MonsterKind.CHAPTER_BOSS:
 		return false
