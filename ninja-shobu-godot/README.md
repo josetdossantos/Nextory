@@ -27,3 +27,15 @@ Projeto independente para evoluir o Ninja Shobu de protótipo 2D para RPG de aç
 ## Segurança
 
 O jogo não deve executar código baixado arbitrariamente. Conteúdo adicional deve ser composto por recursos e dados declarativos, com manifesto, hash e assinatura verificados antes do carregamento.
+
+## Configurações gráficas (primeira implementação)
+
+O projeto agora possui um autoload único `GameSettings`, compartilhado pela cena principal e pelo menu gráfico:
+
+- Perfis Baixo, Médio, Alto e Ultra aplicam escala real do buffer 3D (bilinear), distância de câmera, sombras direcionais, neblina e visibilidade de detalhes do cenário.
+- O modo Automático recomenda um perfil usando plataforma, quantidade de núcleos de CPU e resolução reportada da tela. Essa heurística é conservadora e não equivale a uma leitura direta de RAM/GPU; deverá ser calibrada com medições em aparelhos reais.
+- O modo Manual preserva o perfil, escala e opções escolhidas, sem sobrescrita automática.
+- As configurações são gravadas em `user://ninja_shobu_settings.cfg` e restauradas ao iniciar.
+- O teste `tests/test_game_settings.gd` verifica persistência, recomendação, escala do Viewport e efeitos nos nós gráficos; ele é executado no workflow Godot Android.
+
+A resolução 3D é escalada sem alterar a resolução física do painel. O sistema não promete suportar todas as combinações de resolução ou GPU: o próximo ciclo deve medir FPS, estabilidade e temperatura em dispositivos físicos, começando pelo Moto G04s Android 14. Os perfis automáticos são recomendações iniciais, não uma certificação de compatibilidade.
