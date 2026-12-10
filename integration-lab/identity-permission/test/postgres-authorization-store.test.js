@@ -104,3 +104,27 @@ test("transaction rollback keeps grant state and audit atomic", {skip: !enabled}
   assert.equal(await store.isGrantActive(tenant, grantId), true);
   await store.close();
 });
+
+test("tenant boundary prevents reading another tenant's grant", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenantA = "tenant-isolation-a";
+  const tenantB = "tenant-isolation-b";
+  const grantId = "grant-isolation-" + randomUUID();
+  await store.putGrant({
+    tenantId: tenantA, grantId, actorId: "actor-a", capability: "test",
+    resource: "resource:a", access: "read", expiresAt: new Date(Date.now()+60_000)
+  });
+  assert.equal(await store.isGrantActive(tenantA, grantId), true);
+  assert.equal(await store.isGrantActive(tenantB, grantId), false);
+  await store.close();
+});
+
+test("database failure is fail-closed and never returns an authorization", async () => {
+  const unavailablePool = {
+    query: async () => { throw new Error("database unavailable"); },
+    connect: async () => { throw new Error("database unavailable"); },
+    end: async () => {}
+  };
+  const store = new PostgresAuthorizationStore(unavailablePool);
+  await assert.rejects(store.isPrincipalRevoked("tenant", "principal"));
+});
