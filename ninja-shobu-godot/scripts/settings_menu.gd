@@ -3,6 +3,7 @@ extends Control
 
 var quality_select: OptionButton
 var scale_slider: HSlider
+var scale_value_label: Label
 var auto_toggle: CheckButton
 var shadows_toggle: CheckButton
 var fog_toggle: CheckButton
@@ -72,6 +73,9 @@ func _build_ui() -> void:
 	scale_slider.value = 0.75
 	scale_slider.value_changed.connect(_on_scale_changed)
 	column.add_child(scale_slider)
+	scale_value_label = Label.new()
+	scale_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(scale_value_label)
 
 	shadows_toggle = CheckButton.new()
 	shadows_toggle.text = "Sombras dinâmicas"
@@ -134,6 +138,7 @@ func _refresh(snapshot: Dictionary) -> void:
 			quality_select.select(index)
 			break
 	scale_slider.set_value_no_signal(float(snapshot.render_scale))
+	scale_value_label.text = "%d%% da resolução 3D nativa" % roundi(float(snapshot.render_scale) * 100.0)
 	shadows_toggle.set_pressed_no_signal(bool(snapshot.shadows_enabled))
 	fog_toggle.set_pressed_no_signal(bool(snapshot.fog_enabled))
 	details_toggle.set_pressed_no_signal(bool(snapshot.details_enabled))
