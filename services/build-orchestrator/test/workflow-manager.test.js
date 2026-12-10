@@ -51,6 +51,21 @@ test("workflow logs are fetched and access is audited only with log permission",
   assert.equal(f.audit[0].type, "workflow.logs_read");
 });
 
+test("workflow log response redacts credentials and truncates oversized output", async () => {
+  const f = setup();
+  f.manager = createWorkflowManager({
+    identityProvider: { authenticate: async () => ({ id: "operator-1", active: true, roles: ["workflow:logs:read"] }) },
+    github: { getWorkflowJobLogs: async () => ({ text: "Authorization: Bearer abcdefghijklmnop ghp_abcdefghijklmnopqrstuvwxyz1234567890 " + "x".repeat(1200) }) },
+    store: { recordAudit: async event => f.audit.push(event) },
+    maxLogChars: 1000
+  });
+  const result = await f.manager.getWorkflowJobLogs({ credential: "valid", jobId: 30 });
+  assert.match(result.text, /Authorization: Bearer \[REDACTED\]/);
+  assert.match(result.text, /\[REDACTED_GITHUB_TOKEN\]/);
+  assert.equal(result.truncated, true);
+  assert.equal(result.text.length, 1000);
+});
+
 test("workflow IDs and pagination are validated before GitHub access", async () => {
   const f = setup();
   await assert.rejects(f.manager.getWorkflowRun({ credential: "valid", runId: 0 }));
