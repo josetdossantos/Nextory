@@ -53,11 +53,10 @@ reuse of one approval, and adapter exception containment.
   unique constraints/atomic consume for approvals, tenant-scoped records, and
   process-boundary authentication. Do not serialize the current opaque principal
   object and trust it in another process.
-- **Identity revocation helper:** `RevocableIdentityBoundary` is a test-only
-  WeakSet wrapper to verify the contract. It is not durable or cross-process.
-
-The test for in-flight expiry documents current behavior as a known limitation;
-it is not evidence that cancellation is implemented.
+- **In-memory identity helper:** `RevocableIdentityBoundary` remains a test-only
+  WeakSet wrapper. The new `PersistentIdentityBoundary` consults PostgreSQL for
+  durable revocation, while principal issuance itself still depends on the
+  configured trusted verifier and is not a cross-process credential format.
 
 ## Cancellation contract
 
