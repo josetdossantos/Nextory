@@ -20,7 +20,7 @@ class PermissionManager(private val activity: Activity) {
         }
         runCatching { activity.startActivityForResult(intent, REQUEST_OPEN_DOCUMENT) }
             .onFailure { error ->
-                audit("files", "picker_launch_failed_${'$'}{error.javaClass.simpleName}")
+                audit("files", "picker_launch_failed_${error.javaClass.simpleName}")
                 Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
             }
     }
@@ -35,7 +35,7 @@ class PermissionManager(private val activity: Activity) {
         }
         runCatching { activity.startActivityForResult(intent, REQUEST_PROJECT_ANALYSIS) }
             .onFailure { error ->
-                audit("project_analysis", "picker_launch_failed_${'$'}{error.javaClass.simpleName}")
+                audit("project_analysis", "picker_launch_failed_${error.javaClass.simpleName}")
                 Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
             }
     }
@@ -48,7 +48,7 @@ class PermissionManager(private val activity: Activity) {
         }
         runCatching { activity.startActivityForResult(intent, REQUEST_APK_VERIFY) }
             .onFailure { error ->
-                audit("artifacts", "apk_picker_failed_${'$'}{error.javaClass.simpleName}")
+                audit("artifacts", "apk_picker_failed_${error.javaClass.simpleName}")
                 Toast.makeText(activity, "Não foi possível selecionar o APK.", Toast.LENGTH_LONG).show()
             }
     }
@@ -56,19 +56,19 @@ class PermissionManager(private val activity: Activity) {
     fun openAppSettings() {
         audit("settings", "app_settings_opened")
         activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:${'$'}{activity.packageName}")
+            data = Uri.parse("package:${activity.packageName}")
         })
     }
 
     /** Registra início, sucesso ou falha sem armazenar dados pessoais nem mensagens de exceção. */
     fun <T> track(module: String, action: String, operation: () -> T): T {
-        audit(module, "${'$'}{action}_started")
+        audit(module, "${action}_started")
         return try {
             val result = operation()
-            audit(module, "${'$'}{action}_completed")
+            audit(module, "${action}_completed")
             result
         } catch (error: Exception) {
-            audit(module, "${'$'}{action}_failed_${'$'}{error.javaClass.simpleName}")
+            audit(module, "${action}_failed_${error.javaClass.simpleName}")
             throw error
         }
     }
@@ -76,9 +76,9 @@ class PermissionManager(private val activity: Activity) {
     @Synchronized fun audit(module: String, action: String) {
         val safeModule = module.replace(Regex("[^A-Za-z0-9_-]"), "_").take(40)
         val safeAction = action.replace(Regex("[^A-Za-z0-9_-]"), "_").take(100)
-        val line = "${'$'}{Instant.now()} ${'$'}safeModule ${'$'}safeAction\n"
+        val line = "${Instant.now()} $safeModule $safeAction\n"
         runCatching { File(activity.filesDir, "nexora-audit.log").appendText(line) }
-        Log.i("NexoraPermission", "${'$'}safeModule:${'$'}safeAction")
+        Log.i("NexoraPermission", "$safeModule:$safeAction")
     }
 
     fun auditSummary(): String {
