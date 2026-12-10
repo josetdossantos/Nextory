@@ -23,3 +23,57 @@ jobs:
         run: npm run check
       - name: Automated tests
         run: npm test
+
+  postgres-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora_ci_only
+          POSTGRES_DB: nexora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: nexora
+      PGPASSWORD: nexora_ci_only
+      PGDATABASE: nexora_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply initial NEXORA schema
+        run: psql -v ON_ERROR_STOP=1 --file database/migrations/001_initial_schema.sql
+      - name: Verify required tables and queue indexes
+        run: |
+          psql -v ON_ERROR_STOP=1 --tuples-only --no-align <<'SQL'
+          DO $$
+          DECLARE
+            required_table text;
+          BEGIN
+            FOREACH required_table IN ARRAY ARRAY[
+              'projects', 'workers', 'tasks', 'task_attempts', 'executions',
+              'diagnostics', 'repairs', 'test_runs', 'artifacts',
+              'permission_grants', 'operation_approvals', 'audit_events',
+              'agent_capabilities'
+            ] LOOP
+              IF to_regclass('public.' || required_table) IS NULL THEN
+                RAISE EXCEPTION 'Missing required NEXORA table: %', required_table;
+              END IF;
+            END LOOP;
+            IF to_regclass('public.tasks_queue_idx') IS NULL THEN
+              RAISE EXCEPTION 'Missing task queue index';
+            END IF;
+          END $$;
+          SQL
