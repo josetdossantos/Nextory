@@ -27,4 +27,7 @@ export class PersistentPermissionManager {
   revokeGrant(grantId) {
     return this.#store.revokeGrant(this.#tenantId, grantId);
   }
+  async isPrincipalActive(actorId) {
+    return !(await this.#store.isPrincipalRevoked(this.#tenantId, actorId));
+  }
 }
