@@ -17,10 +17,24 @@
 | Game Generator | Modelos allowlist para controlador 3D, estados de inimigo e componente de combate; exportação SAF | Não gera cenas 3D completas, arte final, animações ou projeto inteiro |
 | Asset Studio | Metadados PNG/JPEG/WebP, glTF/GLB, OBJ e MTL | Não faz rigging, retargeting, edição de malha nem conversão |
 | AI Agent Manager | Planejador local de seis funções, dependências, escopos e aprovações, com estado persistido | Não executa LLMs nem workers externos; permanece em modo de planejamento local |
-| Remote Build Orchestrator | Fila local de solicitações | Nenhum backend remoto implantado; não despacha workflow |
+| Remote Build Orchestrator | Serviço Node 20 separado com API autenticada, GitHub App, Supabase, idempotência, validação de consentimento/branch/SHA e dispatch por projeto | Código preparado; não implantado, sem credenciais provisionadas e ainda não integrado ao APK |
 | Testing Lab | Pipeline CI existente para Node, Godot headless, Gradle, APK, assinatura e emulador | Ainda não há execução arbitrária de testes solicitada pelo app |
 | Performance Lab | FPS, tempo de quadro, memória estática, contagem de nós; presets aplicam escala real de render 3D | Ajustes de sombras, texturas, LOD e limite de entidades precisam integração por cena e medição física |
 | Artifact Manager | Hash SHA-256, inspeção ZIP/CRC e presença de Manifest/Dex | A inspeção local não valida certificado; validação criptográfica fica no CI com apksigner |
+
+## Estado do backend Remote Build Orchestrator
+
+O primeiro serviço está implementado em `services/build-orchestrator/`:
+- API Node 20 com `GET /healthz`, `POST /v1/build-requests` e `GET /v1/build-requests/{id}`.
+- JWT HS256 validado com comparação constante, audiência dedicada, expiração e limitação de taxa por sujeito.
+- GitHub App com JWT RS256 e token de instalação de curta duração; permissões necessárias: Contents read e Actions write.
+- Supabase PostgREST com persistência, RLS habilitado e chave service-role exclusivamente no servidor.
+- Lista fechada de projetos, branch, workflow e target; consentimento explícito; SHA precisa coincidir com a cabeça atual da branch.
+- Idempotência por sujeito e chave; correlação de execução via UUID na identificação do workflow.
+- Dockerfile, SQL de provisionamento, exemplo de ambiente e testes automatizados.
+- Workflow Actions aceita dispatch por projeto, valida o SHA imutável e faz checkout daquele SHA.
+
+O serviço permanece **não implantado**. Faltam criar/configurar a GitHub App e instalação, provisionar banco/segredos, implantar HTTPS, emitir tokens de acesso por um provedor de identidade confiável e integrar o cliente Android. Até essas etapas passarem por testes de ponta a ponta, a fila local do app continua sem despacho remoto.
 
 ## Contrato proposto para o Remote Build Orchestrator
 
