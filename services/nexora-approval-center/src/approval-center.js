@@ -46,8 +46,8 @@ function validateDraftRequest(input) {
   });
 }
 
-export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_000 } = {}) {
-  if (typeof now !== "function" || !Number.isSafeInteger(ttlMs) || ttlMs < 30_000 || ttlMs > 24 * 60 * 60_000) {
+export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_000, authorize = () => false } = {}) {
+  if (typeof now !== "function" || typeof authorize !== "function" || !Number.isSafeInteger(ttlMs) || ttlMs < 30_000 || ttlMs > 24 * 60 * 60_000) {
     throw new TypeError("Invalid approval center clock or TTL.");
   }
 
