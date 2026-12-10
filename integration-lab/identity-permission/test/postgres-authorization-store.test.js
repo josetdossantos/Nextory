@@ -20,7 +20,17 @@ async function fixture() {
   await store.migrate(migration);
   return store;
 }
-function runStateWorker(tenant, principal, grantId) {\n  return new Promise((resolve, reject) => {\n    const child = spawn(process.execPath, [stateWorker, tenant, principal, grantId], { env: process.env, stdio: ["ignore", "pipe", "pipe"] });\n    let out = "", err = "";\n    child.stdout.on("data", b => out += b);\n    child.stderr.on("data", b => err += b);\n    child.on("error", reject);\n    child.on("close", code => code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err)));\n  });\n}\nfunction runWorker(tenant, approval) {
+function runStateWorker(tenant, principal, grantId) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [stateWorker, tenant, principal, grantId], { env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", err = "";
+    child.stdout.on("data", b => out += b);
+    child.stderr.on("data", b => err += b);
+    child.on("error", reject);
+    child.on("close", code => code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err)));
+  });
+}
+function runWorker(tenant, approval) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [worker, tenant, approval, digest], {
       env: process.env, stdio: ["ignore", "pipe", "pipe"]
