@@ -74,8 +74,8 @@ export class GitHubAppClient {
     await this.request(`/actions/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST' });
   }
 
-  async findRun({ workflowId, branch, commitSha }) {
+  async findRun({ workflowId, branch, commitSha, requestId }) {
     const data = await this.request(`/actions/workflows/${encodeURIComponent(workflowId)}/runs?branch=${encodeURIComponent(branch)}&head_sha=${encodeURIComponent(commitSha)}&per_page=20`);
-    return data.workflow_runs?.find((run) => run.event === 'workflow_dispatch' && run.head_sha === commitSha) ?? null;
+    return data.workflow_runs?.find((run) => run.event === 'workflow_dispatch' && run.head_sha === commitSha && String(run.display_title || '').includes(requestId)) ?? null;
   }
 }
