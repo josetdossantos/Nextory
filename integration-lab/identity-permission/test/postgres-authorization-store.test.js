@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { Pool } from "pg";
+import { PostgresAuthorizationStore } from "../src/postgres-authorization-store.js";
+
+const enabled = Boolean(process.env.DATABASE_URL);
+const digest = "a".repeat(64);
+const migration = await readFile(new URL("../db/migrations/001_authorization_store.sql", import.meta.url), "utf8");
+const worker = fileURLToPath(new URL("./postgres-consumer-worker.js", import.meta.url));
+
+async function fixture() {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const store = new PostgresAuthorizationStore(pool);
+  await store.migrate(migration);
+  return store;
+}
+function runWorker(tenant, approval) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [worker, tenant, approval, digest], {
+      env: process.env, stdio: ["ignore", "pipe", "pipe"]
+    });
+    let out = "", err = "";
+    child.stdout.on("data", b => out += b);
+    child.stderr.on("data", b => err += b);
+    child.on("error", reject);
+    child.on("close", code => code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err)));
+  });
+}
+
+test("PostgreSQL atomic approval consumption is single-use across processes", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-cross-process";
+  const approval = "approval-" + crypto.randomUUID();
+  await store.putApproval({
+    tenantId: tenant, approvalId: approval, operationDigest: digest,
+    expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
+  });
+  await store.close();
+  const results = await Promise.all([runWorker(tenant, approval), runWorker(tenant, approval)]);
+  assert.equal(results.filter(x => x.consumed).length, 1);
+  assert.equal(results.filter(x => !x.consumed).length, 1);
+});
+
+test("revocation and consumed approval survive process restart", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-restart";
+  const principal = "principal-restart";
+  const grantId = "grant-restart-" + crypto.randomUUID();
+  const approvalId = "approval-restart-" + crypto.randomUUID();
+  await store.putGrant({
+    tenantId: tenant, grantId, actorId: principal, capability: "build.run",
+    resource: "project:alpha", access: "execute",
+    expiresAt: new Date(Date.now() + 60_000)
+  });
+  await store.putApproval({
+    tenantId: tenant, approvalId, operationDigest: digest,
+    expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
+  });
+  await store.consumeApproval({tenantId:tenant,approvalId,operationDigest:digest});
+  await store.revokeGrant(tenant, grantId);
+  await store.revokePrincipal(tenant, principal);
+  await store.close();
+
+  const restarted = await fixture();
+  assert.equal(await restarted.isGrantActive(tenant, grantId), false);
+  assert.equal(await restarted.isPrincipalRevoked(tenant, principal), true);
+  assert.equal(await restarted.consumeApproval({tenantId:tenant,approvalId,operationDigest:digest}), null);
+  await restarted.close();
+});
+
+test("transaction rollback keeps grant state and audit atomic", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-transaction";
+  const grantId = "grant-rollback-" + crypto.randomUUID();
+  await store.putGrant({
+    tenantId: tenant, grantId, actorId: "actor", capability: "test",
+    resource: "test:resource", access: "write", expiresAt: new Date(Date.now()+60_000)
+  });
+  await assert.rejects(store.transaction(async tx => {
+    await tx.revokeGrant(tenant, grantId);
+    await tx.appendAudit({
+      tenantId: tenant, outcome: "revoked", decisionCode: "REVOKED",
+      metadata: { test: true }
+    });
+    throw new Error("force rollback");
+  }));
+  assert.equal(await store.isGrantActive(tenant, grantId), true);
+  await store.close();
+});
