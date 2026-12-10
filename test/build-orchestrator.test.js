@@ -158,3 +158,43 @@ test('configuration rejects weak or missing backend secrets', () => {
     GITHUB_INSTALLATION_ID: '2', SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'secret'
   }), /at_least_32/);
 });
+
+
+test('idempotency keys cannot reveal another user\'s build request', async () => {
+  const { handler, calls } = harness();
+  await withServer(handler, async (base) => {
+    const submit = (subject) => fetch(base + '/v1/build-requests', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(subject), 'Content-Type': 'application/json' },
+      body: JSON.stringify(validRequest())
+    });
+    const owner = await submit('owner-one');
+    const conflict = await submit('owner-two');
+    assert.equal(owner.status, 202);
+    assert.equal(conflict.status, 409);
+    assert.equal((await conflict.json()).error, 'idempotency_key_conflict');
+    assert.equal(calls.dispatch.length, 1);
+  });
+});
+
+test('stale branch commits are rejected before a workflow is dispatched', async () => {
+  const { handler, calls } = harness({ github: { async getBranchHead() { return 'b'.repeat(40); } } });
+  await withServer(handler, async (base) => {
+    const response = await fetch(base + '/v1/build-requests', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(validRequest())
+    });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error, 'commit_not_current_branch_head');
+    assert.equal(calls.dispatch.length, 0);
+  });
+});
+
+test('browser origins must be explicitly allowlisted', async () => {
+  const { handler } = harness({ dependencies: { config: { authSecret: secret, allowedOrigins: ['https://studio.example'] } } });
+  await withServer(handler, async (base) => {
+    const response = await fetch(base + '/healthz', { headers: { Origin: 'https://untrusted.example' } });
+    assert.equal(response.status, 403);
+  });
+});
