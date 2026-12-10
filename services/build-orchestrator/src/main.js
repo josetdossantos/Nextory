@@ -59,6 +59,7 @@ const orchestrator=createPersistentOrchestrator({
 });
 const server=createOrchestratorHttpServer(orchestrator);
 let nativeServer=null;
+let nativeReaper=null;
 if (process.env.NATIVE_EXECUTION_ENABLED === "true") {
   const requiredNative=["NATIVE_WORKER_PORT","NATIVE_WORKER_SUBJECT_BINDINGS_JSON"];
   for (const key of requiredNative) if (!process.env[key]) throw new Error(`Missing native execution setting: ${key}`);
@@ -87,4 +88,4 @@ if (process.env.NATIVE_EXECUTION_ENABLED === "true") {
 }
 const port=Number(process.env.PORT ?? 8080);
 server.listen(port,"0.0.0.0",()=>process.stdout.write(`NEXORA Build Orchestrator listening on ${port}\n`));
-for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{if(nativeServer) await new Promise(resolve=>nativeServer.close(resolve));await pool.end();await artifactStorage.close();process.exit(0);}));
+for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{if(nativeReaper) clearInterval(nativeReaper);if(nativeServer) await new Promise(resolve=>nativeServer.close(resolve));await pool.end();await artifactStorage.close();process.exit(0);}));
