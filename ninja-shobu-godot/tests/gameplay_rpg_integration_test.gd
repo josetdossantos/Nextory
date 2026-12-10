@@ -19,14 +19,11 @@ func _run() -> void:
 
 	game.game_started = true
 	game.enemy.global_position = game.player.global_position + Vector3(0, 0, -2)
-	var health_before := int(game.enemy_health)
+	game.enemy_health = 30
+	var xp_before := int(GameSession.experience)
 	game._cast_weapon_skill()
 	assert(int(game.current_mana) == 40, "Uso da habilidade não consumiu mana")
-	assert(int(game.enemy_health) < health_before, "Habilidade da arma não causou dano")
-
-	var xp_before := int(GameSession.experience)
-	game._defeat_enemy()
-	assert(game.enemy == null, "Inimigo derrotado não foi removido")
+	assert(game.enemy == null, "Habilidade letal não concluiu o fluxo de derrota")
 	assert(int(GameSession.experience) > xp_before, "Derrotar inimigo não concedeu XP")
 	assert(int(game.gold) > 0, "Derrotar inimigo não concedeu ouro")
 	assert(not game.equipment_manager.make_snapshot().is_empty(), "Snapshot do equipamento está vazio")
