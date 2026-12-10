@@ -73,3 +73,21 @@ GRANT USAGE, SELECT ON SEQUENCE build_audit_sequence_seq TO nexora_runtime;
 ```
 
 Do not grant the runtime role DELETE, DDL, ownership, or INSERT/UPDATE/DELETE on `build_permission_grants`. The migration identity and administrative grant identity must remain separate from the service runtime identity.
+
+
+## Native execution scheduler — Phase A
+
+Phase A adds the persistent queue and backend-neutral execution contract; it does **not** add a runnable native worker or claim native builds are available yet.
+
+- `migrations/002_native_execution.sql`: tenant-scoped worker registry, immutable-commit job queue, idempotency, expiring leases and append-only job events.
+- `src/native-execution.js`: strict job contract, allowlisted versioned templates, policy authorization before enqueue, worker lifecycle controls, opaque lease tokens and bounded completion reports.
+- `src/native-execution-store.js`: PostgreSQL queue adapter using transactions and `FOR UPDATE SKIP LOCKED`, worker concurrency limits, tenant partitioning, heartbeat and expired-lease recovery.
+- Templates currently declared: `node-test-v1`, `android-debug-v1`, `godot-check-v1`. Inputs are schema-limited; arbitrary shell commands are not accepted.
+- A lease token is returned once to the worker and only its SHA-256 hash is persisted. Expired leases are requeued only while attempts remain; otherwise the job becomes timed out.
+- `npm run migrate` applies both the existing control-plane schema and the native-execution schema. `MIGRATE_ON_START=true` applies both at service startup.
+
+The scheduler is not yet exposed as public HTTP endpoints and is not wired to a worker authentication provider. Before any worker can register, poll, heartbeat or finish jobs, add workload identity (prefer mTLS or short-lived workload tokens), enforce tenant identity server-side, and connect the scheduler's authorization callback to the platform Policy Engine. Never trust a worker ID or tenant ID supplied by an unauthenticated client.
+
+### Phase A boundary / remaining work
+
+No worker process, VM/container isolation, scheduler loop deployment, network sandbox, live logs, cancellation signal delivery, artifact upload from native workers, or native job UI exists yet. The existing GitHub Actions adapter remains the only build executor. PostgreSQL-backed queue integration tests and multi-worker race tests must pass before Phase A is accepted. Do not mark native execution implemented or production-ready based on the scheduler contract alone.
