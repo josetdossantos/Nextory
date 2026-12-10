@@ -1,10 +1,9 @@
 import pg from "pg";
-import { createOidcIdentityProvider, createDatabasePermissionManager, createDatabaseOperationGateway } from "./identity-provider.js";
+import { createOidcIdentityProvider, createOidcWorkerIdentityProvider, createDatabasePermissionManager, createDatabaseOperationGateway } from "./identity-provider.js";
 import { PostgresBuildStore } from "./postgres-store.js";
 import { PostgresNativeExecutionStore } from "./native-execution-store.js";
 import { createNativeExecutionScheduler } from "./native-execution.js";
 import { createNativeExecutionHttpServer } from "./native-execution-server.js";
-import { createOidcWorkerIdentityProvider } from "./identity-provider.js";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createPersistentOrchestrator } from "./persistent-service.js";
 import { createOrchestratorHttpServer } from "./server.js";
@@ -84,7 +83,7 @@ if (process.env.NATIVE_EXECUTION_ENABLED === "true") {
   nativeServer=createNativeExecutionHttpServer({scheduler:nativeScheduler,userIdentityProvider:identityProvider,workerIdentityProvider,permissionManager});
   const nativePort=Number(process.env.NATIVE_WORKER_PORT);
   if(!Number.isInteger(nativePort)||nativePort<1024||nativePort>65535) throw new Error("NATIVE_WORKER_PORT must be a valid TCP port.");
-  nativeServer.listen(nativePort,"0.0.0.0",()=>process.stdout.write(`NEXORA Native Execution API listening on ${nativePort}\\n`));
+  nativeServer.listen(nativePort,"0.0.0.0",()=>process.stdout.write(`NEXORA Native Execution API listening on ${nativePort}\n`));
 }
 const port=Number(process.env.PORT ?? 8080);
 server.listen(port,"0.0.0.0",()=>process.stdout.write(`NEXORA Build Orchestrator listening on ${port}\n`));
