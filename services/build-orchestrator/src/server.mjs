@@ -74,6 +74,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
     try {
       const origin = request.headers.origin;
       if (origin && (!config.allowedOrigins?.length || !config.allowedOrigins.includes(origin))) return send(response, 403, { error: 'origin_not_allowed' });
+      if (origin) { response.setHeader('Access-Control-Allow-Origin', origin); response.setHeader('Vary', 'Origin'); }
       if (request.method === 'OPTIONS') {
         response.writeHead(204, { 'Access-Control-Allow-Origin': origin || 'null', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', Vary: 'Origin' });
         return response.end();
@@ -142,7 +143,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
           const run = await github.findRun({ workflowId: record.workflow_id, branch: record.branch, commitSha: record.commit_sha, requestId: record.request_id });
           if (run) await store.update(record.request_id, claims.sub, {
             github_run_id: run.id, status: run.status, conclusion: run.conclusion,
-            run_url: run.html_url, started_at: run.run_started_at || run.created_at, completed_at: run.updated_at
+            run_url: run.html_url, started_at: run.run_started_at || run.created_at, completed_at: run.status === 'completed' ? run.updated_at : null
           });
         }
         const latest = await store.get(match[1], claims.sub);
