@@ -52,6 +52,14 @@ static func can_switch_class(class_id: String, mastery_xp: int) -> bool:
 	var profile := get_class_profile(class_id)
 	return not profile.is_empty() and mastery_xp >= int(profile.get("mastery_xp", 0))
 
+static func resolve_alignment(light_points: int, dark_points: int) -> String:
+	if light_points == dark_points:
+		return "neutral"
+	return "light" if light_points > dark_points else "dark"
+
+static func can_use_alignment_skill(alignment: String, skill_alignment: String) -> bool:
+	return skill_alignment == "neutral" or alignment == skill_alignment
+
 static func roll_rarity(luck: int, boss_grade: int, rng: RandomNumberGenerator) -> String:
 	var weights := BASE_WEIGHTS.duplicate()
 	var luck_factor := clampf(float(luck), 0.0, 100.0) / 100.0
