@@ -83,5 +83,5 @@ test("Docker sandbox applies network, filesystem, privilege and resource restric
     assert.ok(invoked.args.includes("--pids-limit"));
     assert.ok(invoked.args.includes("10001:10001"));
     assert.ok(!invoked.args.some(x => x.includes("npm run ") && x.includes(";")));
-  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+  } finally { await fs.rm(directory, { recursive: true, force: true }); await fs.rm(cache, { recursive: true, force: true }); }
 });
