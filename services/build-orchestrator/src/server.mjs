@@ -133,7 +133,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
         const record = await store.get(match[1], claims.sub);
         if (!record) return send(response, 404, { error: 'build_request_not_found' });
         if (record.dispatch_status === 'dispatched') {
-          const run = await github.findRun({ workflowId: record.workflow_id, branch: record.branch, commitSha: record.commit_sha });
+          const run = await github.findRun({ workflowId: record.workflow_id, branch: record.branch, commitSha: record.commit_sha, requestId: record.request_id });
           if (run) await store.update(record.request_id, claims.sub, {
             github_run_id: run.id, status: run.status, conclusion: run.conclusion,
             run_url: run.html_url, started_at: run.run_started_at || run.created_at, completed_at: run.updated_at
