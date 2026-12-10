@@ -235,23 +235,28 @@ class MainActivity : Activity() {
                 if (selected == null) {
                     Toast.makeText(this, "Nenhum APK foi selecionado.", Toast.LENGTH_LONG).show()
                 } else {
-                    runCatching {
-                        permissionManager.track("artifacts", "apk_integrity_inspection") {
-                            artifactVerifier.verifyApk(selected)
+                    Thread(name = "nexora-apk-inspector") {
+                        val inspection = runCatching {
+                            permissionManager.track("artifacts", "apk_integrity_inspection") {
+                                artifactVerifier.verifyApk(selected)
+                            }
                         }
-                    }.onSuccess { result ->
-                        val safeJson = JSONObject.quote(result.toString())
-                        web.evaluateJavascript("""
-                            (function(){
-                              const result=JSON.parse($safeJson);
-                              const e=document.getElementById('artifactStatus');
-                              if(e)e.textContent='Resultado: '+result.result+' • tamanho: '+result.sizeBytes+' bytes • entradas ZIP: '+result.zipEntryCount+' • SHA-256: '+result.sha256+' • assinatura: '+result.signatureVerification;
-                            })();
-                        """.trimIndent(), null)
-                    }.onFailure {
-                        permissionManager.audit("artifacts", "apk_integrity_inspection_failed")
-                        Toast.makeText(this, "Falha ao inspecionar o APK. Consulte a auditoria.", Toast.LENGTH_LONG).show()
-                    }
+                        runOnUiThread {
+                            inspection.onSuccess { result ->
+                                val safeJson = JSONObject.quote(result.toString())
+                                web.evaluateJavascript("""
+                                    (function(){
+                                      const result=JSON.parse($safeJson);
+                                      const e=document.getElementById('artifactStatus');
+                                      if(e)e.textContent='Resultado: '+result.result+' • tamanho: '+result.sizeBytes+' bytes • entradas ZIP: '+result.zipEntryCount+' • SHA-256: '+result.sha256+' • assinatura: '+result.signatureVerification;
+                                    })();
+                                """.trimIndent(), null)
+                            }.onFailure {
+                                permissionManager.audit("artifacts", "apk_integrity_inspection_failed")
+                                Toast.makeText(this@MainActivity, "Falha ao inspecionar o APK. Consulte a auditoria.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }.start()
                 }
             }
         }
