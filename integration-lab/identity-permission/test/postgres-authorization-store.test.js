@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresAuthorizationStore } from "../src/postgres-authorization-store.js";
+import { IdentityManager } from "../src/identity-manager.js";
+import { IdentityBoundGateway } from "../src/identity-bound-gateway.js";
+import { PersistentIdentityBoundary } from "../src/persistent-identity-boundary.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const digest = "a".repeat(64);
@@ -127,4 +130,35 @@ test("database failure is fail-closed and never returns an authorization", async
   };
   const store = new PostgresAuthorizationStore(unavailablePool);
   await assert.rejects(store.isPrincipalRevoked("tenant", "principal"));
+});
+
+test("persistent identity revocation is enforced by the identity-bound gateway", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-boundary-" + randomUUID();
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof,
+    trustedIssuers: ["nexora.test"]
+  });
+  const principal = await identity.authenticate({
+    principalId: "principal:durable",
+    principalType: "human",
+    issuer: "nexora.test",
+    authMethod: "test-verifier",
+    assurance: "AAL2",
+    authenticatedAt: Date.now()
+  });
+  const boundary = new PersistentIdentityBoundary({
+    identityManager: identity, authorizationStore: store, tenantId: tenant
+  });
+  let operationCalls = 0;
+  const bound = new IdentityBoundGateway({
+    identityManager: boundary,
+    operationGateway: { execute: async () => { operationCalls += 1; return { ok: true }; } }
+  });
+  await boundary.revoke(principal, "TEST_REVOKE");
+  const result = await bound.execute(principal, { id: "op", capability: "test" }, {});
+  assert.equal(result.ok, false);
+  assert.equal(result.decision.code, "IDENTITY_REVOKED");
+  assert.equal(operationCalls, 0);
+  await store.close();
 });
