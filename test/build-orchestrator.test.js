@@ -24,8 +24,11 @@ function harness(overrides = {}) {
   const records = new Map();
   const calls = { dispatch: [], branch: [] };
   const store = {
+    async findByIdempotency(owner, key) {
+      return [...records.values()].find((item) => item.owner_sub === owner && item.idempotency_key === key) ?? null;
+    },
     async insertOrGet(record) {
-      const previous = [...records.values()].find((item) => item.idempotency_key === record.idempotency_key);
+      const previous = [...records.values()].find((item) => item.owner_sub === record.owner_sub && item.idempotency_key === record.idempotency_key);
       if (previous) return { record: previous, inserted: false };
       records.set(record.request_id, { ...record });
       return { record: records.get(record.request_id), inserted: true };
@@ -160,7 +163,7 @@ test('configuration rejects weak or missing backend secrets', () => {
 });
 
 
-test('idempotency keys cannot reveal another user\'s build request', async () => {
+test('idempotency keys are scoped to the authenticated user', async () => {
   const { handler, calls } = harness();
   await withServer(handler, async (base) => {
     const submit = (subject) => fetch(base + '/v1/build-requests', {
@@ -169,11 +172,13 @@ test('idempotency keys cannot reveal another user\'s build request', async () =>
       body: JSON.stringify(validRequest())
     });
     const owner = await submit('owner-one');
-    const conflict = await submit('owner-two');
+    const other = await submit('owner-two');
+    const ownerBody = await owner.json();
+    const otherBody = await other.json();
     assert.equal(owner.status, 202);
-    assert.equal(conflict.status, 409);
-    assert.equal((await conflict.json()).error, 'idempotency_key_conflict');
-    assert.equal(calls.dispatch.length, 1);
+    assert.equal(other.status, 202);
+    assert.notEqual(ownerBody.requestId, otherBody.requestId);
+    assert.equal(calls.dispatch.length, 2);
   });
 });
 
