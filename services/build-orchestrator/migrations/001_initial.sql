@@ -77,7 +77,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS workflow_permission_active_unique_idx
   WHERE active=true;
 
 CREATE OR REPLACE FUNCTION audit_workflow_permission_change() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
 BEGIN
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'Workflow permission grants must be revoked, not deleted';
@@ -102,7 +102,7 @@ BEGIN
     jsonb_build_object('grantId',NEW.id,'actorId',NEW.actor_id,'capability',NEW.capability,'repository',NEW.repository,'expiresAt',NEW.expires_at));
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS workflow_permission_audit ON workflow_permission_grants;
 CREATE TRIGGER workflow_permission_audit
 AFTER INSERT OR UPDATE OR DELETE ON workflow_permission_grants
