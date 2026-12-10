@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 
 const SCRIPT_NAME = /^[a-zA-Z0-9:_-]{1,80}$/;
 const MAX_LOG_BYTES = 256 * 1024;
-const FIXED_CONTAINER_SCRIPT = "set -eu; cp -a /input/. /workspace/; cd /workspace; test -f package.json; test -f package-lock.json; npm ci --offline --cache /npm-cache --ignore-scripts --no-audit --no-fund; npm run \"$NEXORA_TEST_SCRIPT\"";
+const FIXED_CONTAINER_SCRIPT = "set -eu; cp -a /input/. /workspace/; cd /workspace; test -f package.json; test -f package-lock.json; mkdir -p /tmp/npm-cache /tmp/npm-logs; cp -a /npm-cache/. /tmp/npm-cache/; npm ci --offline --cache /tmp/npm-cache --logs-dir /tmp/npm-logs --ignore-scripts --no-audit --no-fund; npm run \"$NEXORA_TEST_SCRIPT\"";
 
 export class NodeWorkerError extends Error {
   constructor(code, message) { super(message); this.name = "NodeWorkerError"; this.code = code; }
