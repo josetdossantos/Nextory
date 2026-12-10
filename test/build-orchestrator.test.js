@@ -64,7 +64,7 @@ const validRequest = (overrides = {}) => ({
   commitSha: 'a'.repeat(40),
   target: 'android-debug',
   idempotencyKey: 'test-idempotency-key-0001',
-  consentReceipt: { approved: true, acceptedAt: new Date().toISOString() },
+  consentReceipt: { approved: true, action: 'remote_build', projectId: 'ninja-shobu-godot', commitSha: 'a'.repeat(40), target: 'android-debug', acceptedAt: new Date().toISOString() },
   ...overrides
 });
 
