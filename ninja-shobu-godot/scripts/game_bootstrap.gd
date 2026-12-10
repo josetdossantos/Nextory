@@ -20,6 +20,7 @@ var mobile_controls: Control
 var status_label: Label
 var menu_layer: CanvasLayer
 var menu_info: Label
+var settings_menu: Control
 var player_health_bar: ProgressBar
 var enemy_health_bar: ProgressBar
 var mobile_move := Vector2.ZERO
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_build_main_menu()
+	GameSettings.apply_to_scene(get_tree())
 
 func _process(delta: float) -> void:
 	if attack_animation_timer > 0.0:
@@ -130,12 +132,14 @@ func _build_environment() -> void:
 	environment.fog_density = 0.0065
 	environment.fog_sky_affect = 0.55
 	world_environment.environment = environment
+	world_environment.add_to_group("quality_environment")
 	add_child(world_environment)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = false
+	sun.add_to_group("quality_shadow_lights")
 	add_child(sun)
 
 	var floor_body := StaticBody3D.new()
@@ -206,6 +210,7 @@ func _add_tree(at: Vector3) -> void:
 	trunk_mesh.bottom_radius = 0.3
 	trunk_mesh.height = 2.3
 	trunk.mesh = trunk_mesh
+	trunk.add_to_group("quality_detail_nodes")
 	trunk.position = at + Vector3(0, 1.15, 0)
 	var bark := StandardMaterial3D.new()
 	bark.albedo_color = Color(0.19, 0.12, 0.095)
@@ -213,6 +218,7 @@ func _add_tree(at: Vector3) -> void:
 	add_child(trunk)
 	for offset in [Vector3(0, 2.25, 0), Vector3(0.45, 2.7, 0.15), Vector3(-0.4, 2.65, -0.1)]:
 		var crown := MeshInstance3D.new()
+		crown.add_to_group("quality_detail_nodes")
 		var crown_mesh := SphereMesh.new()
 		crown_mesh.radius = 1.05 if offset.y < 2.5 else 0.78
 		crown_mesh.height = crown_mesh.radius * 1.45
@@ -239,6 +245,8 @@ func _add_box(parent: Node3D, part_name: String, at: Vector3, dimensions: Vector
 		material.emission = tint
 		material.emission_energy_multiplier = 0.8
 	part.material_override = material
+	if part_name.begins_with("Torii") or part_name.begins_with("Lantern") or part_name.begins_with("MountainSilhouette") or part_name.begins_with("RuinedWall") or part_name.begins_with("PathStone") or part_name == "TemplePlatform":
+		part.add_to_group("quality_detail_nodes")
 	parent.add_child(part)
 	return part
 
@@ -268,6 +276,7 @@ func _build_camera() -> void:
 	camera.current = true
 	camera.fov = 52.0
 	camera.far = 70.0
+	camera.add_to_group("quality_far_cameras")
 	camera_pivot.add_child(camera)
 	camera.look_at(Vector3(0, 0.8, 0), Vector3.UP)
 
@@ -342,8 +351,8 @@ func _build_main_menu() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -225
 	panel.offset_right = 225
-	panel.offset_top = -205
-	panel.offset_bottom = 205
+	panel.offset_top = -230
+	panel.offset_bottom = 230
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.025, 0.035, 0.055, 0.91)
 	panel_style.border_color = Color(0.68, 0.35, 0.16, 0.9)
@@ -393,6 +402,16 @@ func _build_main_menu() -> void:
 	controls_button.pressed.connect(_show_controls_help)
 	column.add_child(controls_button)
 
+	var settings_button := _make_menu_button("CONFIGURAÇÕES GRÁFICAS")
+	settings_button.pressed.connect(_open_graphics_settings)
+	column.add_child(settings_button)
+
+	settings_menu = Control.new()
+	settings_menu.name = "GraphicsSettingsMenu"
+	settings_menu.set_script(preload("res://scripts/settings_menu.gd"))
+	settings_menu.visible = false
+	menu_layer.add_child(settings_menu)
+
 	menu_info = Label.new()
 	menu_info.text = "Explore. Aprimore sua técnica. Vença."
 	menu_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -418,6 +437,11 @@ func _make_menu_button(caption: String) -> Button:
 	button.add_theme_stylebox_override("pressed", hover)
 	button.add_theme_color_override("font_color", Color(0.98, 0.93, 0.84))
 	return button
+
+
+func _open_graphics_settings() -> void:
+	if settings_menu != null:
+		settings_menu.call("show_menu")
 
 func _show_controls_help() -> void:
 	menu_info.text = "Joystick: mover • Arraste à direita: câmera\nATQ: atacar • DEF: bloquear • ESQ: esquivar • PULO: saltar"
