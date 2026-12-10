@@ -9,6 +9,10 @@ import { PostgresAuthorizationStore } from "../src/postgres-authorization-store.
 import { IdentityManager } from "../src/identity-manager.js";
 import { IdentityBoundGateway } from "../src/identity-bound-gateway.js";
 import { PersistentIdentityBoundary } from "../src/persistent-identity-boundary.js";
+import { PersistentPermissionManager } from "../src/persistent-permission-manager.js";
+import { OperationGateway } from "../src/operation-gateway.js";
+import { AuditLog } from "../src/audit-log.js";
+import { fingerprintPayload } from "../src/permission-manager.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const digest = "a".repeat(64);
@@ -50,8 +54,10 @@ test("PostgreSQL atomic approval consumption is single-use across processes", {s
   const tenant = "tenant-cross-process";
   const approval = "approval-" + randomUUID();
   await store.putApproval({
-    tenantId: tenant, approvalId: approval, operationDigest: digest,
-    expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
+    tenantId: tenant, approvalId: approval, requestId: "cross-process-op",
+    actorId: "actor-cross-process", capability: "build.run", resource: "project:alpha",
+    access: "execute", purpose: "cross-process approval", risk: "R2",
+    operationDigest: digest, expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
   });
   assert.equal(await store.consumeApproval({
     tenantId: tenant, approvalId: approval, operationDigest: "b".repeat(64)
@@ -74,7 +80,9 @@ test("revocation and consumed approval survive process restart", {skip: !enabled
     expiresAt: new Date(Date.now() + 60_000)
   });
   await store.putApproval({
-    tenantId: tenant, approvalId, operationDigest: digest,
+    tenantId: tenant, approvalId, requestId: "restart-op", actorId: principal,
+    capability: "build.run", resource: "project:alpha", access: "execute",
+    purpose: "restart approval", risk: "R2", operationDigest: digest,
     expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
   });
   await store.consumeApproval({tenantId:tenant,approvalId,operationDigest:digest});
@@ -164,4 +172,74 @@ test("persistent identity revocation is enforced by the identity-bound gateway",
   assert.equal(result.decision.code, "IDENTITY_REVOKED");
   assert.equal(operationCalls, 0);
   await store.close();
+});
+
+test("real identity-bound Gateway authorizes and consumes persisted approval atomically", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-real-gateway-" + randomUUID();
+  const principalId = "principal:gateway-" + randomUUID();
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof,
+    trustedIssuers: ["nexora.test"]
+  });
+  const principal = await identity.authenticate({
+    principalId, principalType: "human", issuer: "nexora.test",
+    authMethod: "test-verifier", assurance: "AAL2", authenticatedAt: Date.now()
+  });
+  const payload = { target:"project:alpha", revision:"a1b2c3" };
+  const request = {
+    id:"persistent-gateway-op", capability:"build.run", resource:"project:alpha",
+    access:"execute", purpose:"Run approved build", risk:"R2",
+    approvalId:"persistent-gateway-approval"
+  };
+  await store.putGrant({
+    tenantId:tenant, grantId:"persistent-gateway-grant", actorId:principalId,
+    capability:request.capability, resource:request.resource, access:request.access,
+    expiresAt:new Date(Date.now()+60_000)
+  });
+  await store.putApproval({
+    tenantId:tenant, approvalId:request.approvalId, requestId:request.id,
+    actorId:principalId, capability:request.capability, resource:request.resource,
+    access:request.access, purpose:request.purpose, risk:request.risk,
+    operationDigest:fingerprintPayload(payload),
+    expiresAt:new Date(Date.now()+60_000), approvedBy:"human:explicit-test"
+  });
+
+  const permissions = new PersistentPermissionManager({ authorizationStore:store, tenantId:tenant });
+  const audit = new AuditLog();
+  let adapterCalls = 0;
+  const operation = new OperationGateway({
+    permissionManager:permissions, auditLog:audit,
+    adapters:{ "build.run":async ({payload}) => { adapterCalls += 1; return {built:payload.revision}; } }
+  });
+  const identityBoundary = new PersistentIdentityBoundary({
+    identityManager:identity, authorizationStore:store, tenantId:tenant
+  });
+  const gateway = new IdentityBoundGateway({identityManager:identityBoundary,operationGateway:operation});
+
+  const first = await gateway.execute(principal,request,payload);
+  assert.equal(first.ok,true);
+  assert.deepEqual(first.result,{built:"a1b2c3"});
+  const replay = await gateway.execute(principal,request,payload);
+  assert.equal(replay.ok,false);
+  assert.equal(replay.decision.code,"APPROVAL_REPLAYED");
+  assert.equal(adapterCalls,1);
+  await store.close();
+});
+
+test("authorization database outage blocks Gateway before adapter execution", async () => {
+  const audit = new AuditLog();
+  let adapterCalls = 0;
+  const operation = new OperationGateway({
+    permissionManager:{ authorize:async () => { throw new Error("database unavailable"); } },
+    auditLog:audit,
+    adapters:{ "build.run":async () => { adapterCalls += 1; } }
+  });
+  const result = await operation.execute({
+    id:"db-outage",actorId:"actor",capability:"build.run",resource:"project:alpha",
+    access:"execute",purpose:"outage test",risk:"R2"
+  },{});
+  assert.equal(result.ok,false);
+  assert.equal(result.decision.code,"AUTHORIZATION_BACKEND_UNAVAILABLE");
+  assert.equal(adapterCalls,0);
 });
