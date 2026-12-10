@@ -61,14 +61,22 @@ export class PermissionManager {
   #revokedGrants = new Set();
   #clock;
   #approvalVerifier;
+  #riskClassifier;
 
-  constructor({ clock = () => Date.now(), approvalVerifier = () => false } = {}) {
-    if (typeof clock !== "function" || typeof approvalVerifier !== "function") {
-      throw new TypeError("Clock and approval verifier must be functions");
+  constructor({
+    clock = () => Date.now(),
+    approvalVerifier = () => false,
+    // Until a trusted classifier is configured, classify every request as high risk.
+    riskClassifier = () => "R4"
+  } = {}) {
+    if (typeof clock !== "function" ||
+        typeof approvalVerifier !== "function" ||
+        typeof riskClassifier !== "function") {
+      throw new TypeError("Clock, approval verifier, and risk classifier must be functions");
     }
     this.#clock = clock;
-    // No sensitive approval is trusted unless an explicit verifier is injected.
     this.#approvalVerifier = approvalVerifier;
+    this.#riskClassifier = riskClassifier;
   }
 
   addGrant(grant) {
@@ -122,10 +130,21 @@ export class PermissionManager {
     const invalid = this.#validateRequest(request);
     if (invalid) return this.#deny("INVALID_REQUEST", invalid);
 
+    let effectiveRequest;
+    try {
+      const classifiedRisk = this.#riskClassifier(Object.freeze({ ...request }));
+      if (!RISK_LEVELS.has(classifiedRisk)) {
+        return this.#deny("POLICY_UNAVAILABLE", "The server risk classifier returned no valid risk tier.");
+      }
+      effectiveRequest = { ...request, risk: classifiedRisk };
+    } catch {
+      return this.#deny("POLICY_UNAVAILABLE", "The server risk classifier is unavailable.");
+    }
+
     const now = this.#clock();
     const grant = [...this.#grants.values()].find(item =>
       !this.#revokedGrants.has(item.id) &&
-      sameScope(item, request) &&
+      sameScope(item, effectiveRequest) &&
       item.expiresAt > now
     );
 
@@ -136,12 +155,12 @@ export class PermissionManager {
       );
     }
 
-    const requestHash = hashPermissionRequest(request);
+    const requestHash = hashPermissionRequest(effectiveRequest);
     if (request.requestHash && request.requestHash !== requestHash) {
       return this.#deny("REQUEST_HASH_MISMATCH", "The request digest does not match its canonical fields.");
     }
 
-    if (!needsApproval(request)) {
+    if (!needsApproval(effectiveRequest)) {
       return {
         allowed: true,
         code: "AUTHORIZED",
@@ -171,17 +190,17 @@ export class PermissionManager {
     const approvalMatches = approval.expiresAt > now &&
       approval.requestId === request.id &&
       approval.requestHash === requestHash &&
-      approval.actorId === request.actorId &&
-      approval.projectId === (request.projectId ?? undefined) &&
-      approval.capability === request.capability &&
-      approval.resource === request.resource &&
-      approval.access === request.access &&
+      approval.actorId === effectiveRequest.actorId &&
+      approval.projectId === (effectiveRequest.projectId ?? undefined) &&
+      approval.capability === effectiveRequest.capability &&
+      approval.resource === effectiveRequest.resource &&
+      approval.access === effectiveRequest.access &&
       approval.approved === true;
 
     let verified = false;
     if (approvalMatches) {
       try {
-        verified = this.#approvalVerifier(approval, request) === true;
+        verified = this.#approvalVerifier(approval, Object.freeze(effectiveRequest)) === true;
       } catch {
         verified = false;
       }
@@ -207,9 +226,20 @@ export class PermissionManager {
 
   /** Atomically consumes an approval after the Gateway has recorded execution intent. */
   consumeApproval(request, decision) {
+    let effectiveRequest;
+    try {
+      const classifiedRisk = this.#riskClassifier(Object.freeze({ ...request }));
+      if (!RISK_LEVELS.has(classifiedRisk)) {
+        return { consumed: false, code: "POLICY_UNAVAILABLE" };
+      }
+      effectiveRequest = { ...request, risk: classifiedRisk };
+    } catch {
+      return { consumed: false, code: "POLICY_UNAVAILABLE" };
+    }
+
     if (!decision?.allowed || decision.approvalRequired !== true ||
         decision.requestId !== request?.id ||
-        decision.requestHash !== hashPermissionRequest(request)) {
+        decision.requestHash !== hashPermissionRequest(effectiveRequest)) {
       return { consumed: false, code: "APPROVAL_CONTEXT_MISMATCH" };
     }
 
