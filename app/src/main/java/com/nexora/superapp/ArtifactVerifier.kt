@@ -13,8 +13,8 @@ import java.util.zip.ZipInputStream
  */
 class ArtifactVerifier(private val resolver: ContentResolver) {
     companion object {
-        const val MAX_APK_BYTES = 1536L * 1024L * 1024L
-        const val MAX_UNCOMPRESSED_BYTES = 2048L * 1024L * 1024L
+        const val MAX_APK_BYTES = 512L * 1024L * 1024L
+        const val MAX_UNCOMPRESSED_BYTES = 768L * 1024L * 1024L
     }
 
     fun verifyApk(uri: Uri): JSONObject {
@@ -27,7 +27,7 @@ class ArtifactVerifier(private val resolver: ContentResolver) {
                     val count = input.read(buffer)
                     if (count < 0) break
                     size += count
-                    require(size <= MAX_APK_BYTES) { "APK excede o limite de inspeção de 1,5 GiB." }
+                    require(size <= MAX_APK_BYTES) { "APK excede o limite de inspeção de 512 MiB." }
                 }
             }
         } ?: throw IllegalStateException("Não foi possível abrir o APK selecionado.")
