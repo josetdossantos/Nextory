@@ -53,6 +53,9 @@ test("PostgreSQL atomic approval consumption is single-use across processes", {s
     tenantId: tenant, approvalId: approval, operationDigest: digest,
     expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
   });
+  assert.equal(await store.consumeApproval({
+    tenantId: tenant, approvalId: approval, operationDigest: "b".repeat(64)
+  }), null);
   await store.close();
   const results = await Promise.all([runWorker(tenant, approval), runWorker(tenant, approval)]);
   assert.equal(results.filter(x => x.consumed).length, 1);
