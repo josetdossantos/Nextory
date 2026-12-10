@@ -1,3 +1,15 @@
+function safeMetadata(request) {
+  return {
+    requestId: request?.id ?? null,
+    actorId: request?.actorId ?? null,
+    projectId: request?.projectId ?? null,
+    capability: request?.capability ?? null,
+    resource: request?.resource ?? null,
+    access: request?.access ?? null,
+    risk: request?.risk ?? null
+  };
+}
+
 export class OperationGateway {
   #permissionManager;
   #auditLog;
@@ -8,8 +20,17 @@ export class OperationGateway {
       throw new TypeError("A permission manager is required");
     }
     if (!auditLog || typeof auditLog.record !== "function") {
-      throw new TypeError("An audit log is required");
+      throw new TypeError("A usable audit log is required");
     }
+    if (!adapters || typeof adapters !== "object" || Array.isArray(adapters)) {
+      throw new TypeError("Adapters must be a capability map");
+    }
+    for (const [capability, adapter] of Object.entries(adapters)) {
+      if (!capability.trim() || typeof adapter !== "function") {
+        throw new TypeError("Every adapter must be a named function");
+      }
+    }
+
     this.#permissionManager = permissionManager;
     this.#auditLog = auditLog;
     this.#adapters = new Map(Object.entries(adapters));
@@ -19,11 +40,9 @@ export class OperationGateway {
     const decision = this.#permissionManager.authorize(request);
 
     if (!decision.allowed) {
-      this.#auditLog.record({
-        requestId: request?.id ?? null,
-        actorId: request?.actorId ?? null,
-        capability: request?.capability ?? null,
-        resource: request?.resource ?? null,
+      this.#recordBestEffort({
+        ...safeMetadata(request),
+        event: "operation.blocked",
         decision: decision.code,
         outcome: "blocked"
       });
@@ -32,14 +51,11 @@ export class OperationGateway {
 
     const adapter = this.#adapters.get(request.capability);
     if (typeof adapter !== "function") {
-      this.#auditLog.record({
-        requestId: request.id,
-        actorId: request.actorId,
-        capability: request.capability,
-        resource: request.resource,
-        decision: decision.code,
-        outcome: "failed",
-        error: "ADAPTER_NOT_FOUND"
+      this.#recordBestEffort({
+        ...safeMetadata(request),
+        event: "operation.adapter_missing",
+        decision: "ADAPTER_NOT_FOUND",
+        outcome: "failed"
       });
       return {
         ok: false,
@@ -47,32 +63,100 @@ export class OperationGateway {
       };
     }
 
+    // Fail closed: no privileged adapter starts unless execution intent is audited.
     try {
-      const result = await adapter({ request, payload });
       this.#auditLog.record({
-        requestId: request.id,
-        actorId: request.actorId,
-        capability: request.capability,
-        resource: request.resource,
+        ...safeMetadata(request),
+        event: "operation.started",
         decision: decision.code,
-        outcome: "success"
+        outcome: "started"
       });
-      return { ok: true, decision, result };
     } catch {
-      this.#auditLog.record({
-        requestId: request.id,
-        actorId: request.actorId,
-        capability: request.capability,
-        resource: request.resource,
-        decision: decision.code,
-        outcome: "failed",
-        error: "ADAPTER_EXECUTION_FAILED"
-      });
+      return {
+        ok: false,
+        decision: { allowed: false, code: "AUDIT_UNAVAILABLE" }
+      };
+    }
+
+    if (decision.approvalRequired) {
+      if (typeof this.#permissionManager.consumeApproval !== "function") {
+        this.#recordBestEffort({
+          ...safeMetadata(request),
+          event: "operation.approval_failed",
+          outcome: "blocked"
+        });
+        return {
+          ok: false,
+          decision: { allowed: false, code: "APPROVAL_CONSUMER_UNAVAILABLE" }
+        };
+      }
+
+      const consumed = this.#permissionManager.consumeApproval(request, decision);
+      if (!consumed.consumed) {
+        this.#recordBestEffort({
+          ...safeMetadata(request),
+          event: "operation.approval_failed",
+          decision: consumed.code,
+          outcome: "blocked"
+        });
+        return {
+          ok: false,
+          decision: { allowed: false, code: consumed.code }
+        };
+      }
+    }
+
+    let result;
+    try {
+      result = await adapter({ request, payload });
+    } catch {
+      try {
+        this.#auditLog.record({
+          ...safeMetadata(request),
+          event: "operation.failed",
+          decision: decision.code,
+          outcome: "failed",
+          error: "ADAPTER_EXECUTION_FAILED"
+        });
+      } catch {
+        return {
+          ok: false,
+          decision,
+          error: "AUDIT_COMPLETION_FAILED",
+          sideEffectMayHaveOccurred: true
+        };
+      }
       return {
         ok: false,
         decision,
         error: "ADAPTER_EXECUTION_FAILED"
       };
+    }
+
+    try {
+      this.#auditLog.record({
+        ...safeMetadata(request),
+        event: "operation.completed",
+        decision: decision.code,
+        outcome: "success"
+      });
+    } catch {
+      return {
+        ok: false,
+        decision,
+        error: "AUDIT_COMPLETION_FAILED",
+        sideEffectMayHaveOccurred: true
+      };
+    }
+
+    return { ok: true, decision, result };
+  }
+
+  #recordBestEffort(event) {
+    try {
+      this.#auditLog.record(event);
+    } catch {
+      // Denied operations remain denied even if their audit event cannot be persisted.
     }
   }
 }
