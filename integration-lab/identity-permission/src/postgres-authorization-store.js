@@ -76,9 +76,9 @@ export class PostgresAuthorizationStore {
     const result = await this.#pool.query(
       `UPDATE operation_approvals SET consumed_at=$5
        WHERE tenant_id=$1 AND approval_id=$2 AND operation_digest=$3
-         AND expires_at > $5 AND consumed_at IS NULL
+         AND expires_at > $4 AND consumed_at IS NULL
        RETURNING approval_id, consumed_at`,
-      [tenantId,approvalId,operationDigest,at,at]
+      [tenantId,approvalId,operationDigest,at]
     );
     return result.rowCount === 1 ? result.rows[0] : null;
   }
