@@ -12,6 +12,7 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private val permissions = PermissionManager()
+    private val agentRegistry = AgentRegistry.foundationDefaults()
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
     private val prefs by lazy { getSharedPreferences("nexus_local", MODE_PRIVATE) }
@@ -69,6 +70,7 @@ class MainActivity : Activity() {
         if (!permissions.isAllowed(PermissionManager.Action.VIEW_TOOLS)) return
         base("Central de ferramentas", "Módulos previstos para expansão gradual.")
         card("System Analyzer", "Análise autorizada e inicialmente somente leitura. Em desenvolvimento.")
+        card("Equipe de agentes locais", "${agentRegistry.list().size} papéis determinísticos registrados: pesquisa, arquitetura, desenvolvimento, QA, segurança, documentação e coordenação. Foundation 0.1.0 não executa LLMs nem acessa a rede.")
         card("Repair Engine", "Reparos controlados, com confirmação e possibilidade de reversão. Planejado.")
         card("NEXUS Studio", "Criação e testes de aplicativos e ferramentas. Planejado.")
         card("Integrações", "Conectores externos desativados nesta versão.")
