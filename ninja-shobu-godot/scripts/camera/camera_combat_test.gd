@@ -10,9 +10,9 @@ var player: CharacterBody3D
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
-var camera_controller: Node3D
-var target_manager: Node
-var cinematic_controller: Node
+var camera_controller: NinjaCameraController
+var target_manager: NinjaCameraTargetManager
+var cinematic_controller: NinjaCinematicController
 var animation_player: AnimationPlayer
 var enemies: Array[CharacterBody3D] = []
 var status_label: Label
