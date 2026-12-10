@@ -119,6 +119,7 @@ func _add_box(node_name: String, at: Vector3, dimensions: Vector3, tint: Color, 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "TestPlayer"
+	player.collision_mask = 3
 	player.position = Vector3(0, 0.1, 3.0)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -213,6 +214,7 @@ func _build_enemies() -> void:
 	for index in range(2):
 		var enemy := CharacterBody3D.new()
 		enemy.name = "Enemy_%02d" % (index + 1)
+		enemy.collision_mask = 3
 		enemy.position = positions[index]
 		var collision := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
