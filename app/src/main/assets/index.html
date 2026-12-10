@@ -45,6 +45,7 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 <div id="analysisStatus" class="status" aria-live="polite">Aguardando seleção explícita de arquivos.</div>
 <div id="analysisFindings" class="status" aria-live="polite">A análise não executa scripts e não altera o projeto.</div>
 <div id="codeDiagnostics" class="status" aria-live="polite">Diagnósticos estáticos aparecerão após a análise dos arquivos selecionados.</div>
+<div id="assetDiagnostics" class="status" aria-live="polite">Asset Studio: selecione também imagens, glTF/GLB, OBJ ou MTL para inspeção de metadados.</div>
 <div id="projectRegistry" class="status" aria-live="polite">Nenhum registro consultado.</div>
 </section>
 <section class="card" style="margin-top:14px">
@@ -58,7 +59,7 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 <section class="grid">
 <article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Auditoria local e seletor de arquivos por ação explícita. A política central ainda precisa evoluir para autorização tipada, escopo e expiração.</p><span class="pill">Base implementada</span></article>
 <article class="card"><h2>🧪 Testing Lab</h2><p class="muted">A integração atual usa testes Node, testes headless Godot e validação de build na CI. A execução de código arbitrário no celular permanece bloqueada.</p><span class="pill">Testes via CI</span></article>
-<article class="card"><h2>🧩 Asset Studio</h2><p class="muted">Próxima implementação: inspeção de formatos, dimensões, materiais, rigs e compatibilidade de importação. Nenhum modelo será alterado sem confirmação.</p><span class="pill">Em desenvolvimento</span></article>
+<article class="card"><h2>🧩 Asset Studio</h2><p class="muted">Inspeciona metadados de PNG/JPEG/WebP, glTF/GLB, OBJ e MTL: dimensões, malhas, materiais, animações, rigs e referências. Não altera nem importa arquivos.</p><span class="pill">Inspeção local</span></article>
 <article class="card"><h2>🤖 AI Agent Manager</h2><p class="muted">Arquitetura planejada para agentes com tarefas, ferramentas, escopos e auditoria. A coordenação autônoma ainda não está conectada a um provedor de agentes.</p><span class="pill">Em desenvolvimento</span></article>
 <article class="card"><h2>📈 Performance Lab</h2><p class="muted">O Godot já possui presets e telemetria básica; falta aplicar escalonamento real de resolução e qualidade e expor medições no Studio.</p><span class="pill">Base parcial</span></article>
 <article class="card"><h2>☁️ Remote Build Orchestrator</h2><p class="muted">A fila local ainda não dispara workflows. Requer backend confiável e GitHub App; credenciais nunca serão armazenadas no APK.</p><span class="pill">Backend necessário</span></article>
