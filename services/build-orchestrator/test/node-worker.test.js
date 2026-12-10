@@ -71,9 +71,11 @@ test("Docker sandbox applies network, filesystem, privilege and resource restric
   child.kill = () => {};
   let invoked;
   const fakeSpawn = (binary, args) => { invoked = { binary, args }; queueMicrotask(() => child.emit("close", 0, null)); return child; };
-  const sandbox = createDockerNodeSandbox({ image: "registry.example/nexora/node@sha256:" + "b".repeat(64), spawnProcess: fakeSpawn });
   const fs = await import("node:fs/promises");
-  const directory = await fs.mkdtemp((await import("node:os")).tmpdir() + "/nexora-worker-test-");
+  const os = await import("node:os");
+  const directory = await fs.mkdtemp(os.tmpdir() + "/nexora-worker-test-");
+  const cache = await fs.mkdtemp(os.tmpdir() + "/nexora-npm-cache-");
+  const sandbox = createDockerNodeSandbox({ image: "registry.example/nexora/node@sha256:" + "b".repeat(64), npmCacheDirectory: cache, spawnProcess: fakeSpawn });
   try {
     const result = await sandbox.run({ sourceDirectory: directory, script: "test", timeoutSeconds: 30 });
     assert.equal(result.exitCode, 0);
