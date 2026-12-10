@@ -72,11 +72,11 @@ A capability is not considered complete until it has documented contracts, autho
 
 ## Current limitations
 
-The repository does not yet contain a production app builder, system repair engine, recovery engine, durable permission database, authenticated consent UI, or sandboxed execution service. An initial Android Kotlin/WebView prototype is now included under the Gradle project at the repository root; it is not a production release and still requires CI build verification and physical-device testing. The current in-memory core is a first implementation to test and harden, not a claim of production security.
+The repository does not yet contain a production app builder, system repair engine, recovery engine, durable permission database, authenticated consent UI, or sandboxed execution service. An initial Android Kotlin/WebView prototype is included under the Gradle project at the repository root. The App & Game Lab 0.6.0 still requires a successful CI run and physical-device validation before it can be considered ready for use. The current in-memory core is a first implementation to test and harden, not a claim of production security.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security model](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 
-## Android prototype
+## NEXORA App & Game Lab 0.6.0\n\nThe Android prototype now includes an embedded App & Game Lab for running Ninja Shobu inside NEXORA, receiving game readiness/health messages, collecting JavaScript errors, and recording diagnostic events through the Permission Manager. This first increment detects and records issues; it does not automatically rewrite project code. See [App & Game Lab](docs/APP_GAME_LAB.md).\n\n## Android prototype
 
 See [Android build instructions](docs/ANDROID_BUILD.md). The Android app is built with JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Android SDK 35, and a Gradle 8.9 Wrapper bootstrapped in CI. The debug APK is published as a GitHub Actions artifact for device testing; it is not a Play Store release.

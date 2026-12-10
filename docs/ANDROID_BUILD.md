@@ -1,26 +1,29 @@
-# Build Android — NEXORA 0.5.1
+# Build Android — NEXORA 0.8.0, Ninja Shobu 1.0.0 e NEXORA Academy
 
-Projeto Android Kotlin/WebView preservando o núcleo Node.js existente no repositório.
+Este repositório gera dois aplicativos Android independentes:
+
+| Aplicativo | ID Android | Saída debug |
+|---|---|---|
+| NEXORA Super App | com.nexora.superapp | app/build/outputs/apk/debug/app-debug.apk |
+| Ninja Shobu | com.nexora.ninjashobu | ninjashobu/build/outputs/apk/debug/ninjashobu-debug.apk |
 
 ## Ambiente fixado
-- JDK 17
-- Gradle Wrapper 8.9
-- Android Gradle Plugin 8.7.3
-- Kotlin Android 2.0.21
-- Android SDK Platform 35 / Build Tools 35.0.0
+- JDK 17; Gradle Wrapper 8.9; Android Gradle Plugin 8.7.3; Kotlin 2.0.21; Android SDK 35.
 
-## Compilar
-O workflow GitHub Actions prepara o Gradle Wrapper e executa:
-- `./gradlew verifyWebAssets`
-- testes do núcleo Node.js (`npm test` e `npm run check`)
-- `./gradlew clean assembleDebug`
-- validação do ZIP e da assinatura debug
-- geração de SHA-256
-- publicação do APK como artefato do workflow
+## Compilar e validar
+O workflow verifica assets, executa npm test e npm run check, compila os dois APKs, valida ZIP/assinatura debug/SHA-256, publica artefatos separados e executa testes instrumentados e smoke test no emulador API 35.
 
-A versão 0.5.1 registra início, conclusão e falha das consultas nativas. A seleção de arquivos não lê o conteúdo nem mantém permissão persistente nesta versão. No Ninja Shobu, salvar e carregar progresso exige toque explícito nos botões; não há leitura automática do armazenamento ao abrir o jogo.
+## NEXORA Academy
+Biblioteca offline-first de cursos internacionais de IA, organizada por trilhas, níveis, idioma e pré-requisitos. A página é empacotada em app/src/main/assets/academy/index.html. Busca e filtros são locais; o progresso usa localStorage do WebView e não é enviado a servidores. Cursos abrem nos sites oficiais. Preços, certificados, idiomas e disponibilidade podem mudar. Consulte docs/ACADEMY_CATALOG.md.
 
-O APK debug serve para testes e não deve ser publicado na Google Play. A assinatura de release será configurada separadamente, com segredos protegidos e sem armazenar chaves no repositório.
+## Permission Manager
+As operações nativas passam pelo PermissionManager. A política usa negação por padrão e allowlist explícita. A rota academy foi incluída na validação central de deep links. Esta primeira camada não substitui grants assinados, isolamento de processos ou integração criptográfica planejada para o NEXORA Agent.
+
+## Ninja Shobu independente
+O módulo :ninjashobu empacota o jogo HTML5 em app separado, com armazenamento local e controles touch. O jogo também permanece integrado ao NEXORA. Os dois APKs podem ser instalados lado a lado.
+
+## Links e distribuição
+nexora:// é um deep link personalizado, não verificado; não transporte segredos ou tokens. App Links HTTPS exigem domínio controlado, certificado SHA-256 de release, assetlinks.json publicado e associação no Manifest. APKs debug são para teste, não produção. A chave de release deve permanecer protegida e fora do GitHub.
 
 ## Teste físico
-Consulte `docs/TESTE_NO_MOTO_G04S.md`. O build CI não substitui a instalação e validação no aparelho.
+Consulte docs/TESTE_NO_MOTO_G04S.md. CI e emulador não substituem a instalação e validação no Motorola Moto G04s Android 14.
