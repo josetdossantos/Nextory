@@ -8,12 +8,14 @@ import { spawn } from "node:child_process";
 export class IsolatedWorkerSupervisor {
   #workers;
   #maxOutputBytes;
-  constructor({ workers, maxOutputBytes = 1024 * 1024 }) {
+  #workerEnv;
+  constructor({ workers, maxOutputBytes = 1024 * 1024, workerEnv = {} }) {
     if (!workers || typeof workers !== "object" || !Object.keys(workers).length) {
       throw new TypeError("An explicit worker allowlist is required");
     }
     this.#workers = new Map(Object.entries(workers));
     this.#maxOutputBytes = maxOutputBytes;
+    this.#workerEnv = Object.freeze({ ...workerEnv });
   }
 
   run(workerName, payload, { signal, timeoutMs = 30_000 } = {}) {
@@ -27,7 +29,8 @@ export class IsolatedWorkerSupervisor {
     return new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [entry], {
         stdio: ["pipe", "pipe", "pipe"],
-        windowsHide: true
+        windowsHide: true,
+        env: { PATH: process.env.PATH ?? "", NODE_ENV: "production", ...this.#workerEnv }
       });
       let stdout = "";
       let stderr = "";
