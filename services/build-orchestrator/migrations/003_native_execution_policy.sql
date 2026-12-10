@@ -49,6 +49,7 @@ BEGIN
     VALUES(OLD.id,OLD.tenant_id,OLD.project_id,OLD.actor_id,'revoked',NEW.revoked_by);
     RETURN NEW;
   END IF;
+  IF NOT NEW.active OR NEW.revoked_at IS NOT NULL OR NEW.revoked_by IS NOT NULL THEN RAISE EXCEPTION 'New grants must begin active and unrevoked'; END IF;
   IF NEW.granted_by IS NULL OR length(NEW.granted_by)=0 THEN RAISE EXCEPTION 'Grant issuer is required'; END IF;
   INSERT INTO native_execution_policy_grant_events(grant_id,tenant_id,project_id,actor_id,action,changed_by)
   VALUES(NEW.id,NEW.tenant_id,NEW.project_id,NEW.actor_id,'granted',NEW.granted_by);
