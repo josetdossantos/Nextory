@@ -294,34 +294,85 @@ test("adapter failure is contained and audited without leaking exception details
   assert.equal(audit.list()[0].error, "ADAPTER_EXECUTION_FAILED");
 });
 
-test("in-flight adapter continues after grant expiry: cancellation is not implemented yet", async () => {
+test("grant revocation aborts an in-flight cooperative adapter", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  const grantId = f.permissions.addGrant({
+    id: "inflight-revoke-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 5000
+  });
+  let started = false;
+  const audit = new AuditLog({ clock: () => NOW });
+  const operation = new OperationGateway({
+    permissionManager: f.permissions,
+    auditLog: audit,
+    adapters: { "sandbox.inspect": async ({ signal }) => {
+      started = true;
+      await new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+      return "should-not-complete";
+    } }
+  });
+  const bound = new IdentityBoundGateway({ identityManager: f.identity, operationGateway: operation });
+  const pending = bound.execute(principal, readRequest(), {});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(started, true);
+  assert.equal(f.permissions.revokeGrant(grantId), true);
+  const result = await pending;
+  assert.equal(result.ok, false);
+  assert.equal(result.error, "OPERATION_CANCELLED");
+  assert.equal(audit.list()[0].outcome, "cancelled");
+});
+
+test("caller abort signal cancels an in-flight adapter", async () => {
+  const f = fixture();
+  const principal = await f.identity.authenticate(claims());
+  f.permissions.addGrant({
+    id: "caller-abort-grant", actorId: "principal:test-user",
+    capability: "sandbox.inspect", resource: "sandbox:fixture",
+    access: "read", expiresAt: NOW + 5000
+  });
+  const audit = new AuditLog({ clock: () => NOW });
+  const operation = new OperationGateway({
+    permissionManager: f.permissions, auditLog: audit,
+    adapters: { "sandbox.inspect": async ({ signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }) }
+  });
+  const bound = new IdentityBoundGateway({ identityManager: f.identity, operationGateway: operation });
+  const controller = new AbortController();
+  const pending = bound.execute(principal, readRequest(), {}, { signal: controller.signal });
+  await new Promise(resolve => setImmediate(resolve));
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.ok, false);
+  assert.equal(result.error, "OPERATION_CANCELLED");
+});
+
+test("grant expiry aborts a cooperative in-flight adapter", async () => {
   let now = NOW;
-  let release;
   const identity = new IdentityManager({
     verifyProof: async proof => proof, trustedIssuers: ["nexora.test"], clock: () => now
   });
   const permissions = new PermissionManager({ clock: () => now });
   const audit = new AuditLog({ clock: () => now });
-  let started = false;
   const operation = new OperationGateway({
     permissionManager: permissions, auditLog: audit,
-    adapters: { "sandbox.inspect": async () => {
-      started = true;
-      await new Promise(resolve => { release = resolve; });
-      return "finished";
-    } }
+    adapters: { "sandbox.inspect": async ({ signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }) }
   });
   const principal = await identity.authenticate(claims());
   permissions.addGrant({
-    id: "inflight-grant", actorId: "principal:test-user",
+    id: "expiry-abort-grant", actorId: "principal:test-user",
     capability: "sandbox.inspect", resource: "sandbox:fixture",
-    access: "read", expiresAt: NOW + 1
+    access: "read", expiresAt: NOW + 40
   });
   const bound = new IdentityBoundGateway({ identityManager: identity, operationGateway: operation });
-  const pending = bound.execute(principal, readRequest(), {});
-  await Promise.resolve();
-  assert.equal(started, true);
-  now = NOW + 2;
-  release();
-  assert.equal((await pending).ok, true);
+  const result = await bound.execute(principal, readRequest(), {});
+  assert.equal(result.ok, false);
+  assert.equal(result.error, "OPERATION_CANCELLED");
+  assert.equal(audit.list()[0].outcome, "cancelled");
 });
