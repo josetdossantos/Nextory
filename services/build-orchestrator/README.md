@@ -28,7 +28,7 @@ Do not grant Administration, Secrets, or Contents write. Do not expose the App p
 3. Create a private Supabase project and run `schema.sql`. Keep the service-role key only in backend secrets.
 4. Set `NEXORA_AUTH_SECRET` to at least 32 random bytes and `NEXORA_AUTH_ISSUER` to the exact issuer identifier. Access JWTs must have matching `iss`, `aud=nexora-build-orchestrator`, a subject, integer `iat`/`exp` with a maximum 15-minute lifetime, and an HMAC-SHA256 signature using this secret.
 5. Configure optional comma-separated `NEXORA_ALLOWED_ORIGINS` if a browser client is used. Native Android clients do not need CORS.
-6. Deploy the Docker image to a trusted HTTPS container host. Restrict ingress and enable platform request limits.
+6. Build from the repository root with `docker build -f services/build-orchestrator/Dockerfile -t nexora-build-orchestrator .`. Deploy that image to a trusted HTTPS container host. Restrict ingress and enable platform request limits.
 7. Call `GET /healthz`, then authenticate and test only against a non-production debug build.
 
 ## API
