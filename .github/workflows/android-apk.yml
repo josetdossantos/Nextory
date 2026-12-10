@@ -104,10 +104,13 @@ jobs:
       - name: Verify web assets
         run: ./gradlew --no-daemon verifyWebAssets
 
-      - name: Run core and game integrity tests
+      - name: Run core, game and remote orchestrator tests
         run: |
           npm test
           npm run check
+
+      - name: Validate remote orchestrator container image
+        run: docker build --file services/build-orchestrator/Dockerfile --tag nexora-build-orchestrator:test .
 
       - name: Build debug APK
         run: ./gradlew --no-daemon clean :app:assembleDebug
