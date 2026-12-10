@@ -9,6 +9,7 @@ on:
       - 'services/build-orchestrator/src/native-execution-store.js'
       - 'services/build-orchestrator/migrations/002_native_execution.sql'
       - 'services/build-orchestrator/test/native-execution.test.js'
+      - 'services/build-orchestrator/test/native-execution-postgres.integration.test.js'
       - 'services/build-orchestrator/package.json'
       - 'services/build-orchestrator/README.md'
       - '.github/workflows/nexora-native-execution.yml'
@@ -18,8 +19,24 @@ permissions:
   contents: read
 
 jobs:
-  native-execution-contract:
+  native-execution:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora-test
+          POSTGRES_DB: nexora_native_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_native_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://nexora:nexora-test@localhost:5432/nexora_native_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,9 +44,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install Build Orchestrator dependencies
+        run: npm install --prefix services/build-orchestrator --ignore-scripts --no-audit --no-fund
       - name: Check native execution syntax
-        run: |
-          node --check services/build-orchestrator/src/native-execution.js
-          node --check services/build-orchestrator/src/native-execution-store.js
-      - name: Run native execution contract tests
-        run: node --test services/build-orchestrator/test/native-execution.test.js
+        run: npm run check --prefix services/build-orchestrator
+      - name: Run Build Orchestrator and native execution tests
+        run: npm test --prefix services/build-orchestrator
