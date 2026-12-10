@@ -127,3 +127,6 @@ The Dockerfile under `worker-images/node` is only a minimal runner image definit
 **Not production-operational yet:** the worker is a library/process prototype, not wired into `main.js` or public HTTP endpoints. A trusted workload identity/mTLS provider, immutable GitHub source provider, trusted npm-cache prefetch service, container runtime host, worker supervisor/deployment, cancellation-to-container signal handling, live log persistence, and end-to-end tests are still required. Do not expose the worker registration/lease methods to unauthenticated clients. The worker's `worker` and `tenantId` values must come from verified workload identity, never request JSON.
 
 The Node worker CI adds syntax and unit tests. Passing those tests alone does not prove Docker isolation on a production host or successful builds of real projects.
+
+
+**Multi-tenant isolation warning:** ordinary Docker containers share the host kernel and are a prototype boundary, not the final hostile-code isolation guarantee for a free public platform. Production workers should run rootless and preferably under a stronger sandbox runtime such as gVisor or Kata Containers, with disposable worker hosts/VMs, patched kernels, per-tenant quotas and an independent control plane. Do not expose a shared Docker daemon to project code.
