@@ -55,6 +55,59 @@ CREATE UNIQUE INDEX IF NOT EXISTS build_permission_active_unique_idx
   ON build_permission_grants(actor_id,project_id,target,git_ref)
   WHERE active=true;
 
+CREATE TABLE IF NOT EXISTS workflow_permission_grants (
+  id UUID PRIMARY KEY,
+  actor_id TEXT NOT NULL,
+  capability TEXT NOT NULL CHECK (capability IN ('workflow:read','workflow:logs:read')),
+  repository TEXT NOT NULL CHECK (repository='josetdossantos/Nextory'),
+  active BOOLEAN NOT NULL DEFAULT true,
+  expires_at TIMESTAMPTZ,
+  granted_by TEXT NOT NULL,
+  revoked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at TIMESTAMPTZ,
+  CHECK ((active AND revoked_at IS NULL AND revoked_by IS NULL) OR
+         (NOT active AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS workflow_permission_lookup_idx
+  ON workflow_permission_grants(actor_id,capability,repository)
+  WHERE active=true;
+CREATE UNIQUE INDEX IF NOT EXISTS workflow_permission_active_unique_idx
+  ON workflow_permission_grants(actor_id,capability,repository)
+  WHERE active=true;
+
+CREATE OR REPLACE FUNCTION audit_workflow_permission_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'Workflow permission grants must be revoked, not deleted';
+  END IF;
+  IF TG_OP='UPDATE' THEN
+    IF OLD.active=false OR NEW.active=true OR
+       NEW.actor_id IS DISTINCT FROM OLD.actor_id OR
+       NEW.capability IS DISTINCT FROM OLD.capability OR
+       NEW.repository IS DISTINCT FROM OLD.repository OR
+       NEW.expires_at IS DISTINCT FROM OLD.expires_at OR
+       NEW.granted_by IS DISTINCT FROM OLD.granted_by OR
+       NEW.revoked_by IS NULL OR NEW.revoked_at IS NULL THEN
+      RAISE EXCEPTION 'Workflow permission scope is immutable; create a new grant';
+    END IF;
+    INSERT INTO build_audit(event_id,actor_id,event_type,decision,metadata)
+    VALUES(gen_random_uuid(),NEW.revoked_by,'workflow.permission_revoked','deny',
+      jsonb_build_object('grantId',NEW.id,'actorId',NEW.actor_id,'capability',NEW.capability,'repository',NEW.repository,'revokedAt',NEW.revoked_at));
+    RETURN NEW;
+  END IF;
+  INSERT INTO build_audit(event_id,actor_id,event_type,decision,metadata)
+  VALUES(gen_random_uuid(),NEW.granted_by,'workflow.permission_granted','allow',
+    jsonb_build_object('grantId',NEW.id,'actorId',NEW.actor_id,'capability',NEW.capability,'repository',NEW.repository,'expiresAt',NEW.expires_at));
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS workflow_permission_audit ON workflow_permission_grants;
+CREATE TRIGGER workflow_permission_audit
+AFTER INSERT OR UPDATE OR DELETE ON workflow_permission_grants
+FOR EACH ROW EXECUTE FUNCTION audit_workflow_permission_change();
+
 CREATE TABLE IF NOT EXISTS build_approvals (
   id UUID PRIMARY KEY,
   request_id UUID NOT NULL REFERENCES build_requests(id) ON DELETE CASCADE,
