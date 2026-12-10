@@ -208,15 +208,22 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
             }
             PermissionManager.REQUEST_PROJECT_ANALYSIS -> {
-                permissionManager.track("project_analysis", "read_only_analysis") {
-                    val result = projectAnalyzer.analyze(uris)
-                    projectRegistry.register(
-                        pendingProjectId,
-                        if (pendingProjectId == "ninja-shobu-godot") "Ninja Shobu Godot" else "NEXORA Android",
+                runCatching {
+                    permissionManager.track("project_analysis", "read_only_analysis") {
+                        val result = projectAnalyzer.analyze(uris)
+                        projectRegistry.register(
+                            pendingProjectId,
+                            if (pendingProjectId == "ninja-shobu-godot") "Ninja Shobu Godot" else "NEXORA Android",
+                            result
+                        )
+                        permissionManager.audit("project_registry", "project_metadata_registered")
                         result
-                    )
-                    permissionManager.audit("project_registry", "project_metadata_registered")
-                    runOnUiThread { publishAnalysis(result) }
+                    }
+                }.onSuccess { result ->
+                    publishAnalysis(result)
+                }.onFailure {
+                    permissionManager.audit("project_analysis", "analysis_failed")
+                    Toast.makeText(this, "Não foi possível analisar os arquivos selecionados. Consulte a auditoria.", Toast.LENGTH_LONG).show()
                 }
             }
         }
