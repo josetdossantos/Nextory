@@ -19,14 +19,14 @@ function openZip(buffer) {
 export function createGitHubCommitSourceProvider({ github, maxArchiveBytes = 100 * 1024 * 1024 } = {}) {
   if (!github?.downloadSourceArchive) throw new Error("GitHub App source archive adapter is required.");
   return Object.freeze({
-    async materialize({ repository, commitSha, destination }) {
-      if (repository !== "josetdossantos/Nextory" || !/^[a-f0-9]{40}$/i.test(commitSha)) {
+    async materialize({ repository, ref, commitSha, destination }) {
+      if (repository !== "josetdossantos/Nextory" || typeof ref !== "string" || !/^[a-f0-9]{40}$/i.test(commitSha)) {
         throw new Error("Only the allowlisted repository and immutable full commit SHA are accepted.");
       }
       const root = resolve(destination);
       const rootInfo = await lstat(root);
       if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink() || (await readdir(root)).length !== 0) throw new Error("Source destination must be a real empty directory.");
-      const archive = await github.downloadSourceArchive({ repository, commitSha: commitSha.toLowerCase(), maxBytes: maxArchiveBytes });
+      const archive = await github.downloadSourceArchive({ repository, ref, commitSha: commitSha.toLowerCase(), maxBytes: maxArchiveBytes });
       if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > maxArchiveBytes) throw new Error("GitHub source archive is invalid or exceeds its size limit.");
       const zip = await openZip(archive);
       return await new Promise((resolvePromise, reject) => {
