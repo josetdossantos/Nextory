@@ -101,7 +101,8 @@ export function createWorkflowManager({ identityProvider, github, store, maxLogC
     async getWorkflowJobLogs({ credential, jobId }) {
       const actor = await authorize(credential, "workflow:logs:read");
       positiveInteger(jobId, "jobId");
-      const result = await github.getWorkflowJobLogs({ jobId, maxChars: maxLogChars });
+      const raw = await github.getWorkflowJobLogs({ jobId, maxChars: maxLogChars });
+      const result = redactLogs(raw.text, maxLogChars);
       await audit(actor, "workflow.logs_read", { jobId, truncated: result.truncated, returnedLength: result.text.length });
       return result;
     }
