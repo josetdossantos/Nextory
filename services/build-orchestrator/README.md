@@ -72,6 +72,7 @@ GRANT SELECT ON build_permission_grants TO nexora_runtime;
 GRANT SELECT, INSERT, UPDATE ON native_jobs TO nexora_runtime;
 GRANT SELECT, INSERT, UPDATE ON native_workers TO nexora_runtime;
 GRANT SELECT, INSERT ON native_job_events TO nexora_runtime;
+GRANT SELECT ON native_execution_policy_grants, native_execution_policy_grant_events TO nexora_runtime;
 GRANT USAGE, SELECT ON SEQUENCE build_audit_sequence_seq TO nexora_runtime;
 ```
 
@@ -161,3 +162,6 @@ Runtime database role must have SELECT on `native_execution_policy_grants` and n
 ### Current integration boundary
 
 The source adapter is restricted to this repository, and the user identity provider still requires its configured subject allowlist. No worker token issuer/agent, secret manager integration, runner image, trusted npm-cache seeding service, container host, deployment manifest or real end-to-end environment is provisioned by these commits. The API and worker must not be enabled in production until CI, PostgreSQL integration tests, OIDC tests and a real isolated Node job all pass.
+
+
+Native execution grants and their event history are provisioned/revoked only by a separate governance database identity. The runtime role receives read-only access; do not grant it write access to these two tables.
