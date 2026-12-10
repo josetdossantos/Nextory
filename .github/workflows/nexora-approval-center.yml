@@ -1,0 +1,29 @@
+name: NEXORA Approval Center CI
+
+on:
+  push:
+    branches:
+      - feat/nexora-build-center-agent-manager
+    paths:
+      - 'services/nexora-approval-center/**'
+      - 'test/approval-center.test.js'
+      - '.github/workflows/nexora-approval-center.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  approval-center:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check syntax
+        run: node --check services/nexora-approval-center/src/approval-center.js
+      - name: Run Approval Center tests
+        run: node --test test/approval-center.test.js
