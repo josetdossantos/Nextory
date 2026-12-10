@@ -21,13 +21,13 @@ export class SupabaseBuildStore {
   }
 
   async insertOrGet(record) {
-    const inserted = await this.call('build_requests?on_conflict=idempotency_key', {
+    const inserted = await this.call('build_requests?on_conflict=owner_sub,idempotency_key', {
       method: 'POST',
       headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
       body: JSON.stringify(record)
     });
     if (inserted.length) return { record: inserted[0], inserted: true };
-    const existing = await this.call(`build_requests? idempotency_key=eq.${encodeURIComponent(record.idempotency_key)}&select=*`.replace('? ', '?'));
+    const existing = await this.call(`build_requests?owner_sub=eq.${encodeURIComponent(record.owner_sub)}&idempotency_key=eq.${encodeURIComponent(record.idempotency_key)}&select=*`);
     if (!existing.length) throw new Error('idempotency_record_not_found');
     return { record: existing[0], inserted: false };
   }
