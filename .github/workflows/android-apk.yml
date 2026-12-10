@@ -1,5 +1,9 @@
 name: NEXORA Android — build, tests and APK
-run-name: NEXORA ${{ inputs.project_id || 'all-projects' }} • ${{ inputs.request_id || github.sha }}
+run-name: Ninja Shobu / NEXORA • ${{ inputs.project_id || 'game-validation' }} • ${{ inputs.request_id || github.sha }}
+
+concurrency:
+  group: android-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
@@ -37,7 +41,7 @@ on:
       - 'services/build-orchestrator/**'
       - 'docs/NEXORA_STUDIO_EXECUTION_ARCHITECTURE.md'
   push:
-    branches: [ main, feat/ninja-shobu-godot4-foundation, feat/ninja-shobu-next-architecture ]
+    branches: [ main, feat/ninja-shobu-godot4-foundation ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
@@ -57,7 +61,7 @@ permissions:
 
 jobs:
   build-and-verify:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.project_id == 'nexora' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.project_id == 'nexora') || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
       - name: Validate immutable dispatch input
