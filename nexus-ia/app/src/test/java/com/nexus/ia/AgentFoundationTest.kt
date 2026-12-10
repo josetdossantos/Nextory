@@ -23,6 +23,15 @@ class AgentFoundationTest {
         )))
     }
 
+    @Test fun foundationRegistersSevenOfflineRoles() {
+        val registry = AgentRegistry.foundationDefaults()
+        assertEquals(7, registry.list().size)
+        assertTrue(registry.supports("researcher.local", AgentCapability.RESEARCH))
+        assertTrue(registry.supports("qa.local", AgentCapability.RUN_LOCAL_TESTS))
+        assertTrue(registry.supports("coordinator.local", AgentCapability.COORDINATE))
+        assertTrue(registry.list().all { it.trust == AgentTrust.LOCAL_DETERMINISTIC })
+    }
+
     @Test fun registryRejectsDuplicateIdsAndUnknownCapabilities() {
         val registry = registry()
         assertFalse(registry.register(AgentDescriptor(
