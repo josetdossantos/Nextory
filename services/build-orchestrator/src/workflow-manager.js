@@ -1,15 +1,16 @@
 const OWNER = "josetdossantos";
 const REPO = "Nextory";
 const REPOSITORY = `${OWNER}/${REPO}`;
+import { OrchestratorError } from "./core.js";
 
 function positiveInteger(value, name) {
-  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer.`);
+  if (!Number.isSafeInteger(value) || value <= 0) throw new OrchestratorError("INVALID_WORKFLOW_ID", `${name} must be a positive integer.`);
   return value;
 }
 
 function pageArgs({ page = 1, perPage = 50 } = {}) {
-  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw new Error("Page is outside the supported range.");
-  if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) throw new Error("perPage must be between 1 and 100.");
+  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw new OrchestratorError("INVALID_PAGINATION", "Page is outside the supported range.");
+  if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) throw new OrchestratorError("INVALID_PAGINATION", "perPage must be between 1 and 100.");
   return { page, per_page: perPage };
 }
 
@@ -68,10 +69,10 @@ export function createWorkflowManager({ identityProvider, github, store, maxLogC
       const actor = await authorize(credential);
       if (workflowId !== undefined) positiveInteger(workflowId, "workflowId");
       if (branch !== undefined && (typeof branch !== "string" || branch.length < 1 || branch.length > 255)) {
-        throw new Error("branch is invalid.");
+        throw new OrchestratorError("INVALID_BRANCH_FILTER", "branch is invalid.");
       }
       const allowedStatuses = new Set(["queued", "in_progress", "completed", "requested", "waiting", "pending"]);
-      if (status !== undefined && !allowedStatuses.has(status)) throw new Error("status is invalid.");
+      if (status !== undefined && !allowedStatuses.has(status)) throw new OrchestratorError("INVALID_STATUS_FILTER", "status is invalid.");
       const result = await github.listWorkflowRuns({
         ...(workflowId === undefined ? {} : { workflowId }),
         ...(branch === undefined ? {} : { branch }),
