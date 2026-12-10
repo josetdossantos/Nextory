@@ -93,7 +93,7 @@ The scheduler is not yet exposed as public HTTP endpoints and is not wired to a 
 
 ### Phase A boundary / remaining work
 
-No worker process, VM/container isolation, scheduler loop deployment, network sandbox, live logs, cancellation signal delivery, artifact upload from native workers, or native job UI exists yet. The existing GitHub Actions adapter remains the only build executor. PostgreSQL-backed queue integration tests and multi-worker race tests must pass before Phase A is accepted. Do not mark native execution implemented or production-ready based on the scheduler contract alone.
+At the Phase A baseline there was no worker process or container isolation. Phase B now adds a Docker-backed Node.js worker prototype described below; it is not yet deployed or connected to the service. Scheduler loop deployment, authenticated worker endpoints, live-log persistence, cancellation signal delivery, artifact upload from native workers, and native job UI remain absent. The existing GitHub Actions adapter remains the only integrated build executor. PostgreSQL-backed queue integration tests and multi-worker race tests must pass before Phase A is accepted. Do not mark native execution implemented or production-ready based on the scheduler contract alone.
 
 ## Phase B — isolated Node.js worker prototype
 
