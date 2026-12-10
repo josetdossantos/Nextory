@@ -42,6 +42,7 @@ export class PermissionManager {
   #grants = [];
   #approvals = new Map();
   #consumedApprovals = new Set();
+  #revocationListeners = new Set();
   #clock;
 
   constructor({ clock = () => Date.now() } = {}) {
@@ -68,11 +69,24 @@ export class PermissionManager {
     return normalized.id;
   }
 
+  subscribeRevocations(listener) {
+    if (typeof listener !== "function") throw new TypeError("Listener must be a function");
+    this.#revocationListeners.add(listener);
+    return () => this.#revocationListeners.delete(listener);
+  }
+
   revokeGrant(grantId) {
     if (!nonEmpty(grantId)) return false;
-    const before = this.#grants.length;
+    const revoked = this.#grants.filter(grant => grant.id === grantId);
+    if (revoked.length === 0) return false;
     this.#grants = this.#grants.filter(grant => grant.id !== grantId);
-    return this.#grants.length !== before;
+    for (const grant of revoked) {
+      for (const listener of this.#revocationListeners) {
+        try { listener(Object.freeze({ grantId: grant.id, actorId: grant.actorId })); }
+        catch { /* revocation must not be rolled back by observers */ }
+      }
+    }
+    return true;
   }
 
   registerApproval(approval) {
@@ -120,7 +134,7 @@ export class PermissionManager {
       request.access === "execute";
 
     if (!approvalRequired) {
-      return { allowed: true, code: "AUTHORIZED", grantId: grant.id };
+      return { allowed: true, code: "AUTHORIZED", grantId: grant.id, expiresAt: grant.expiresAt };
     }
 
     const approval = request.approvalId
@@ -163,7 +177,7 @@ export class PermissionManager {
     }
 
     this.#consumedApprovals.add(approval.id);
-    return { allowed: true, code: "AUTHORIZED_WITH_APPROVAL", grantId: grant.id };
+    return { allowed: true, code: "AUTHORIZED_WITH_APPROVAL", grantId: grant.id, expiresAt: grant.expiresAt };
   }
 
   #validateRequest(request) {
