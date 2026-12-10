@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresAuthorizationStore } from "../src/postgres-authorization-store.js";
@@ -82,6 +81,8 @@ test("revocation and consumed approval survive process restart", {skip: !enabled
   assert.equal(await restarted.isPrincipalRevoked(tenant, principal), true);
   assert.equal(await restarted.consumeApproval({tenantId:tenant,approvalId,operationDigest:digest}), null);
   await restarted.close();
+  const independentProcessState = await runStateWorker(tenant, principal, grantId);
+  assert.deepEqual(independentProcessState, { principalRevoked: true, grantActive: false });
 });
 
 test("transaction rollback keeps grant state and audit atomic", {skip: !enabled}, async () => {
