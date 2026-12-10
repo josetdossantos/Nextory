@@ -18,6 +18,7 @@ on:
       - 'services/build-orchestrator/src/github-source-provider.js'
       - 'services/build-orchestrator/test/native-execution-server.test.js'
       - 'services/build-orchestrator/test/github-source-provider.test.js'
+      - 'services/build-orchestrator/test/native-execution-e2e.test.js'
       - 'services/build-orchestrator/migrations/003_native_execution_policy.sql'
       - 'services/build-orchestrator/worker-images/node/**'
       - 'services/build-orchestrator/test/node-worker.test.js'
@@ -58,6 +59,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Build disposable Node runner image for the real sandbox test
+        run: |
+          docker build --build-arg NODE_BASE_IMAGE=node:20-bookworm-slim -f services/build-orchestrator/worker-images/node/Dockerfile -t nexora-node-e2e:ci .
+          IMAGE_ID=$(docker image inspect --format='{{.Id}}' nexora-node-e2e:ci)
+          echo "NEXORA_DOCKER_E2E_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
       - name: Install Build Orchestrator dependencies
         run: npm install --prefix services/build-orchestrator --ignore-scripts --no-audit --no-fund
       - name: Check native execution syntax
