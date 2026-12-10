@@ -30,6 +30,7 @@ export class IsolatedWorkerSupervisor {
       const child = spawn(process.execPath, [entry], {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
+        detached: process.platform !== "win32",
         env: { PATH: process.env.PATH ?? "", NODE_ENV: "production", ...this.#workerEnv }
       });
       let stdout = "";
@@ -39,11 +40,16 @@ export class IsolatedWorkerSupervisor {
       const finishError = (code, message) => {
         if (settled) return;
         abortCode = code;
-        child.kill("SIGKILL");
+        if (process.platform !== "win32" && child.pid) {
+          try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+        } else {
+          child.kill("SIGKILL");
+        }
       };
       const onAbort = () => finishError("WORKER_ABORTED", "Worker cancelled");
       const timer = setTimeout(() => finishError("WORKER_TIMEOUT", "Worker timed out"), timeoutMs);
       signal?.addEventListener("abort", onAbort, { once:true });
+      if (signal?.aborted) onAbort();
 
       child.stdout.on("data", chunk => {
         stdout += chunk.toString();
