@@ -1,9 +1,9 @@
-name: NEXORA Android — build, tests and APK
-run-name: Ninja Shobu / NEXORA • ${{ inputs.project_id || 'game-validation' }} • ${{ inputs.request_id || github.sha }}
+name: Ninja Shobu Android Validation
+run-name: Ninja Shobu Android • ${{ inputs.project_id || 'game-validation' }} • ${{ inputs.request_id || github.sha }}
 
 concurrency:
-  group: android-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ninja-shobu-android-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
