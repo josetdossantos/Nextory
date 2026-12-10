@@ -69,7 +69,7 @@ func _run() -> void:
 	assert(restored_game.current_mana == 75, "Mana salva acima do limite inicial foi truncada durante a restauração")
 	assert(restored_game.gold == expected_gold, "Ouro não sobreviveu ao ciclo salvar/carregar")
 	assert(restored_game.equipment_manager.inventory.size() == expected_inventory_size, "Inventário não sobreviveu ao ciclo salvar/carregar")
-	assert(restored_game.equipment_manager.equipped == game_equipment_snapshot, "Equipamento não sobreviveu ao ciclo salvar/carregar")
+	assert(restored_game.equipment_manager.make_snapshot() == game_equipment_snapshot, "Equipamento/inventário não sobreviveram ao ciclo salvar/carregar")
 	restored_game.queue_free()
 	await process_frame
 	print("NINJA_SHOBU_GAMEPLAY_RPG_INTEGRATION_TEST: PASS")
