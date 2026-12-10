@@ -95,30 +95,28 @@ export function createNodeWorker({
   let active = false;
   async function execute(job) {
     let directory;
+    let leaseHeartbeat;
     try {
       if (job.template !== "node-test-v1") throw new NodeWorkerError("UNSUPPORTED_TEMPLATE", "This worker only accepts node-test-v1.");
       if (job.input?.packageManager !== "npm" || !SCRIPT_NAME.test(job.input?.script ?? "")) {
         throw new NodeWorkerError("INVALID_NODE_CONTRACT", "Node worker requires npm and an allowlisted script name.");
       }
       directory = await mkdtemp(join(tmpdir(), "nexora-node-job-"));
+      leaseHeartbeat = setInterval(() => {
+        scheduler.heartbeat({ workerId: worker.id, jobId: job.id, leaseToken: job.leaseToken })
+          .catch(error => onResult({ jobId: job.id, status: "lease_heartbeat_failed", error: error.message }));
+      }, 20000);
       await sourceProvider.materialize({
         repository: job.repository,
         commitSha: job.commitSha,
         destination: directory
       });
-      const leaseHeartbeat = setInterval(() => {
-        scheduler.heartbeat({ workerId: worker.id, jobId: job.id, leaseToken: job.leaseToken })
-          .catch(error => onResult({ jobId: job.id, status: "lease_heartbeat_failed", error: error.message }));
-      }, 20000);
-      let result;
-      try {
-        result = await sandbox.run({
-          sourceDirectory: directory,
-          script: job.input.script,
-          timeoutSeconds: job.timeoutSeconds,
-          onLog: entry => onLog({ jobId: job.id, ...entry })
-        });
-      } finally { clearInterval(leaseHeartbeat); }
+      const result = await sandbox.run({
+        sourceDirectory: directory,
+        script: job.input.script,
+        timeoutSeconds: job.timeoutSeconds,
+        onLog: entry => onLog({ jobId: job.id, ...entry })
+      });
       const timedOut = result.timedOut === true;
       const exitCode = timedOut ? 124 : result.exitCode;
       const status = exitCode === 0 ? "succeeded" : "failed";
@@ -143,6 +141,7 @@ export function createNodeWorker({
         throw finishError;
       }
     } finally {
+      if (leaseHeartbeat) clearInterval(leaseHeartbeat);
       if (directory) await rm(directory, { recursive: true, force: true });
     }
   }
