@@ -5,6 +5,7 @@ const CAMERA_SCRIPT = preload("res://scripts/camera/camera_controller.gd")
 const TARGET_SCRIPT = preload("res://scripts/camera/camera_target_manager.gd")
 const CINEMATIC_SCRIPT = preload("res://scripts/camera/cinematic_controller.gd")
 const ENEMY_SCRIPT = preload("res://scripts/camera/test_enemy.gd")
+const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
@@ -17,6 +18,8 @@ var animation_player: AnimationPlayer
 var enemies: Array[CharacterBody3D] = []
 var status_label: Label
 var look_touch_id := -1
+var mobile_controls: Control
+var mobile_move := Vector2.ZERO
 
 func _ready() -> void:
 	_build_arena()
@@ -26,6 +29,23 @@ func _ready() -> void:
 	_build_cinematic_system()
 	_build_interface()
 	set_process_unhandled_input(true)
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player) or cinematic_controller.active_animation != &"":
+		return
+	var keyboard := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var movement := mobile_move if mobile_move.length() > 0.05 else keyboard
+	var direction := Vector3(movement.x, 0.0, movement.y).rotated(Vector3.UP, camera_controller.yaw)
+	if direction.length_squared() > 0.001:
+		direction = direction.normalized()
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+	player.velocity.x = direction.x * 4.2
+	player.velocity.z = direction.z * 4.2
+	if not player.is_on_floor():
+		player.velocity.y -= 22.0 * delta
+	else:
+		player.velocity.y = 0.0
+	player.move_and_slide()
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(target_manager) and is_instance_valid(target_manager.current_target):
@@ -255,3 +275,32 @@ func _build_interface() -> void:
 	intro_button.text = "Reproduzir introdução"
 	intro_button.pressed.connect(func(): cinematic_controller.play_intro())
 	column.add_child(intro_button)
+
+	var target_button := Button.new()
+	target_button.text = "Selecionar alvo"
+	target_button.pressed.connect(func(): target_manager.select_best_target())
+	column.add_child(target_button)
+	var cycle_button := Button.new()
+	cycle_button.text = "Alternar inimigo"
+	cycle_button.pressed.connect(func(): target_manager.cycle_target(1))
+	column.add_child(cycle_button)
+
+	mobile_controls = Control.new()
+	mobile_controls.name = "MobileControls"
+	mobile_controls.set_script(MOBILE_CONTROLS_SCRIPT)
+	mobile_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mobile_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(mobile_controls)
+	mobile_controls.move_changed.connect(_on_mobile_move_changed)
+	mobile_controls.look_dragged.connect(_on_mobile_look_dragged)
+	mobile_controls.attack_pressed.connect(_on_mobile_attack)
+
+func _on_mobile_move_changed(value: Vector2) -> void:
+	mobile_move = value
+
+func _on_mobile_look_dragged(delta_pixels: Vector2) -> void:
+	camera_controller.add_look_delta(delta_pixels)
+
+func _on_mobile_attack() -> void:
+	if is_instance_valid(target_manager.current_target):
+		target_manager.current_target.take_damage(25)
