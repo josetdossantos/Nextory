@@ -25,7 +25,7 @@
 ## Estado do backend Remote Build Orchestrator
 
 O primeiro serviço está implementado em `services/build-orchestrator/`:
-- API Node 20 com `GET /healthz`, `POST /v1/build-requests` e `GET /v1/build-requests/{id}`.
+- API Node 20 com `GET /healthz`, `POST /v1/build-requests` e `GET /v1/build-requests/{id}`; consulta também estados dos jobs e metadados de artefatos.
 - JWT HS256 validado com comparação constante, audiência dedicada, expiração e limitação de taxa por sujeito.
 - GitHub App com JWT RS256 e token de instalação de curta duração; permissões necessárias: Contents read e Actions write.
 - Supabase PostgREST com persistência, RLS habilitado e chave service-role exclusivamente no servidor.
