@@ -64,7 +64,7 @@ export class OperationGateway {
     if (callerSignal?.aborted) abortFromCaller();
     else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
 
-    const remainingMs = Math.max(0, decision.expiresAt - Date.now());
+    const remainingMs = Math.max(0, decision.expiresInMs ?? 0);
     const expiryTimer = setTimeout(() => controller.abort(new Error("Permission expired")), remainingMs);
     const unsubscribe = this.#permissionManager.subscribeRevocations?.(event => {
       if (event.grantId === decision.grantId) controller.abort(new Error("Permission revoked"));
