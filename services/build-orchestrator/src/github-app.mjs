@@ -26,7 +26,8 @@ export class GitHubAppClient {
     if (this.cachedToken && this.cachedToken.expiresAt > Date.now() + 60_000) return this.cachedToken.value;
     const response = await this.fetch(`https://api.github.com/app/installations/${this.installationId}/access_tokens`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${this.createAppJwt()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+      headers: { Authorization: `Bearer ${this.createAppJwt()}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: JSON.stringify({ repository_names: [this.repository.split('/')[1]], permissions: { actions: 'write', contents: 'read' } })
     });
     if (!response.ok) throw new Error(`github_installation_token_failed_${response.status}`);
     const data = await response.json();
