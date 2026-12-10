@@ -265,6 +265,8 @@ jobs:
 
       - name: Test modular equipment slots
         run: godot --headless --path ninja-shobu-godot --script res://tests/test_equipment_manager.gd
+      - name: Test graphics settings and persistence
+        run: godot --headless --path ninja-shobu-godot --script res://tests/test_game_settings.gd
 
       - name: Verify Godot export templates
         run: |
