@@ -60,7 +60,7 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 <article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Auditoria local e seletor de arquivos por ação explícita. A política central ainda precisa evoluir para autorização tipada, escopo e expiração.</p><span class="pill">Base implementada</span></article>
 <article class="card"><h2>🧪 Testing Lab</h2><p class="muted">A integração atual usa testes Node, testes headless Godot e validação de build na CI. A execução de código arbitrário no celular permanece bloqueada.</p><span class="pill">Testes via CI</span></article>
 <article class="card"><h2>🧩 Asset Studio</h2><p class="muted">Inspeciona metadados de PNG/JPEG/WebP, glTF/GLB, OBJ e MTL: dimensões, malhas, materiais, animações, rigs e referências. Não altera nem importa arquivos.</p><span class="pill">Inspeção local</span></article>
-<article class="card"><h2>🤖 AI Agent Manager</h2><p class="muted">Arquitetura planejada para agentes com tarefas, ferramentas, escopos e auditoria. A coordenação autônoma ainda não está conectada a um provedor de agentes.</p><span class="pill">Em desenvolvimento</span></article>
+<article class="card"><h2>🤖 AI Agent Manager</h2><p class="muted">Cria um plano local de seis funções especializadas, com dependências, permissões e aprovações. Ainda não executa agentes LLM.</p><div class="actions"><button onclick="createAgentPlan()">Planejar equipe</button></div><div id="agentPlanStatus" class="status" aria-live="polite">Nenhum plano criado.</div><span class="pill">Orquestrador local</span></article>
 <article class="card"><h2>📈 Performance Lab</h2><p class="muted">O Godot já possui presets e telemetria básica; falta aplicar escalonamento real de resolução e qualidade e expor medições no Studio.</p><span class="pill">Base parcial</span></article>
 <article class="card"><h2>☁️ Remote Build Orchestrator</h2><p class="muted">A fila local ainda não dispara workflows. Requer backend confiável e GitHub App; credenciais nunca serão armazenadas no APK.</p><span class="pill">Backend necessário</span></article>
 <article class="card"><h2>📦 APK Manager</h2><p class="muted">Selecione um APK para verificar tamanho, estrutura ZIP, presença de AndroidManifest.xml e classes.dex e calcular SHA-256. A assinatura criptográfica continua sendo validada pela CI com apksigner.</p><div class="actions"><button onclick="NativeApp.verifySelectedApk()">Inspecionar APK</button></div><div id="artifactStatus" class="status" aria-live="polite">Nenhum APK inspecionado.</div><span class="pill">Integridade local</span></article>
@@ -96,6 +96,16 @@ function analyzeProject(){
   }
   status.textContent='Abra o seletor do Android e escolha somente os arquivos que deseja analisar.';
   NativeApp.selectProjectFiles(project);
+}
+function createAgentPlan(){
+  const project=document.getElementById("buildProject").value;
+  const status=document.getElementById("agentPlanStatus");
+  if(!window.NativeApp || typeof NativeApp.planAgentWorkflow!=="function"){
+    status.textContent="Bridge Android indisponível. Nenhum plano foi criado.";
+    return;
+  }
+  status.textContent="Montando plano de tarefas com permissões delimitadas…";
+  NativeApp.planAgentWorkflow(project);
 }
 function generateGameScript(){
   const id=document.getElementById("gameTemplate").value;
