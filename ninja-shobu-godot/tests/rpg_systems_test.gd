@@ -50,5 +50,21 @@ func _run() -> void:
 	assert(spawn.schedule_respawn("forest", "warden", spawn_script.MonsterKind.MINI_BOSS, {"level": 8}, 200.0), "Respawn do mini boss falhou")
 	assert(is_equal_approx(spawn.get_seconds_remaining("forest", "warden", 200.0), 300.0), "Mini boss deve aguardar cinco minutos")
 	assert(not spawn.schedule_respawn("chapter_1", "chapter_boss", spawn_script.MonsterKind.CHAPTER_BOSS, {}, 0.0), "Chefe de capítulo não deve renascer")
+
+	var save_script := load("res://scripts/save/save_manager.gd")
+	var save_manager = save_script.new()
+	root.add_child(save_manager)
+	save_manager.save_path = "user://ninja_shobu_contract_test.json"
+	assert(save_manager.save_game({"level": 2, "gold": 50}), "Save inicial falhou")
+	assert(int(save_manager.load_game().get("gold", 0)) == 50, "Load do save falhou")
+	assert(save_manager.save_game({"level": 3, "gold": 90}), "Atualização do save falhou")
+	var corrupted := FileAccess.open(save_manager.save_path, FileAccess.WRITE)
+	corrupted.store_string("{broken")
+	corrupted.close()
+	assert(int(save_manager.load_game().get("gold", 0)) == 50, "Backup não recuperou o save corrompido")
+	for suffix in ["", ".bak", ".tmp"]:
+		var test_path: String = save_manager.save_path + suffix
+		if FileAccess.file_exists(test_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
 	print("NINJA_SHOBU_RPG_SYSTEMS_TEST: PASS")
 	quit(0)
