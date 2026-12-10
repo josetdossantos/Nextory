@@ -44,7 +44,7 @@ export class PostgresNativeExecutionStore {
       if(active.rows[0].n>=worker.rows[0].max_concurrency){await client.query("ROLLBACK");return null;}
       const jobs=await client.query(
         `SELECT * FROM native_jobs WHERE tenant_id=$1 AND status='queued' AND template=ANY($2::text[])
-         AND attempt<max_attempts ORDER BY priority DESC,queued_at ASC FOR UPDATE SKIP LOCKED LIMIT 1`,
+         AND attempt<max_attempts ORDER BY priority DESC,queued_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED`,
         [tenantId,cap]);
       if(!jobs.rowCount){await client.query("COMMIT");return null;}
       const job=jobs.rows[0];
@@ -75,7 +75,7 @@ export class PostgresNativeExecutionStore {
     try{
       await client.query("BEGIN");
       const expired=await client.query(
-        "SELECT * FROM native_jobs WHERE status IN ('leased','running') AND lease_expires_at<=now() ORDER BY lease_expires_at ASC FOR UPDATE SKIP LOCKED LIMIT $1",
+        "SELECT * FROM native_jobs WHERE status IN ('leased','running') AND lease_expires_at<=now() ORDER BY lease_expires_at ASC LIMIT $1 FOR UPDATE SKIP LOCKED",
         [limit]);
       const results=[];
       for(const job of expired.rows){
