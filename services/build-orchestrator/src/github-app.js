@@ -8,11 +8,11 @@ const WORKFLOW="android-apk.yml";
 export function createGitHubAppAdapter({appId,privateKey,installationId}) {
   if (!appId || !privateKey || !installationId) throw new Error("GitHub App configuration is incomplete.");
   const auth=createAppAuth({appId,privateKey,installationId});
-  async function client() {
+  async function client(permissions={actions:"read"}) {
     const result=await auth({
       type:"installation",
       repositoryNames:[REPO],
-      permissions:{actions:"write"}
+      permissions
     });
     if (!result.token || !result.expiresAt) throw new Error("GitHub App did not issue a temporary installation token.");
     return {octokit:new Octokit({auth:result.token}),token:result.token};
@@ -53,7 +53,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
       return Buffer.concat(chunks,total);
     },
     async downloadArtifactZip({runId,artifactName,maxBytes=250*1024*1024}) {
-      const {octokit,token}=await client();
+      const {octokit,token}=await client({actions:"read"});
       const {data}=await octokit.rest.actions.listWorkflowRunArtifacts({owner:OWNER,repo:REPO,run_id:runId,per_page:100});
       const artifact=data.artifacts.find(x=>x.name===artifactName && x.expired===false);
       if (!artifact) throw new Error("Expected artifact is missing or expired.");
