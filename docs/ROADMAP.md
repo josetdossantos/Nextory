@@ -51,7 +51,17 @@ Exit gate: demonstrate a controlled repair on a disposable test project, includi
 - [ ] Add voice interface behind explicit microphone permission.
 - [ ] Validate APK installation and operation on physical devices.
 
-## Phase 6 — Advanced capabilities
+## Phase 6 — Web Studio
+- [ ] Add read-only web-project inventory and framework detection.
+- [ ] Add accessibility, performance, SEO, dependency, and security reports.
+- [ ] Add reviewed templates and diff-based web project generation.
+- [ ] Add isolated web builds/tests and browser validation through Operation Gateway.
+- [ ] Add approval-gated deployment adapters, starting with GitHub Pages.
+- [ ] Integrate a guided Web Studio workspace into NEXORA clients.
+
+See [NEXORA Web Studio](WEB_STUDIO.md) for engineering standards, architecture, gates, and the LEONIDA pilot findings.
+
+## Phase 7 — Advanced capabilities
 - [ ] Local model support and provider routing.
 - [ ] Broader operating-system and application diagnostics.
 - [ ] Supported recovery workflows.
