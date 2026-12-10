@@ -45,7 +45,7 @@ export function createNativeExecutionScheduler({store,authorize,now=()=>new Date
   if(!store || typeof authorize!=="function") throw new Error("Native scheduler requires a persistent store and authorization function.");
   if(!Number.isInteger(leaseSeconds)||leaseSeconds<15||leaseSeconds>300) throw new Error("Lease duration must be 15..300 seconds.");
   async function enqueue({actor,input}) {
-    if(!actor?.id || actor.id!==input?.actorId || actor.active!==true) throw new NativeExecutionError("UNAUTHENTICATED","Trusted active actor identity is required.",401);
+    if(!actor?.id || actor.id!==input?.actorId || actor.active!==true || actor.tenantId!==input?.tenantId) throw new NativeExecutionError("UNAUTHENTICATED","Trusted active actor and matching tenant identity are required.",401);
     const job=validateNativeJob(input);
     const decision=await authorize({actor,capability:"build:execute",tenantId:job.tenantId,projectId:job.projectId,resource:job.repository,scope:{ref:job.ref,commitSha:job.commitSha,template:job.template}});
     if(decision?.allow!==true) throw new NativeExecutionError("PERMISSION_DENIED","Tenant/project policy denied this execution.",403);
