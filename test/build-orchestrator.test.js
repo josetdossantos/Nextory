@@ -287,5 +287,5 @@ test('remote orchestrator deployment assets exclude credentials and persist requ
   assert.ok(schema.includes('unique (owner_sub, idempotency_key)'));
   assert.ok(schema.includes('enable row level security'));
   assert.ok(envExample.includes('GITHUB_APP_PRIVATE_KEY='));
-  assert.ok(readme.includes('not bundled in the Android APK'));
+  assert.ok(readme.includes('never receives a GitHub token'));
 });
