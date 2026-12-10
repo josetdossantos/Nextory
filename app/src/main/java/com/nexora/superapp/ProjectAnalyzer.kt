@@ -83,10 +83,7 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             readable++
             if (name == "project.godot") {\n                godotProject = true\n                if (text.contains("run/main_scene")) mainScene = true\n            }
             if (extension == "gd") gdScripts++
-            if (extension == "tscn") {
-                scenes++
-                if (text.contains("run/main_scene")) mainScene = true
-            }
+            if (extension == "tscn") scenes++
             findings.put(JSONObject()
                 .put("file", safeName(name))
                 .put("status", "read_only_analyzed")
