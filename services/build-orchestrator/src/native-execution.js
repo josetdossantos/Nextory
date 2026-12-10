@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const NATIVE_TEMPLATES = Object.freeze({
   "node-test-v1": Object.freeze({ version: 1, platform: "linux-amd64", network: "deny-by-default" }),
@@ -62,7 +62,19 @@ export function createNativeExecutionScheduler({store,authorize,now=()=>new Date
     const result=await store.leaseNext({workerId:worker.id,tenantId,leaseTokenHash:sha256(leaseToken),leaseSeconds,workerStaleSeconds});
     return result?{...result,leaseToken}:null;
   }
-  async function heartbeatWorker({worker,tenantId}) {\n    if(!worker?.id||!safeId(tenantId)) throw new NativeExecutionError("INVALID_WORKER","Authenticated worker identity is required.");\n    return store.heartbeatWorker({workerId:worker.id,tenantId});\n  }\n  async function setWorkerStatus({worker,tenantId,status}) {\n    if(!worker?.id||!safeId(tenantId)||!["online","draining","offline"].includes(status)) throw new NativeExecutionError("INVALID_WORKER_STATUS","Worker status is invalid.");\n    return store.setWorkerStatus({workerId:worker.id,tenantId,status});\n  }\n  async function reapExpiredLeases({limit=50}={}) {\n    if(!Number.isInteger(limit)||limit<1||limit>500) throw new NativeExecutionError("INVALID_REAPER_LIMIT","Reaper limit must be 1..500.");\n    return store.reapExpiredLeases({limit});\n  }\n  async function heartbeat({workerId,jobId,leaseToken}) {
+  async function heartbeatWorker({worker,tenantId}) {
+    if(!worker?.id||!safeId(tenantId)) throw new NativeExecutionError("INVALID_WORKER","Authenticated worker identity is required.");
+    return store.heartbeatWorker({workerId:worker.id,tenantId});
+  }
+  async function setWorkerStatus({worker,tenantId,status}) {
+    if(!worker?.id||!safeId(tenantId)||!["online","draining","offline"].includes(status)) throw new NativeExecutionError("INVALID_WORKER_STATUS","Worker status is invalid.");
+    return store.setWorkerStatus({workerId:worker.id,tenantId,status});
+  }
+  async function reapExpiredLeases({limit=50}={}) {
+    if(!Number.isInteger(limit)||limit<1||limit>500) throw new NativeExecutionError("INVALID_REAPER_LIMIT","Reaper limit must be 1..500.");
+    return store.reapExpiredLeases({limit});
+  }
+  async function heartbeat({workerId,jobId,leaseToken}) {
     if(typeof leaseToken!=="string"||leaseToken.length<32) throw new NativeExecutionError("INVALID_LEASE","Lease token is invalid.",401);
     return store.heartbeat({workerId,jobId,leaseTokenHash:sha256(leaseToken),leaseSeconds});
   }
