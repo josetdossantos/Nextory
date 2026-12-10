@@ -145,13 +145,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
       const {octokit}=await client({actions:"read"});
       const {data}=await octokit.rest.actions.downloadJobLogsForWorkflowRun({owner:OWNER,repo:REPO,job_id:jobId});
       if (typeof data!=="string") throw new Error("GitHub did not return a text log payload.");
-      const redacted=data
-        .replace(/(authorization:\\s*bearer\\s+)[^\\s]+/gi,"$1[REDACTED]")
-        .replace(/\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b/g,"[REDACTED_GITHUB_TOKEN]")
-        .replace(/\\bgithub_pat_[A-Za-z0-9_]{20,}\\b/g,"[REDACTED_GITHUB_TOKEN]")
-        .replace(/\\bAKIA[0-9A-Z]{16}\\b/g,"[REDACTED_AWS_KEY]")
-        .replace(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,"[REDACTED_PRIVATE_KEY]");
-      return {text:redacted.slice(0,maxChars),truncated:redacted.length>maxChars,originalLength:redacted.length};
+      return {text:data};
     },
     async getRunStatus({repository,runId}) {
       if (repository!==`${OWNER}/${REPO}`) throw new Error("GitHub repository is not allowlisted.");
