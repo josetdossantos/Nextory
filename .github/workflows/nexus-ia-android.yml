@@ -21,11 +21,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0'
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
       - name: Unit tests
         working-directory: nexus-ia
         run: gradle testDebugUnitTest
@@ -36,7 +40,7 @@ jobs:
         run: |
           test -s nexus-ia/app/build/outputs/apk/debug/app-debug.apk
           unzip -t nexus-ia/app/build/outputs/apk/debug/app-debug.apk
-          apksigner verify --verbose nexus-ia/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose nexus-ia/app/build/outputs/apk/debug/app-debug.apk
           sha256sum nexus-ia/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
