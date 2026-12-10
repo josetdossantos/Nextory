@@ -303,4 +303,4 @@ func _on_mobile_look_dragged(delta_pixels: Vector2) -> void:
 
 func _on_mobile_attack() -> void:
 	if is_instance_valid(target_manager.current_target):
-		target_manager.current_target.take_damage(25)
+		target_manager.current_target.call("take_damage", 25)
