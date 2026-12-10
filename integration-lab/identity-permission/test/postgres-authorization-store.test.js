@@ -318,3 +318,44 @@ test("transactional authorization rejects a principal revoked after identity loo
   assert.equal(adapterCalls,0);
   await store.close();
 });
+
+test("persistent identity revocation terminates an active non-cooperative worker", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-identity-worker-" + randomUUID();
+  const actorId = "principal:identity-worker-" + randomUUID();
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof, trustedIssuers:["nexora.test"]
+  });
+  const principal = await identity.authenticate({
+    principalId:actorId, principalType:"human", issuer:"nexora.test",
+    authMethod:"test-verifier", assurance:"AAL2", authenticatedAt:Date.now()
+  });
+  await store.putGrant({
+    tenantId:tenant, grantId:"identity-worker-grant", actorId,
+    capability:"sandbox.run", resource:"sandbox:identity-job", access:"read",
+    expiresAt:new Date(Date.now()+60_000)
+  });
+  const workerPath = fileURLToPath(new URL("./non-cooperative-worker.js", import.meta.url));
+  const supervisor = new IsolatedWorkerSupervisor({workers:{"identity-job":workerPath}});
+  const permissions = new PersistentPermissionManager({authorizationStore:store,tenantId:tenant});
+  const audit = new AuditLog();
+  const operation = new OperationGateway({
+    permissionManager:permissions, auditLog:audit,
+    adapters:{"sandbox.run":supervisor.adapter("identity-job",{timeoutMs:10_000})}
+  });
+  const identityBoundary = new PersistentIdentityBoundary({
+    identityManager:identity, authorizationStore:store, tenantId:tenant
+  });
+  const gateway = new IdentityBoundGateway({identityManager:identityBoundary,operationGateway:operation});
+  const pending = gateway.execute(principal,{
+    id:"identity-worker-op",capability:"sandbox.run",resource:"sandbox:identity-job",
+    access:"read",purpose:"identity revocation cancellation",risk:"R1"
+  },{});
+  await new Promise(resolve => setTimeout(resolve,250));
+  await store.revokePrincipal(tenant,actorId,"REVOKED_DURING_EXECUTION");
+  const result = await pending;
+  assert.equal(result.ok,false);
+  assert.equal(result.error,"OPERATION_CANCELLED");
+  assert.equal(audit.list()[0].outcome,"cancelled");
+  await store.close();
+});
