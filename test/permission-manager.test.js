@@ -144,6 +144,21 @@ test("rejects a client-supplied request hash that differs from canonical fields"
   assert.equal(manager.authorize(request).code, "REQUEST_HASH_MISMATCH");
 });
 
+
+test("does not let an unbound grant authorize a named project", () => {
+  const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest({ projectId: "project-alpha" });
+  manager.addGrant(grantFor(baseRequest()));
+  assert.equal(manager.authorize(request).code, "PERMISSION_DENIED");
+});
+
+test("does not allow a grant for one project to authorize another", () => {
+  const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest({ projectId: "project-beta" });
+  manager.addGrant(grantFor({ ...request, projectId: "project-alpha" }));
+  assert.equal(manager.authorize(request).code, "PERMISSION_DENIED");
+});
+
 test("rejects malformed requests", () => {
   const manager = new PermissionManager();
   assert.equal(manager.authorize({}).code, "INVALID_REQUEST");
