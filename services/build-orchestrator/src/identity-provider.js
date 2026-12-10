@@ -18,7 +18,7 @@ export function createOidcIdentityProvider({
         if (requiredClientId && payload.azp!==requiredClientId && payload.client_id!==requiredClientId) return null;
         if (typeof payload.exp!=="number" || payload.exp*1000<=Date.now()) return null;
         return {
-          id:subject, active:true,
+          id:subject, tenantId:typeof payload.tenant_id==="string"?payload.tenant_id:null, active:true,
           roles:Array.isArray(payload.roles)?payload.roles.filter(x=>typeof x==="string"):[],
           issuer:payload.iss
         };
