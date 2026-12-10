@@ -49,7 +49,28 @@ func _run() -> void:
 	assert(restored_equipment.equipped == game.equipment_manager.equipped, "Equipamento equipado não foi restaurado")
 	restored_equipment.queue_free()
 
+	# Exercise a save above the old base mana cap to catch load-order regressions.
+	GameSession.attributes["intelligence"] = 3
+	GameSession.save_now()
+	game._refresh_derived_stats()
+	assert(game.max_mana >= 88, "Atributos não aumentaram o limite de mana")
+	game.current_mana = 75
+	game._save_rpg_state()
+	var expected_gold := int(game.gold)
+	var expected_inventory_size := game.equipment_manager.inventory.size()
 	game.queue_free()
+	await process_frame
+
+	var restored_game := packed.instantiate()
+	root.add_child(restored_game)
+	await process_frame
+	await physics_frame
+	assert(restored_game.max_mana >= 88, "Limite de mana não foi recalculado ao carregar")
+	assert(restored_game.current_mana == 75, "Mana salva acima do limite inicial foi truncada durante a restauração")
+	assert(restored_game.gold == expected_gold, "Ouro não sobreviveu ao ciclo salvar/carregar")
+	assert(restored_game.equipment_manager.inventory.size() == expected_inventory_size, "Inventário não sobreviveu ao ciclo salvar/carregar")
+	assert(restored_game.equipment_manager.equipped == game_equipment_snapshot, "Equipamento não sobreviveu ao ciclo salvar/carregar")
+	restored_game.queue_free()
 	await process_frame
 	print("NINJA_SHOBU_GAMEPLAY_RPG_INTEGRATION_TEST: PASS")
 	quit(0)
