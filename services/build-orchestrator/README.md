@@ -94,3 +94,36 @@ The scheduler is not yet exposed as public HTTP endpoints and is not wired to a 
 ### Phase A boundary / remaining work
 
 No worker process, VM/container isolation, scheduler loop deployment, network sandbox, live logs, cancellation signal delivery, artifact upload from native workers, or native job UI exists yet. The existing GitHub Actions adapter remains the only build executor. PostgreSQL-backed queue integration tests and multi-worker race tests must pass before Phase A is accepted. Do not mark native execution implemented or production-ready based on the scheduler contract alone.
+
+## Phase B — isolated Node.js worker prototype
+
+```js
+import { createNodeWorker, createDockerNodeSandbox } from "./src/node-worker.js";
+
+const sandbox = createDockerNodeSandbox({
+  image: process.env.NEXORA_NODE_RUNNER_IMAGE, // mandatory sha256-pinned image
+  npmCacheDirectory: process.env.NEXORA_NPM_CACHE_DIR
+});
+const worker = createNodeWorker({
+  worker: authenticatedWorkerIdentity,
+  tenantId: authenticatedTenantId,
+  scheduler: nativeExecutionScheduler,
+  sourceProvider: immutableCommitSourceProvider,
+  sandbox
+});
+await worker.start();
+```
+
+The worker prototype:
+- Claims only `node-test-v1` jobs and requires npm plus a valid package script name.
+- Requires the source provider to materialize the exact 40-character commit SHA into a fresh temporary directory. The source provider is an injected interface; a production GitHub App/archive adapter is not included yet.
+- Runs in a disposable Docker container with network disabled, read-only root filesystem, non-root UID, dropped Linux capabilities, no-new-privileges, PID/memory/CPU limits, and writable temporary filesystems only.
+- Requires the runner image to be pinned by sha256 digest and a trusted pre-populated npm cache. The cache is mounted read-only and copied into the container's temporary filesystem. `npm ci --offline --ignore-scripts` prevents dependency lifecycle scripts and network fetches; projects whose dependency tarballs are absent from the trusted cache fail closed.
+- Emits bounded stdout/stderr and reports only a capped summary to the queue. Temporary source is removed after execution. Job lease heartbeats are renewed while the sandbox is running.
+- Does not mount Docker socket, host credentials, repository write tokens, or database credentials into the build container.
+
+The Dockerfile under `worker-images/node` is only a minimal runner image definition. Build and publish it separately using an official Node 20 base image pinned by digest; record the final image digest in worker deployment configuration. No image has been built, published, or deployed by this change.
+
+**Not production-operational yet:** the worker is a library/process prototype, not wired into `main.js` or public HTTP endpoints. A trusted workload identity/mTLS provider, immutable GitHub source provider, trusted npm-cache prefetch service, container runtime host, worker supervisor/deployment, cancellation-to-container signal handling, live log persistence, and end-to-end tests are still required. Do not expose the worker registration/lease methods to unauthenticated clients. The worker's `worker` and `tenantId` values must come from verified workload identity, never request JSON.
+
+The Node worker CI adds syntax and unit tests. Passing those tests alone does not prove Docker isolation on a production host or successful builds of real projects.
