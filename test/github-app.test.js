@@ -54,6 +54,10 @@ test('GitHub App creates a short-lived signed JWT and caches its installation to
     commitSha: 'a'.repeat(40), requestId
   });
   assert.equal(run.id, 777);
+  const tokenCall = calls.find((call) => call.url.includes('/access_tokens'));
+  const tokenBody = JSON.parse(tokenCall.options.body);
+  assert.deepEqual(tokenBody.repository_names, ['Nextory']);
+  assert.deepEqual(tokenBody.permissions, { actions: 'write', contents: 'read' });
   assert.equal((await client.getRunJobs(777))[0].name, 'godot-android');
   assert.equal((await client.getRunArtifacts(777))[0].id, 123);
   assert.equal(tokenRequests, 1);
