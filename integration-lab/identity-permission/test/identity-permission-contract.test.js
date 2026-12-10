@@ -166,7 +166,7 @@ test("revoked identity is denied before permission evaluation", async () => {
   assert.equal(revocable.revoke(principal), true);
   const result = await protectedGateway.execute(principal, readRequest(), { target: "fixture" });
   assert.equal(result.ok, false);
-  assert.equal(result.decision.code, "UNTRUSTED_PRINCIPAL");
+  assert.equal(result.decision.code, "IDENTITY_REVOKED");
   assert.equal(f.adapterCalls, 0);
 });
 
