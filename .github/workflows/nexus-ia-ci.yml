@@ -1,0 +1,42 @@
+name: NEXUS IA Foundation CI
+
+on:
+  push:
+    branches: [feature/nexus-ia-foundation-0.1.0]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK platform
+        run: sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Verify Foundation remains offline
+        run: |
+          ! grep -q 'android.permission.INTERNET' nexus-ia/app/src/main/AndroidManifest.xml
+          ! grep -R -nE 'https?://|HttpURLConnection|OkHttpClient' nexus-ia/app/src/main/java
+
+      - name: Run local unit tests
+        run: gradle --no-daemon -p nexus-ia :app:testDebugUnitTest
