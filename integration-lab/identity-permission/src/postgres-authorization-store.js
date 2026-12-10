@@ -74,6 +74,18 @@ export class PostgresAuthorizationStore {
     );
   }
 
+  // Low-level atomic consume helper retained for cross-process store contracts.
+  async consumeApproval({tenantId,approvalId,operationDigest,at=new Date()}) {
+    const result = await this.#pool.query(
+      `UPDATE operation_approvals SET consumed_at=$4
+       WHERE tenant_id=$1 AND approval_id=$2 AND operation_digest=$3
+         AND expires_at > $4 AND consumed_at IS NULL
+       RETURNING approval_id, consumed_at`,
+      [tenantId,approvalId,operationDigest,at]
+    );
+    return result.rowCount === 1 ? result.rows[0] : null;
+  }
+
   /**
    * Grant check and one-time approval consumption are atomic. FOR SHARE keeps
    * a concurrent revocation from committing between grant validation and
