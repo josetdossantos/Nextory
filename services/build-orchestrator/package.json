@@ -1,0 +1,25 @@
+{
+  "name": "@nexora/build-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Security-first coordinator for NEXORA GitHub Actions builds",
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1",
+    "check": "node --check src/core.js && node --check src/server.js && node --check src/postgres-store.js && node --check src/identity-provider.js && node --check src/github-app.js && node --check src/persistent-service.js && node --check src/main.js && node --check src/artifact-verifier.js && node --check src/artifact-zip.js && node --check src/private-artifact-store.js && node --check src/artifact-manager.js && node --check src/migrate.js && node --check test/verify-built-apk.js",
+    "start": "node src/main.js",
+    "migrate": "node src/migrate.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1186.0",
+    "@aws-sdk/s3-request-presigner": "3.1186.0",
+    "@octokit/auth-app": "8.3.1",
+    "@octokit/rest": "22.0.1",
+    "jose": "6.3.1",
+    "pg": "8.23.1",
+    "yauzl": "3.4.0"
+  }
+}

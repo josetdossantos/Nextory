@@ -6,12 +6,32 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora-test
+          POSTGRES_DB: nexora_build_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_build_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://nexora:nexora-test@localhost:5432/nexora_build_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,7 +39,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install Build Orchestrator dependencies
+        run: npm install --prefix services/build-orchestrator --ignore-scripts --no-audit --no-fund
       - name: Syntax check
         run: npm run check
       - name: Automated tests
         run: npm test
+      - name: Build Orchestrator checks
+        run: npm run check --prefix services/build-orchestrator
+      - name: Build Orchestrator tests (including PostgreSQL integration)
+        run: npm test --prefix services/build-orchestrator
+
+  godot-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Godot 4.5.1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.1
+          use-dotnet: false
+      - name: Import Godot project
+        run: godot --headless --editor --path ninja-shobu-godot --import --quit
+      - name: Run Godot startup smoke test
+        run: godot --headless --path ninja-shobu-godot --quit-after 3

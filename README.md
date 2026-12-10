@@ -2,7 +2,7 @@
 
 **NEXORA is an extensible software engineering and system-care platform.** Its purpose is to help people understand, build, test, diagnose, repair, and recover software through auditable, permission-controlled workflows.
 
-This repository contains the initial architecture, a small executable security core, and an Android Kotlin/WebView prototype. It is a development prototype, not a finished product.
+This repository contains the initial architecture, a small executable security core, and two independent Android Kotlin/WebView prototypes: NEXORA and Ninja Shobu. They are development prototypes, not finished products.
 
 ## Product principles
 
@@ -72,11 +72,15 @@ A capability is not considered complete until it has documented contracts, autho
 
 ## Current limitations
 
-The repository does not yet contain a production app builder, system repair engine, recovery engine, durable permission database, authenticated consent UI, or sandboxed execution service. An initial Android Kotlin/WebView prototype is now included under the Gradle project at the repository root; it is not a production release and still requires CI build verification and physical-device testing. The current in-memory core is a first implementation to test and harden, not a claim of production security.
+The repository does not yet contain a production app builder, system repair engine, recovery engine, durable permission database, authenticated consent UI, or sandboxed execution service. Two independent Android Kotlin/WebView prototypes are included: NEXORA (`:app`) and Ninja Shobu (`:ninja-shobu`). Their debug APKs still require successful CI build verification and physical-device testing. Ninja Shobu's current game presentation remains a 2D prototype; the planned detailed 3D action-RPG presentation is not yet implemented. The current in-memory core is a first implementation to test and harden, not a claim of production security.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security model](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
 
 
+## NEXORA Studio prototype
+
+The Android app now includes an initial Studio / Build Center screen for selecting NEXORA or Ninja Shobu Godot and preparing a structured, audited build request. In this prototype, the request is shared through Android's native chooser; it does **not** yet dispatch a remote build or compile an APK from inside the app. The secure Build Orchestrator, remote artifact retrieval, project analyzer, and local on-device build runtime remain future implementation stages. See [NEXORA Studio prototype](docs/NEXORA_STUDIO_PROTOTYPE.md).
+
 ## Android prototype
 
-See [Android build instructions](docs/ANDROID_BUILD.md). The Android app is built with JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Android SDK 35, and a Gradle 8.9 Wrapper bootstrapped in CI. The debug APK is published as a GitHub Actions artifact for device testing; it is not a Play Store release.
+See [Android build instructions](docs/ANDROID_BUILD.md). Both Android apps are built with JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Android SDK 35, and a Gradle 8.9 Wrapper bootstrapped in CI. Their debug APKs are uploaded as GitHub Actions artifacts for device testing; they are not Play Store releases.

@@ -2,40 +2,69 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f"><title>NEXORA Super App 0.5.1</title>
+<meta name="theme-color" content="#07111f"><title>NEXORA Studio • Protótipo</title>
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#13263b;--line:#31516d;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2}
+:root{color-scheme:dark;--bg:#07111f;--panel:#13263b;--line:#31516d;--cyan:#55def4;--gold:#ffd36a;--text:#edf6ff;--muted:#a8bdd2;--green:#6de0a4;--red:#ff8c8c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#174b6d,#07111f 65%);color:var(--text);font:16px system-ui,sans-serif}
 header,main,footer{max-width:980px;margin:auto;padding:18px}header{padding-top:24px}.brand{letter-spacing:.28em;color:var(--cyan);font-weight:900}
 h1{font-size:clamp(2.1rem,8vw,4rem);line-height:1;margin:18px 0 8px}.muted{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
 .card{background:linear-gradient(145deg,#172e47,#0d1a2a);border:1px solid var(--line);border-radius:16px;padding:18px}
 h2{font-size:1.15rem;margin:0 0 10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 10px;color:var(--cyan);font-size:.8rem}
 button,a.btn{display:inline-block;border:1px solid #52748f;border-radius:11px;padding:11px 14px;background:#1d3c58;color:white;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 button.primary,a.primary{background:var(--cyan);color:#04121c;border-color:var(--cyan)}button.gold{background:var(--gold);color:#201704;border-color:var(--gold)}
 .status{padding:10px;border-radius:10px;background:#091725;border:1px solid var(--line);min-height:42px;white-space:pre-wrap;font-size:.9rem}
+label{display:block;color:var(--muted);font-size:.9rem;margin:10px 0 6px}select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#091725;color:var(--text);font:inherit}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.ok{color:var(--green)}.warn{color:var(--gold)}
 footer{text-align:center;color:#8198af;font-size:.82rem}
 </style>
 </head>
 <body>
-<header><div class="brand">N E X O R A</div><span class="pill">SUPER APP • ANDROID 0.5.1</span><h1>Construir.<br>Diagnosticar.<br>Evoluir.</h1><p class="muted">Plataforma modular para criação, testes e cuidado de software. As operações nativas passam pelo Permission Manager e geram registros de auditoria.</p></header>
+<header><div class="brand">N E X O R A</div><span class="pill">STUDIO • PROTÓTIPO DE ENGENHARIA</span><h1>Construir.<br>Diagnosticar.<br>Evoluir.</h1><p class="muted">Um ambiente para analisar projetos, preparar compilações, validar APKs e acompanhar a evolução dos aplicativos.</p></header>
 <main>
-<section class="grid">
-<article class="card"><h2>🧠 Nexus Intelligence</h2><p class="muted">Centro de orientação e organização dos módulos NEXORA.</p><span class="pill">Núcleo inicial</span></article>
-<article class="card"><h2>🛠️ Studio / BuildKit</h2><p class="muted">Ambiente inicial de criação e preparação de projetos. A compilação Android é feita pelo Gradle.</p><span class="pill">Protótipo</span></article>
-<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Controle central de operações nativas, seleção explícita de arquivos e auditoria local com resultados.</p><span class="pill">Ativo no protótipo</span></article>
-<article class="card"><h2>🥷 Ninja Shobu</h2><p class="muted">Protótipo 2D integrado ao ecossistema para testes de navegação e interação.</p><a class="btn primary" href="./game/index.html">Abrir Ninja Shobu</a></article>
-</section>
-<section class="card"><h2>Recursos Android (sob ação explícita)</h2><p class="muted">Os botões abaixo solicitam apenas as operações indicadas. A seleção de arquivos não lê nem retém o conteúdo nesta versão.</p>
+<section class="card">
+<h2>🧰 NEXORA Studio / Build Center</h2>
+<p class="muted">Selecione um projeto e prepare uma solicitação de compilação. Nesta primeira etapa, a NEXORA gera e compartilha um pedido estruturado. O acionamento automático do executor remoto e o recebimento dos APKs ainda serão conectados.</p>
 <div class="grid">
-<button onclick="NativeApp.refreshDevice()">Status do aparelho</button>
-<button onclick="NativeApp.listApps()">Ver apps com atalho</button>
-<button onclick="NativeApp.openFiles()">Escolher arquivos</button>
-<button onclick="NativeApp.showAudit()">Consultar auditoria</button>
+<article class="card"><h2>📱 NEXORA</h2><p class="muted">Aplicativo Android Kotlin + WebView. Projeto independente.</p><span class="pill">Gradle • Android</span></article>
+<article class="card"><h2>🥷 Ninja Shobu 3D</h2><p class="muted">Jogo independente em Godot 4.5.1. Projeto separado da NEXORA.</p><span class="pill">Godot • Android</span></article>
 </div>
+<label for="buildProject">Projeto</label>
+<select id="buildProject"><option value="nexora">NEXORA — Android</option><option value="ninja-shobu-godot">Ninja Shobu 3D — Godot</option></select>
+<label for="buildTarget">Destino</label>
+<select id="buildTarget"><option value="android-debug">APK Android de depuração</option></select>
+<div class="actions"><button class="primary" onclick="prepareBuildRequest()">Preparar solicitação</button><button onclick="showBuildArchitecture()">Ver etapas do Build Engine</button></div>
+<div id="buildStatus" class="status" aria-live="polite">Executor de compilação: aguardando integração. Nenhuma compilação foi iniciada.</div>
+</section>
+<section class="grid">
+<article class="card"><h2>🧠 Code Intelligence</h2><p class="muted">Planejado: leitura de estrutura, análise de código, dependências, erros e propostas de correção com diff.</p><span class="pill">Próxima etapa</span></article>
+<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">As solicitações nativas passam pela camada de autorização e deixam registros de auditoria.</p><span class="pill">Base existente</span></article>
+<article class="card"><h2>🧪 Testing Lab</h2><p class="muted">Planejado: testes unitários, validação de APK, instalação em emulador e coleta de logs.</p><span class="pill">Integração em desenvolvimento</span></article>
+<article class="card"><h2>📦 APK Manager</h2><p class="muted">Planejado: inventário de artefatos, SHA-256, verificação de assinatura e histórico de versões.</p><span class="pill">Integração em desenvolvimento</span></article>
+</section>
+<section class="card"><h2>Recursos Android</h2><p class="muted">As operações abaixo só são executadas após ação explícita. A seleção de arquivos não lê nem retém seu conteúdo nesta versão.</p>
+<div class="actions"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
 <div id="nativeStatus" class="status" aria-live="polite">Nenhuma consulta nativa executada.</div>
 <div id="nativeApps" class="status" aria-live="polite">Lista de aplicativos ainda não solicitada.</div>
 </section>
-<section class="card" style="margin-top:14px"><h2>Limites desta versão</h2><p class="muted">Esta é uma compilação de desenvolvimento. Diagnóstico profundo, reparo de sistema, recuperação de dados, agentes de IA conectados e distribuição de produção ainda exigem implementação e validação próprias. O protótipo não altera configurações do sistema.</p></section>
-</main><footer>NEXORA • Segurança centralizada • Build de depuração para testes</footer>
+<section class="card" style="margin-top:14px"><h2>Limites e segurança</h2><p class="muted">Este protótipo ainda não executa código de projetos, não instala SDKs, não inicia workflows remotos e não gera APKs por conta própria. Não armazena tokens do GitHub nem chaves privadas. O próximo passo é conectar um executor isolado com credenciais de curta duração e aprovação explícita. Código e módulos externos não devem ser carregados diretamente dentro do processo privilegiado da NEXORA.</p></section>
+<section class="card" style="margin-top:14px"><h2>Ninja Shobu</h2><p class="muted">O protótipo de jogo permanece separado do Studio e da NEXORA.</p><a class="btn primary" href="./game/index.html">Abrir Ninja Shobu</a></section>
+</main>
+<footer>NEXORA • Engenharia verificável • Protótipo de desenvolvimento</footer>
+<script>
+function prepareBuildRequest(){
+  const project=document.getElementById('buildProject').value;
+  const target=document.getElementById('buildTarget').value;
+  const status=document.getElementById('buildStatus');
+  if(!window.NativeApp || typeof NativeApp.shareBuildRequest!=='function'){
+    status.textContent='Bridge Android indisponível. A solicitação não foi criada.';
+    return;
+  }
+  status.textContent='Preparando solicitação estruturada…';
+  NativeApp.shareBuildRequest(project,target);
+}
+function showBuildArchitecture(){
+  document.getElementById('buildStatus').textContent='Fluxo previsto: validar projeto → autorizar operação → executar build isolado → testar APK → verificar assinatura e SHA-256 → disponibilizar artefato. A execução remota ainda não está conectada.';
+}
+</script>
 </body></html>
