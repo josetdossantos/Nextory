@@ -5,7 +5,7 @@ import { createApprovalCenter, ApprovalCenterError, DRAFT_PULL_REQUEST_OPERATION
 const SHA = "a".repeat(40);
 function setup() {
   let clock = 1_700_000_000_000;
-  const center = createApprovalCenter({ now: () => clock, ttlMs: 60_000 });
+  const center = createApprovalCenter({ now: () => clock, ttlMs: 60_000, authorize: () => true });
   const input = { requestId: "draft-request-001", requesterId: "agent.nexora", repository: "josetdossantos/Nextory",
     baseRef: "main", headRef: "feat/nexora-example", headSha: SHA, title: "NEXORA: exemplo de Draft PR",
     body: "Alterações propostas para revisão." };
@@ -89,4 +89,15 @@ test("validates repository, refs and immutable source SHA", () => {
   const { center, input } = setup();
   assert.throws(() => center.requestDraftPullRequest({ ...input, repository: "attacker/repo", headSha: "latest" }),
     error => error.code === "INVALID_REQUEST");
+});
+
+test("denies all operations by default and enforces capability authorization", () => {
+  const center = createApprovalCenter();
+  const input = { requestId: "draft-request-999", requesterId: "agent.nexora", repository: "josetdossantos/Nextory",
+    baseRef: "main", headRef: "feat/nexora-example", headSha: SHA, title: "NEXORA: permissão negada", body: "" };
+  assert.throws(() => center.requestDraftPullRequest(input), error => error.code === "PERMISSION_DENIED");
+  const restricted = createApprovalCenter({ authorize: ({ capability }) => capability.endsWith(":request") });
+  const request = restricted.requestDraftPullRequest(input);
+  assert.throws(() => restricted.approve({ requestId: input.requestId, approverId: "human.reviewer", expectedDigest: request.payloadDigest }),
+    error => error.code === "PERMISSION_DENIED");
 });
