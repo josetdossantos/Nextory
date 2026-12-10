@@ -40,3 +40,38 @@ test('build requests are local-only and cannot claim a remote dispatch', async (
   assert.ok(html.includes('não inicia workflows remotos'));
   assert.ok(html.includes('Inspecionar APK'));
 });
+
+
+test('Code Intelligence runs bounded read-only diagnostics and reports its limits', async () => {
+  const [analyzer, intelligence, activity, html] = await Promise.all([
+    read('../app/src/main/java/com/nexora/superapp/ProjectAnalyzer.kt'),
+    read('../app/src/main/java/com/nexora/superapp/CodeIntelligence.kt'),
+    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt'),
+    read('../app/src/main/assets/index.html')
+  ]);
+  assert.ok(analyzer.includes('codeIntelligence.analyze(sourceFiles)'));
+  assert.ok(intelligence.includes('GODOT_LEGACY_SYNTAX'));
+  assert.ok(intelligence.includes('DUPLICATE_CLASS_NAME'));
+  assert.ok(intelligence.includes('static_read_only'));
+  assert.ok(intelligence.includes('isCompiler", false'));
+  assert.ok(activity.includes('codeDiagnostics'));
+  assert.ok(html.includes('Code Intelligence'));
+});
+
+test('Game Generator exports only allowlisted templates through the Android document picker', async () => {
+  const [generator, permission, activity, html] = await Promise.all([
+    read('../app/src/main/java/com/nexora/superapp/GameGenerator.kt'),
+    read('../app/src/main/java/com/nexora/superapp/PermissionManager.kt'),
+    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt'),
+    read('../app/src/main/assets/index.html')
+  ]);
+  assert.ok(generator.includes('player_controller'));
+  assert.ok(generator.includes('enemy_state_machine'));
+  assert.ok(generator.includes('combat_component'));
+  assert.ok(generator.includes('Modelo de geração não permitido'));
+  assert.ok(permission.includes('ACTION_CREATE_DOCUMENT'));
+  assert.ok(permission.includes('REQUEST_GENERATED_FILE'));
+  assert.ok(activity.includes('generateGodotScript'));
+  assert.ok(activity.includes('generated_file_export'));
+  assert.ok(html.includes('Gerar e salvar script Godot'));
+});
