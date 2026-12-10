@@ -8,6 +8,7 @@ func _run() -> void:
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	assert(packed != null, "Cena principal do Ninja Shobu ausente")
 	var game := packed.instantiate()
+	game.rpg_save_path = "user://ninja_shobu_gameplay_integration_test.json"
 	root.add_child(game)
 	await process_frame
 	await physics_frame
@@ -20,8 +21,9 @@ func _run() -> void:
 	game.game_started = true
 	game.enemy.global_position = game.player.global_position + Vector3(0, 0, -2)
 	game.enemy_health = 30
-	var mana_before := int(game.current_mana)
 	var mana_cost := int(weapon.get("mana_cost", 0))
+	game.current_mana = maxi(60, mana_cost)
+	var mana_before := int(game.current_mana)
 	var gold_before := int(game.gold)
 	var level_before := int(GameSession.level)
 	var xp_before := int(GameSession.experience)
@@ -63,6 +65,7 @@ func _run() -> void:
 	await process_frame
 
 	var restored_game := packed.instantiate()
+	restored_game.rpg_save_path = "user://ninja_shobu_gameplay_integration_test.json"
 	root.add_child(restored_game)
 	await process_frame
 	await physics_frame
