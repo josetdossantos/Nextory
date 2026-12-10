@@ -26,7 +26,7 @@ Do not grant Administration, Secrets, or Contents write. Do not expose the App p
 1. Create the GitHub App and install it only on the target repository.
 2. Configure the required Actions/Contents permissions and record App ID, installation ID, and private key in the backend secret manager.
 3. Create a private Supabase project and run `schema.sql`. Keep the service-role key only in backend secrets.
-4. Set `NEXORA_AUTH_SECRET` to at least 32 random characters. Access JWTs must have `aud=nexora-build-orchestrator`, a subject, an expiry, and an HMAC-SHA256 signature using this secret.
+4. Set `NEXORA_AUTH_SECRET` to at least 32 random bytes and `NEXORA_AUTH_ISSUER` to the exact issuer identifier. Access JWTs must have matching `iss`, `aud=nexora-build-orchestrator`, a subject, integer `iat`/`exp` with a maximum 15-minute lifetime, and an HMAC-SHA256 signature using this secret.
 5. Configure optional comma-separated `NEXORA_ALLOWED_ORIGINS` if a browser client is used. Native Android clients do not need CORS.
 6. Deploy the Docker image to a trusted HTTPS container host. Restrict ingress and enable platform request limits.
 7. Call `GET /healthz`, then authenticate and test only against a non-production debug build.
