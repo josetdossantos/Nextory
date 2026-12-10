@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var buildRequestManager: BuildRequestManager
     private lateinit var artifactVerifier: ArtifactVerifier
     private lateinit var gameGenerator: GameGenerator
+    private lateinit var agentTaskManager: AgentTaskManager
     private var pendingGeneratedContent: String? = null
     private var pendingGeneratedFileName: String = "generated.gd"
     private var pendingProjectId: String = "ninja-shobu-godot"
@@ -37,6 +38,7 @@ class MainActivity : Activity() {
         buildRequestManager = BuildRequestManager(this)
         artifactVerifier = ArtifactVerifier(contentResolver)
         gameGenerator = GameGenerator()
+        agentTaskManager = AgentTaskManager(this)
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 16, 31))
             settings.javaScriptEnabled = true
@@ -175,6 +177,20 @@ class MainActivity : Activity() {
                       if(e)e.textContent=rows.length?rows.map(x=>x.projectId+' — '+x.status+' — '+x.requestId.slice(0,8)).join(' | '):'Fila local vazia.';
                     })();
                 """.trimIndent(), null)
+            }
+        }
+
+        @JavascriptInterface fun planAgentWorkflow(projectId: String) {
+            val plan = runCatching {
+                permissionManager.track("agent_manager", "workflow_plan_created") { agentTaskManager.createPlan(projectId) }
+            }.getOrElse {
+                permissionManager.audit("agent_manager", "workflow_plan_rejected")
+                runOnUiThread { Toast.makeText(this@MainActivity, "Não foi possível criar o plano de agentes.", Toast.LENGTH_LONG).show() }
+                return
+            }
+            val safeJson = JSONObject.quote(plan.toString())
+            runOnUiThread {
+                web.evaluateJavascript("(function(){const plan=JSON.parse(" + safeJson + ");const e=document.getElementById('agentPlanStatus');if(e)e.textContent='Plano '+plan.workflowId.slice(0,8)+' • '+plan.status+' • '+plan.tasks.length+' funções. '+plan.tasks.map(t=>t.agentName+': '+t.status).join(' | ')+' • '+plan.notice;})();", null)
             }
         }
 
