@@ -91,3 +91,91 @@ Dispositivo-alvo de referência informado: Motorola Moto G04s, Android 14, resol
 ## Regra de integração
 
 Manter a cena de teste separada da cena principal até aprovação. Integrar sistemas em pequenos commits, com testes e APK identificável por versão/commit. Não substituir o protótipo anterior nem misturar o projeto NEXORA com o jogo independente Ninja Shobu.
+
+
+## Benchmark integrado de carga — referência de densidade AnimA
+
+### Princípio
+
+O objetivo não é apenas validar mecânicas isoladas nem criar uma arena vazia com dois inimigos. É medir se o Moto G04s sustenta uma cena de Action RPG com densidade visual e de simulação representativa: personagens completos, monstros, animações, materiais/texturas, equipamentos visíveis, efeitos e lógica de combate concorrente.
+
+A comparação com AnimA deve ser feita no mesmo aparelho e em condições semelhantes. O tamanho instalado próximo de 1 GB informado pelo usuário é referência de espaço ocupado no armazenamento, não meta de RAM. Não inflar o APK com arquivos inúteis: medir recursos realmente importados, carregados e utilizados.
+
+### Três dimensões de tamanho que não podem ser confundidas
+
+1. **Tamanho instalado (APK + dados):** espaço ocupado no armazenamento. Registrar tamanho do APK, OBB/arquivos adicionais, tamanho instalado e tamanho dos pacotes de recursos.
+2. **Memória em execução:** RAM/PSS do processo, pico de memória, memória gráfica quando disponível, quantidade de recursos carregados e comportamento após troca de área.
+3. **Carga de processamento:** FPS e frame time, CPU, GPU, chamadas de desenho, triângulos/vertices, física, número de animações ativas, partículas, aquecimento e consumo de energia.
+
+### Cenário de estresse integrado
+
+Criar uma cena de benchmark separada da cena principal e da arena funcional, para não contaminar nem substituir o protótipo aprovado. A cena deverá conter:
+
+- Um personagem do jogador com modelo humanoide detalhado, esqueleto, animação locomotora, ataque, defesa e esquiva, equipamento visível e materiais/texturas representativos.
+- Grupos de inimigos com variação de silhueta, tamanho, armadura, armas e comportamento; incluir inimigos melee, à distância e uma unidade de elite/chefe.
+- Todos os personagens relevantes com animação ativa e IA em execução, com distância e visibilidade variadas.
+- Cenário de teste com chão, paredes, rochas, estruturas, vegetação, objetos de cenário, materiais diferentes, texturas com mipmaps e iluminação.
+- Combate simultâneo: ataques, impactos, efeitos de habilidade, projéteis, partículas, dano, reações, morte e drops.
+- HUD, barras de vida, indicadores de alvo, minimapa e botões táteis.
+- Câmera dinâmica, seleção de alvo e colisão da câmera com cenário.
+- Coleta e troca de equipamento durante a sessão, quando o sistema de inventário estiver disponível.
+
+Os modelos e efeitos devem ser ativos originais do Ninja Shobu. Antes de existirem modelos finais, os proxies geométricos só validam CPU/física/IA e não podem ser apresentados como prova de qualidade visual equivalente.
+
+### Escada de carga
+
+Usar perfis graduais e registrar o número real de entidades visíveis e simuladas em cada execução:
+
+| Perfil | Jogador | Inimigos simultâneos | Objetivo |
+|---|---:|---:|---|
+| A — base | 1 | 4 | validar sistemas e estabilidade |
+| B — grupo | 1 | 8 | combate com grupo e efeitos |
+| C — denso | 1 | 16 | cena de RPG com muitos personagens |
+| D — estresse | 1 | 24 | localizar gargalos de CPU/GPU/memória |
+| E — limite exploratório | 1 | 32 | descobrir limite, não necessariamente meta de lançamento |
+
+A escada é um plano de experimento, não uma promessa de que 24 ou 32 inimigos serão sustentados a 30 FPS. Se o perfil falhar, registrar em qual métrica e em qual ponto; depois otimizar e repetir. Não reduzir a carga sem registrar a falha.
+
+### Procedimento de comparação com AnimA no aparelho
+
+1. Registrar modelo do aparelho, versão Android, espaço livre, nível de bateria e perfil gráfico do jogo.
+2. Reiniciar o aparelho e deixar a temperatura estabilizar; fechar aplicativos em segundo plano.
+3. Executar AnimA por um percurso repetível e uma sessão de combate de duração definida, registrando tamanho instalado, RAM/PSS, FPS/frame time quando mensurável, aquecimento e travamentos.
+4. Repetir procedimento equivalente no Ninja Shobu, com brilho, condições térmicas e duração semelhantes.
+5. Repetir cada sessão pelo menos três vezes; comparar mediana e pior resultado, não apenas o melhor.
+6. Registrar também a experiência subjetiva: atraso de controles, engasgos, carregamento, qualidade visual, quedas de quadros e aquecimento percebido.
+
+A comparação não deve assumir que AnimA usa a mesma engine ou os mesmos caminhos de renderização. Ela estabelece uma referência empírica do que o aparelho tolera, enquanto as métricas internas ajudam a localizar as diferenças.
+
+### Instrumentação obrigatória
+
+- Godot: FPS, frame time, memória estática, objetos/nós ativos, recursos carregados e métricas de renderização disponíveis.
+- Android: PSS/RSS do processo, pico de memória quando disponível, CPU, informações térmicas e logs de falha.
+- Renderização: tempo de quadro, draw calls, triângulos, texturas carregadas, resolução interna e efeitos ativos.
+- Jogo: quantidade de personagens visíveis/ativos, agentes de IA, animações, partículas e colisões.
+- Sessão: duração, tempo de carregamento, travamentos, crashes e estabilidade após aquecimento.
+
+### Critérios iniciais de leitura
+
+- Meta inicial: sustentar 30 FPS na carga de jogo-alvo definida após medições reais; observar também quedas e frame time, não só a média.
+- Registrar a carga em que aparecem stutter, pressão de memória, aquecimento excessivo ou falhas.
+- Distinguir falha de GPU (renderização/efeitos), CPU (IA/física/animação), memória (texturas/recursos) e armazenamento/carregamento.
+- Criar perfis baixo/médio/alto e testar cada um na mesma cena; ajustes automáticos devem reduzir primeiro resolução, sombras, distância e efeitos caros, preservando resposta dos controles e leitura do combate.
+- Não declarar equivalência a AnimA sem resultados medidos no Moto G04s. O benchmark de emulador/CI serve para detectar regressões, mas não substitui o teste físico.
+
+### Entregáveis do benchmark
+
+1. Cena de estresse integrada separada, com perfis A–E selecionáveis.
+2. Painel de telemetria com FPS/frame time, contagem de personagens/IA/partículas e memória disponível.
+3. Relatório por execução, identificando perfil, configuração gráfica, duração, picos e falhas.
+4. APK de benchmark identificado pelo commit, com checksum e resultados de CI.
+5. Planilha/relatório de comparação AnimA × Ninja Shobu preenchido somente com medições reais do Moto G04s.
+
+### Ordem de implementação
+
+1. Primeiro corrigir e executar a cena atual de câmera/combate.
+2. Implementar instrumentação e teste de carga com proxies para localizar gargalos de lógica, física e câmera.
+3. Substituir progressivamente os proxies por um conjunto representativo de modelos originais detalhados, esqueleto, texturas e animações.
+4. Ativar combate, habilidades, IA, partículas, HUD e cenário simultaneamente.
+5. Exportar APK e medir no emulador; depois repetir no Moto G04s.
+6. Ajustar qualidade e limites com base nos dados; só então decidir a densidade visual e de personagens que será a referência do jogo.
