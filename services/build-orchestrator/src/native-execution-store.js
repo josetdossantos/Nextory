@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";\nimport { createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NativeExecutionError } from "./native-execution.js";
 
 export class PostgresNativeExecutionStore {
@@ -130,4 +130,5 @@ export class PostgresNativeExecutionStore {
   }
 }
 function mapJob(row){return {id:row.id,tenantId:row.tenant_id,projectId:row.project_id,actorId:row.actor_id,repository:row.repository,ref:row.git_ref,commitSha:row.commit_sha,template:row.template,templateVersion:row.template_version,input:row.input,result:row.result,status:row.status,priority:row.priority,attempt:row.attempt,maxAttempts:row.max_attempts,timeoutSeconds:row.timeout_seconds,workerId:row.worker_id,createdAt:row.created_at,updatedAt:row.updated_at};}
-\nfunction canonical(value){if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";return JSON.stringify(value);}\n
+
+function canonical(value){if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";return JSON.stringify(value);}
