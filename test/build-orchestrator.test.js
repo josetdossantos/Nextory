@@ -10,7 +10,7 @@ const now = Math.floor(Date.now() / 1000);
 function token(subject = 'test-user') {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const header = encode({ alg: 'HS256', typ: 'JWT' });
-  const payload = encode({ sub: subject, aud: 'nexora-build-orchestrator', iat: now, exp: now + 300 });
+  const payload = encode({ sub: subject, iss: 'nexora-test-issuer', aud: 'nexora-build-orchestrator', iat: now, exp: now + 300 });
   const unsigned = header + '.' + payload;
   return unsigned + '.' + createHmac('sha256', secret).update(unsigned).digest('base64url');
 }
@@ -53,7 +53,7 @@ function harness(overrides = {}) {
     ...overrides.github
   };
   const handler = createHandler({
-    config: { authSecret: secret, allowedOrigins: [] },
+    config: { authSecret: secret, authIssuer: 'nexora-test-issuer', allowedOrigins: [] },
     store, github,
     ...overrides.dependencies
   });
@@ -158,7 +158,7 @@ test('a request is visible only to its authenticated owner', async () => {
 test('configuration rejects weak or missing backend secrets', () => {
   assert.throws(() => loadConfig({}), /missing_env/);
   assert.throws(() => loadConfig({
-    NEXORA_AUTH_SECRET: 'short', GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: 'key',
+    NEXORA_AUTH_SECRET: 'short', NEXORA_AUTH_ISSUER: 'nexora-test-issuer', GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: 'key',
     GITHUB_INSTALLATION_ID: '2', SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'secret'
   }), /at_least_32/);
 });
@@ -198,7 +198,7 @@ test('stale branch commits are rejected before a workflow is dispatched', async 
 });
 
 test('browser origins must be explicitly allowlisted', async () => {
-  const { handler } = harness({ dependencies: { config: { authSecret: secret, allowedOrigins: ['https://studio.example'] } } });
+  const { handler } = harness({ dependencies: { config: { authSecret: secret, authIssuer: 'nexora-test-issuer', allowedOrigins: ['https://studio.example'] } } });
   await withServer(handler, async (base) => {
     const response = await fetch(base + '/healthz', { headers: { Origin: 'https://untrusted.example' } });
     assert.equal(response.status, 403);
