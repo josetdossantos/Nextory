@@ -48,10 +48,29 @@ function validateDraftRequest(input) {
 
 export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_000, authorize = () => false } = {}) {
   if (typeof now !== "function" || typeof authorize !== "function" || !Number.isSafeInteger(ttlMs) || ttlMs < 30_000 || ttlMs > 24 * 60 * 60_000) {
-    throw new TypeError("Invalid approval center clock or TTL.");
+    throw new TypeError("Invalid approval center clock, TTL, or authorization policy.");
   }
 
   const requests = new Map();
+
+  function requireCapability(actorId, action, repository) {
+    if (!validActor(actorId)) {
+      throw new ApprovalCenterError("INVALID_ACTOR", "A trusted actor identity is required.", 403);
+    }
+    let allowed = false;
+    try {
+      allowed = authorize({
+        actorId,
+        capability: `${OPERATION}:${action}`,
+        repository
+      }) === true;
+    } catch {
+      allowed = false;
+    }
+    if (!allowed) {
+      throw new ApprovalCenterError("PERMISSION_DENIED", "The actor is not authorized for this Approval Center capability.", 403);
+    }
+  }
 
   function getLiveRequest(requestId) {
     const request = requests.get(requestId);
@@ -68,6 +87,7 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
   function requestDraftPullRequest(input) {
     const payload = validateDraftRequest(input);
     const { requestId, requesterId } = input;
+    requireCapability(requesterId, "request", payload.repository);
     if (requests.has(requestId)) throw new ApprovalCenterError("REQUEST_EXISTS", "Approval request ID already exists.", 409);
     const timestamp = now();
     const request = {
@@ -81,8 +101,8 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
 
   function approve({ requestId, approverId, expectedDigest }) {
     const request = getLiveRequest(requestId);
+    requireCapability(approverId, "approve", request.payload.repository);
     if (request.status !== "pending") throw new ApprovalCenterError("INVALID_STATE", "Only a pending request can be approved.", 409);
-    if (!validActor(approverId)) throw new ApprovalCenterError("INVALID_ACTOR", "Approver identity is invalid.");
     if (approverId === request.requesterId) throw new ApprovalCenterError("SELF_APPROVAL", "The requester cannot approve their own Draft PR operation.", 403);
     if (expectedDigest !== request.payloadDigest) throw new ApprovalCenterError("PAYLOAD_MISMATCH", "Approval must match the exact reviewed operation payload.", 409);
     request.status = "approved";
@@ -93,9 +113,10 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
 
   function reject({ requestId, actorId, reason = "" }) {
     const request = getLiveRequest(requestId);
+    requireCapability(actorId, "approve", request.payload.repository);
     if (request.status !== "pending") throw new ApprovalCenterError("INVALID_STATE", "Only a pending request can be rejected.", 409);
-    if (!validActor(actorId) || actorId === request.requesterId) {
-      throw new ApprovalCenterError("INVALID_ACTOR", "A separate authorized reviewer identity is required.");
+    if (actorId === request.requesterId) {
+      throw new ApprovalCenterError("SELF_APPROVAL", "The requester cannot reject their own Draft PR request.", 403);
     }
     if (typeof reason !== "string" || reason.length > 2_000) throw new ApprovalCenterError("INVALID_REASON", "Rejection reason is invalid.");
     request.status = "rejected";
@@ -106,7 +127,8 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
 
   function revoke({ requestId, actorId, reason = "" }) {
     const request = getLiveRequest(requestId);
-    if (!validActor(actorId) || !["pending", "approved"].includes(request.status) ||
+    requireCapability(actorId, "revoke", request.payload.repository);
+    if (!["pending", "approved"].includes(request.status) ||
         typeof reason !== "string" || reason.length > 2_000) {
       throw new ApprovalCenterError("INVALID_REVOCATION", "This request cannot be revoked with the supplied details.", 409);
     }
@@ -116,12 +138,13 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
     return publicRequest(request);
   }
 
-  // Called only by the authenticated Operation Gateway after rechecking policy and identity.
+  // Called only by the authenticated Operation Gateway after rechecking identity and policy.
   function claimApprovedOperation({ requestId, executorId, expectedDigest }) {
     const request = getLiveRequest(requestId);
+    requireCapability(executorId, "execute", request.payload.repository);
     if (request.status !== "approved") throw new ApprovalCenterError("NOT_APPROVED", "A current approval is required before execution.", 403);
-    if (!validActor(executorId) || expectedDigest !== request.payloadDigest) {
-      throw new ApprovalCenterError("EXECUTION_CONTEXT_MISMATCH", "Execution identity or reviewed payload does not match approval.", 403);
+    if (expectedDigest !== request.payloadDigest) {
+      throw new ApprovalCenterError("EXECUTION_CONTEXT_MISMATCH", "The reviewed payload does not match approval.", 403);
     }
     request.status = "executing";
     request.updatedAt = now();
@@ -143,6 +166,7 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
 
   function completeExecution({ requestId, executorId, pullRequestNumber, pullRequestUrl, draft, headSha }) {
     const request = getLiveRequest(requestId);
+    requireCapability(executorId, "execute", request.payload.repository);
     if (request.status !== "executing" || request.execution?.executorId !== executorId) {
       throw new ApprovalCenterError("EXECUTION_NOT_OWNED", "Executor does not own this approved operation.", 409);
     }
@@ -163,6 +187,7 @@ export function createApprovalCenter({ now = () => Date.now(), ttlMs = 15 * 60_0
 
   function failExecution({ requestId, executorId, errorCode }) {
     const request = getLiveRequest(requestId);
+    requireCapability(executorId, "execute", request.payload.repository);
     if (request.status !== "executing" || request.execution?.executorId !== executorId) {
       throw new ApprovalCenterError("EXECUTION_NOT_OWNED", "Executor does not own this operation.", 409);
     }
