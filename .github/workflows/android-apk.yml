@@ -3,12 +3,13 @@ name: NEXORA Android — build, tests and APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ main ]
+    branches: [ main, fix/android-apk-artifact-on-emulator-failure ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
       - 'gradle.properties'
       - 'app/**'
+      - 'ninja-shobu/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
@@ -19,6 +20,7 @@ on:
       - 'build.gradle'
       - 'gradle.properties'
       - 'app/**'
+      - 'ninja-shobu/**'
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
@@ -70,20 +72,36 @@ jobs:
           npm run check
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon clean assembleDebug
+        run: ./gradlew --no-daemon clean :app:assembleDebug :ninja-shobu:assembleDebug
 
       - name: Verify APK archive, signature and checksum
+        id: verify_apks
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          test -s "$APK"
-          unzip -t "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          NEXORA=app/build/outputs/apk/debug/app-debug.apk
+          NINJA=ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
+          for APK in "$NEXORA" "$NINJA"; do
+            test -s "$APK"
+            unzip -t "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          done
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" dump badging "$NEXORA" | grep -q "package: name='com.nexora.superapp'"
+          "$AAPT" dump badging "$NINJA" | grep -q "package: name='com.ninjashobu.game'"
+          sha256sum "$NEXORA" "$NINJA" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
 
       - name: Android emulator smoke test
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
+          emulator-boot-timeout: 300
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -91,21 +109,31 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.nexora.superapp/.MainActivity
-            sleep 12
-            adb logcat -d -t 5000 > /tmp/nexora-logcat.txt
-            if grep -E "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-logcat.txt; then
-              echo "Android smoke test failed: app process crashed."
-              exit 1
-            fi
+            adb install -r ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.nexora.superapp/.MainActivity
+            sleep 8
             adb shell dumpsys activity activities | grep -q "com.nexora.superapp"
+            adb logcat -d -t 5000 > /tmp/nexora-smoke-logcat.txt
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.nexora\\.superapp" /tmp/nexora-smoke-logcat.txt || { echo "NEXORA smoke test failed: app process crashed."; exit 1; }
+            adb shell am force-stop com.nexora.superapp
+            adb logcat -c
+            adb shell am start -W -n com.ninjashobu.game/.MainActivity
+            sleep 8
+            adb shell dumpsys activity activities | grep -q "com.ninjashobu.game"
+            adb logcat -d -t 5000 > /tmp/ninja-shobu-smoke-logcat.txt
+            ! grep -Eq "FATAL EXCEPTION|Process: com\\.ninjashobu\\.game" /tmp/ninja-shobu-smoke-logcat.txt || { echo "Ninja Shobu smoke test failed: app process crashed."; exit 1; }
 
+      # Preserve the verified APK even if the hosted emulator infrastructure fails.
+      # The workflow remains failed when the smoke test fails; this does not waive testing.
       - name: Upload APK and checksum
+        if: always() && steps.verify_apks.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA-NINJA-SHOBU-Android-debug
           path: |
             app/build/outputs/apk/debug/app-debug.apk
+            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -117,6 +145,7 @@ jobs:
           TAG="nexora-ninja-shobu-debug-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
             app/build/outputs/apk/debug/app-debug.apk \
+            ninja-shobu/build/outputs/apk/debug/ninja-shobu-debug.apk \
             app/build/outputs/apk/debug/SHA256SUMS.txt \
             --title "NEXORA + NINJA SHOBU — APK de teste" \
             --notes "Pré-lançamento público de depuração para instalação e feedback. Não é uma versão de produção nem uma publicação na Google Play. SHA-256 incluído." \
