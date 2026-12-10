@@ -571,7 +571,7 @@ func _update_hud_text() -> void:
 	if status_label == null:
 		return
 	var rival_text := "DERROTADO" if enemy == null or not is_instance_valid(enemy) else "RIVAL"
-	status_label.text = "NINJA SHOBU  •  " + rival_text
+	status_label.text = "NINJA SHOBU  •  " + rival_text + "  •  Nv. " + str(GameSession.level) + "  •  XP " + str(GameSession.experience) + "/" + str(GameSession.experience_to_next_level())
 	if player_health_bar != null:
 		player_health_bar.value = float(player_health)
 	if enemy_health_bar != null:
