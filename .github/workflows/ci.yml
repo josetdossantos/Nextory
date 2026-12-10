@@ -2,7 +2,7 @@ name: NEXORA Core CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/nexora-security-core]
   pull_request:
     branches: [main]
 
