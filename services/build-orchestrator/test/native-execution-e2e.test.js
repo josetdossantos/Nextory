@@ -51,6 +51,7 @@ test("PostgreSQL queue -> authenticated worker API -> immutable source -> Docker
    const sourceProvider=createGitHubCommitSourceProvider({github:{downloadSourceArchive:async request=>{
      assert.equal(request.repository,"josetdossantos/Nextory");
      assert.equal(request.commitSha,commitSha);
+     assert.equal(request.ref,"feat/nexora-build-center-agent-manager");
      return fixtureArchive;
    }}});
    const worker=createNodeWorker({
