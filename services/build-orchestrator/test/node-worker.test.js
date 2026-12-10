@@ -9,7 +9,7 @@ const job = {
   input: { packageManager: "npm", script: "test" }, leaseToken: "opaque-lease-token"
 };
 
-function fixture({ lease = job, sandboxResult = { exitCode: 0, output: "ok" }, materializeError } = {}) {
+function fixture({ lease = job, sandboxResult = { exitCode: 0, output: "ok" }, materializeError, sleep } = {}) {
   const calls = [], logs = [], results = [];
   const scheduler = {
     registerWorker: async x => calls.push(["register", x]),
@@ -20,9 +20,17 @@ function fixture({ lease = job, sandboxResult = { exitCode: 0, output: "ok" }, m
   };
   const sourceProvider = { materialize: async x => { calls.push(["materialize", x]); if (materializeError) throw materializeError; } };
   const sandbox = { run: async x => { calls.push(["sandbox", x]); return sandboxResult; } };
-  const worker = createNodeWorker({ worker: { id: "node-worker-1" }, tenantId: "tenant-a", scheduler, sourceProvider, sandbox, onLog: x => logs.push(x), onResult: x => results.push(x) });
+  const worker = createNodeWorker({ worker: { id: "node-worker-1" }, tenantId: "tenant-a", scheduler, sourceProvider, sandbox, onLog: x => logs.push(x), onResult: x => results.push(x), sleep });
   return { worker, calls, logs, results };
 }
+
+test("start registers the worker with only node-test-v1 capability", async () => {
+  const f = fixture({ sleep: async () => f.worker.stop() });
+  await f.worker.start();
+  const registration = f.calls.find(x => x[0] === "register");
+  assert.deepEqual(registration[1].capabilities, ["node-test-v1"]);
+  assert.equal(registration[1].maxConcurrency, 1);
+});
 
 test("runOnce materializes the immutable commit and reports success", async () => {
   const f = fixture();
