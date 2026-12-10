@@ -16,7 +16,7 @@
 | Code Intelligence | Linter estático para GDScript e detecção de TODO em linguagens selecionadas; linhas, regras e severidade | Heurístico; não substitui parser ou compilador |
 | Game Generator | Modelos allowlist para controlador 3D, estados de inimigo e componente de combate; exportação SAF | Não gera cenas 3D completas, arte final, animações ou projeto inteiro |
 | Asset Studio | Metadados PNG/JPEG/WebP, glTF/GLB, OBJ e MTL | Não faz rigging, retargeting, edição de malha nem conversão |
-| AI Agent Manager | Arquitetura definida neste documento | Nenhum agente LLM autônomo foi conectado nesta entrega |
+| AI Agent Manager | Planejador local de seis funções, dependências, escopos e aprovações, com estado persistido | Não executa LLMs nem workers externos; permanece em modo de planejamento local |
 | Remote Build Orchestrator | Fila local de solicitações | Nenhum backend remoto implantado; não despacha workflow |
 | Testing Lab | Pipeline CI existente para Node, Godot headless, Gradle, APK, assinatura e emulador | Ainda não há execução arbitrária de testes solicitada pelo app |
 | Performance Lab | FPS, tempo de quadro, memória estática, contagem de nós; presets aplicam escala real de render 3D | Ajustes de sombras, texturas, LOD e limite de entidades precisam integração por cena e medição física |
