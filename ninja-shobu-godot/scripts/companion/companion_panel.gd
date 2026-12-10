@@ -2,7 +2,7 @@ extends CanvasLayer
 
 const Companion = preload("res://scripts/companion/deterministic_companion.gd")
 
-var companion := Companion.new()
+var companion = Companion.new()
 var response_label: Label
 var query_input: LineEdit
 var panel: PanelContainer
