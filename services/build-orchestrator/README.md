@@ -168,3 +168,36 @@ Native execution grants and their event history are provisioned/revoked only by 
 
 
 The native execution CI now builds a disposable Node runner image and includes an end-to-end test using a real PostgreSQL service, locally signed OIDC user/worker JWTs, the HTTP queue/lease/completion API, immutable-source ZIP extraction from a fixed test fixture, and an actual Docker sandbox process. It does not use live production OIDC credentials or a real GitHub App installation; those remain a separate deployment acceptance test.
+
+
+## Workflow Manager — read-only phase (draft)
+
+The isolated branch `feat/nexora-workflow-manager-readonly` adds read-only GitHub Actions visibility to the Build Orchestrator. These endpoints are not part of the stable NEXORA release until this draft PR is reviewed and merged.
+
+- `GET /v1/workflows` lists the repository workflow catalog.
+- `GET /v1/workflow-runs` lists runs, optionally filtered by workflow ID, branch or status.
+- `GET /v1/workflow-runs/:id` returns a run summary.
+- `GET /v1/workflow-runs/:id/jobs` lists jobs and step summaries.
+- `GET /v1/workflow-jobs/:id/logs` returns a bounded log excerpt.
+
+Catalog, run and job reads require the OIDC role `workflow:read`, an active `workflow:read` database grant, and an Operation Gateway authorization recheck. Log reads additionally require the separate `workflow:logs:read` OIDC role and database grant. Every successful read is written to the append-only build audit log. Log responses are truncated and common token/private-key patterns are redacted; this is defense in depth, not a guarantee that arbitrary application secrets never appear in logs.
+
+A separate governance/database-admin identity provisions and revokes grants. Example:
+
+```sql
+INSERT INTO workflow_permission_grants
+  (id, actor_id, capability, repository, granted_by)
+VALUES
+  (gen_random_uuid(), 'OIDC_USER_SUBJECT', 'workflow:read',
+   'josetdossantos/Nextory', 'GOVERNANCE_ADMIN_SUBJECT');
+
+INSERT INTO workflow_permission_grants
+  (id, actor_id, capability, repository, granted_by)
+VALUES
+  (gen_random_uuid(), 'OIDC_USER_SUBJECT', 'workflow:logs:read',
+   'josetdossantos/Nextory', 'GOVERNANCE_ADMIN_SUBJECT');
+```
+
+Use a runtime database role with SELECT-only access to `workflow_permission_grants`; it must not create, modify or delete grants. Revocation is an audited update setting `active=false`, `revoked_by` and `revoked_at`. Grant rows cannot be deleted or have their scope edited.
+
+This phase deliberately adds no workflow dispatch, cancellation, rerun, approval or other mutating Actions operation. Those require separately scoped capabilities and a later reviewed phase. The GitHub App token used for these endpoints requests only `actions:read`.

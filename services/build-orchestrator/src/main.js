@@ -7,6 +7,7 @@ import { createNativeExecutionHttpServer } from "./native-execution-server.js";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createPersistentOrchestrator } from "./persistent-service.js";
 import { createOrchestratorHttpServer } from "./server.js";
+import { createWorkflowManager } from "./workflow-manager.js";
 import {createAndroidArtifactVerifier} from "./artifact-verifier.js";
 import {createPrivateS3ArtifactStore} from "./private-artifact-store.js";
 import {createArtifactManager} from "./artifact-manager.js";
@@ -57,7 +58,8 @@ const orchestrator=createPersistentOrchestrator({
   webhookSecret:process.env.GITHUB_WEBHOOK_SECRET,
   workflowId
 });
-const server=createOrchestratorHttpServer(orchestrator);
+const workflowManager=createWorkflowManager({identityProvider,permissionManager,operationGateway,github,store});
+const server=createOrchestratorHttpServer({...orchestrator,...workflowManager});
 let nativeServer=null;
 let nativeReaper=null;
 if (process.env.NATIVE_EXECUTION_ENABLED === "true") {

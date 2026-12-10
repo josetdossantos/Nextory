@@ -32,6 +32,30 @@ export function createOrchestratorHttpServer(orchestrator) {
       if (req.method==="GET" && url.pathname==="/health") {
         return send(200,{status:"ok",service:"nexora-build-orchestrator"});
       }
+      const page = Number(url.searchParams.get("page") ?? 1);
+      const perPage = Number(url.searchParams.get("perPage") ?? 50);
+      if (req.method==="GET" && url.pathname==="/v1/workflows") {
+        return send(200,await orchestrator.listWorkflows({credential:bearer(req),page,perPage}));
+      }
+      if (req.method==="GET" && url.pathname==="/v1/workflow-runs") {
+        const workflowIdRaw=url.searchParams.get("workflowId");
+        const workflowId=workflowIdRaw===null?undefined:Number(workflowIdRaw);
+        const branch=url.searchParams.get("branch") ?? undefined;
+        const status=url.searchParams.get("status") ?? undefined;
+        return send(200,await orchestrator.listWorkflowRuns({credential:bearer(req),workflowId,branch,status,page,perPage}));
+      }
+      const runJobsMatch=/^\/v1\/workflow-runs\/([0-9]+)\/jobs$/.exec(url.pathname);
+      if (req.method==="GET" && runJobsMatch) {
+        return send(200,await orchestrator.listWorkflowJobs({credential:bearer(req),runId:Number(runJobsMatch[1]),page,perPage}));
+      }
+      const runMatch=/^\/v1\/workflow-runs\/([0-9]+)$/.exec(url.pathname);
+      if (req.method==="GET" && runMatch) {
+        return send(200,await orchestrator.getWorkflowRun({credential:bearer(req),runId:Number(runMatch[1])}));
+      }
+      const logsMatch=/^\/v1\/workflow-jobs\/([0-9]+)\/logs$/.exec(url.pathname);
+      if (req.method==="GET" && logsMatch) {
+        return send(200,await orchestrator.getWorkflowJobLogs({credential:bearer(req),jobId:Number(logsMatch[1])}));
+      }
       if (req.method==="POST" && url.pathname==="/v1/build-requests") {
         const {value}=await readJson(req);
         const result=await orchestrator.createBuildRequest({
