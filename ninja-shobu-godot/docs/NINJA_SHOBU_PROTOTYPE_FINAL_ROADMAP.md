@@ -180,3 +180,44 @@ A pesquisa não determina cópia de sistemas ou conteúdo. Ela orienta decisões
 - Não transformar placeholders em alegação de arte final.
 - Não aumentar a carga gráfica para forçar um visual que o aparelho não sustente.
 - Não declarar build, teste ou APK aprovado sem resultado de CI e artefato verificáveis.
+
+
+## Integração de IA interativa e companheiro do mundo
+
+A especificação detalhada está em `INTERACTIVE_AI_COMPANION_ARCHITECTURE.md`. Ela traduz referências de Mushoku Tensei, The Rising of the Shield Hero, Shangri-La Frontier, Sword Art Online e That Time I Got Reincarnated as a Slime em sistemas originais para o Ninja Shobu.
+
+### Capacidades planejadas
+- Companheiro configurável por texto e, posteriormente, voz, com contexto de campanha.
+- Codex e orientação regional, diário, registro de descobertas e recapitulação da história.
+- Analista de build que lê atributos, classe, alinhamento, árvore do personagem, armas, habilidades ativas por arma, armaduras e conjuntos.
+- Treinador de combate que utiliza eventos agregados para recomendar prática de esquiva, combos e leitura de chefes.
+- NPCs com perfis, rotinas, estados e memória limitada aos eventos validados pelo jogo.
+- Missões dinâmicas somente como variações de modelos autorizados e validados pelo motor.
+- Chefes podem selecionar padrões entre conjuntos previamente balanceados; IA não cria ataques impossíveis nem altera regras de combate.
+
+### Fronteira de autoridade
+O Godot permanece autoridade exclusiva sobre combate, HP, mana, cooldowns, atributos, árvore de habilidades, evolução de armas, inventário, drops, economia, missões, chefes, NG+, ascensões e salvamento. A IA recebe snapshots somente de leitura e pode retornar recomendações ou intenções tipadas allowlist. O motor valida cada intenção; o modelo nunca escreve diretamente no save nem concede itens/recursos.
+
+### Contexto compartilhado com progressão
+O companheiro poderá consultar classe, alinhamento, atributos, árvore do personagem, evolução e habilidade ativa da arma, equipamento, raridade, dificuldade (Iniciante, Amador, Intermediário, Difícil ou Nível Hashirama), forma (Oni Superior ou Modo Espiritual), capítulo e eventos conhecidos. A árvore do personagem continua independente da progressão de cada arma.
+
+### Fases
+1. Companheiro determinístico com codex, diálogos autorais e resumo da campanha.
+2. IA por texto, com lore aprovada e snapshot tipado, sem ferramentas que alterem o jogo.
+3. Memória de campanha derivada de eventos validados e isolada por slot de salvamento.
+4. Voz opcional com permissão explícita, legendas e interrupção.
+5. Diálogos reativos de NPC com fallback autoral.
+6. Analista de build e treinador de combate.
+7. Variações limitadas de missões e padrões de chefes, sempre validados pelo motor.
+
+### Requisitos de aceitação
+- Jogo continua funcionando integralmente offline ou quando o provedor de IA falhar.
+- IA não consegue alterar HP, mana, dano, atributos, níveis, itens, raridade, moeda, missões ou save.
+- Memória não atravessa slots/campanhas.
+- Injeção de prompt em nomes, diálogos, itens e lore não altera permissões.
+- NPCs e missões não afirmam como fato conteúdo fora da lore autorizada.
+- Respostas têm timeout, cancelamento e limites de tamanho; combate nunca aguarda resposta de IA.
+- Desempenho, memória, bateria e temperatura são medidos em dispositivos físicos, incluindo o Moto G04s de referência.
+- O jogador pode desativar memória e voz; diálogo determinístico permanece disponível.
+
+**Estado:** especificação incorporada ao roadmap. Nenhum companheiro generativo, voz, memória persistente de NPC ou agente autônomo é declarado implementado ou testado.
