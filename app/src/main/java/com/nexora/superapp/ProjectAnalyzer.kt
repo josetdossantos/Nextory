@@ -81,7 +81,10 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             digest.update(bytes)
             val text = runCatching { bytes.toString(Charsets.UTF_8) }.getOrDefault("")
             readable++
-            if (name == "project.godot") {\n                godotProject = true\n                if (text.contains("run/main_scene")) mainScene = true\n            }
+            if (name == "project.godot") {
+                godotProject = true
+                if (text.contains("run/main_scene")) mainScene = true
+            }
             if (extension == "gd") gdScripts++
             if (extension == "tscn") scenes++
             findings.put(JSONObject()
