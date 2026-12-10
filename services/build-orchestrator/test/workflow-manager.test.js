@@ -25,8 +25,8 @@ test("workflow catalog and runs require workflow:read and are audited", async ()
   assert.equal(workflows.workflows[0].id, 10);
   const runs = await f.manager.listWorkflowRuns({ credential: "valid", workflowId: 10, branch: "main", page: 1, perPage: 10 });
   assert.equal(runs.runs[0].id, 20);
-  assert.deepEqual(f.calls[0], ["workflows", { page: 2, perPage: 25 }]);
-  assert.deepEqual(f.calls[1], ["runs", { workflowId: 10, branch: "main", page: 1, perPage: 10 }]);
+  assert.deepEqual(f.calls[0], ["workflows", { page: 2, per_page: 25 }]);
+  assert.deepEqual(f.calls[1], ["runs", { workflowId: 10, branch: "main", page: 1, per_page: 10 }]);
   assert.equal(f.audit.length, 2);
   assert.equal(f.audit[0].type, "workflow.catalog_read");
 });
