@@ -13,7 +13,7 @@ const request = {
 };
 
 test("blocked requests never reach the adapter", async () => {
-  const permissions = new PermissionManager();
+  const permissions = new PermissionManager({ riskClassifier: () => "R1" });
   const audit = new AuditLog();
   let executions = 0;
   const gateway = new OperationGateway({
@@ -29,7 +29,7 @@ test("blocked requests never reach the adapter", async () => {
 });
 
 test("authorized requests are audited before and after adapter execution", async () => {
-  const permissions = new PermissionManager();
+  const permissions = new PermissionManager({ riskClassifier: () => "R1" });
   permissions.addGrant({
     id: "g-1",
     actorId: request.actorId,
@@ -63,7 +63,7 @@ test("authorized requests are audited before and after adapter execution", async
 });
 
 test("audit failure before execution blocks the adapter", async () => {
-  const permissions = new PermissionManager();
+  const permissions = new PermissionManager({ riskClassifier: () => "R1" });
   permissions.addGrant({
     id: "g-2",
     actorId: request.actorId,
@@ -86,7 +86,7 @@ test("audit failure before execution blocks the adapter", async () => {
 });
 
 test("missing adapters are rejected without consuming a permission grant", async () => {
-  const permissions = new PermissionManager();
+  const permissions = new PermissionManager({ riskClassifier: () => "R1" });
   permissions.addGrant({
     id: "g-3",
     actorId: request.actorId,
@@ -122,7 +122,7 @@ test("audit log redacts secret-like fields and values recursively", () => {
 });
 
 test("adapter failures produce an explicit failed audit event", async () => {
-  const permissions = new PermissionManager();
+  const permissions = new PermissionManager({ riskClassifier: () => "R1" });
   permissions.addGrant({
     id: "g-4",
     actorId: request.actorId,
