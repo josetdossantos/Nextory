@@ -20,7 +20,7 @@
 | Remote Build Orchestrator | Serviço Node 20 separado com API autenticada, GitHub App, Supabase, idempotência, validação de consentimento/branch/SHA e dispatch por projeto | Código preparado; não implantado, sem credenciais provisionadas e ainda não integrado ao APK |
 | Testing Lab | Pipeline CI existente para Node, Godot headless, Gradle, APK, assinatura e emulador | Ainda não há execução arbitrária de testes solicitada pelo app |
 | Performance Lab | FPS, tempo de quadro, memória estática, contagem de nós; presets aplicam escala real de render 3D | Ajustes de sombras, texturas, LOD e limite de entidades precisam integração por cena e medição física |
-| Artifact Manager | Inspeção local SHA-256/ZIP/CRC/Manifest/Dex e consulta remota de metadados de artefatos | Download remoto, verificação criptográfica no cliente, versionamento/instalação e retenção ainda não integrados |
+| Artifact Manager | Inspeção local SHA-256/ZIP/CRC/Manifest/Dex e consulta remota de metadados; backend agora transmite ZIP de artefato autenticado após build bem-sucedido | Cliente Android ainda não baixa/abre o ZIP, não compara o checksum remoto e não oferece instalação |
 
 ## Estado do backend Remote Build Orchestrator
 
@@ -34,7 +34,7 @@ O primeiro serviço está implementado em `services/build-orchestrator/`:
 - Dockerfile, SQL de provisionamento, exemplo de ambiente e testes automatizados; CI executa testes do serviço e valida a imagem Docker.
 - Workflow Actions aceita dispatch por projeto, valida o SHA imutável e faz checkout daquele SHA.
 
-O serviço permanece **não implantado**. Faltam criar/configurar a GitHub App e instalação, provisionar banco/segredos, implantar HTTPS, emitir tokens de acesso por um provedor de identidade confiável e integrar o cliente Android. Até essas etapas passarem por testes de ponta a ponta, a fila local do app continua sem despacho remoto.
+O endpoint de download autenticado foi implementado em branch de integração e possui testes automatizados adicionados; ainda depende da execução CI para confirmação. O cliente Android e o fluxo de instalação ainda não estão integrados. O serviço permanece **não implantado**. Faltam criar/configurar a GitHub App e instalação, provisionar banco/segredos, implantar HTTPS, emitir tokens de acesso por um provedor de identidade confiável e integrar o cliente Android. Até essas etapas passarem por testes de ponta a ponta, a fila local do app continua sem despacho remoto.
 
 ## Contrato proposto para o Remote Build Orchestrator
 
