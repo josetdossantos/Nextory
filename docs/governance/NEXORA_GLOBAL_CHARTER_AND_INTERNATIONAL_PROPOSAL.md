@@ -717,6 +717,8 @@ As referências abaixo são documentos e padrões públicos que podem orientar o
 - Estratégia Federal de Governo Digital e Infraestrutura Nacional de Dados — Decreto nº 12.198/2024: https://legis.senado.gov.br/norma/39698306/publicacao/39710148
 - Lei nº 14.133/2021 — Licitações e Contratos Administrativos: https://www.gov.br/gestao/pt-br/assuntos/assunto-sobre/nova-lei-de-licitacoes
 - Instrumentos de compras públicas para inovação: https://www.gov.br/mdic/pt-br/acesso-a-informacao/perguntas-frequentes-faq/secretaria-de-desenvolvimento-industrial-inovacao-comercio-e-servicos/quais-as-principais-referencias-legais
+- Lei nº 14.129/2021 — Governo Digital: https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14129.htm
+- Lei nº 13.709/2018 — Lei Geral de Proteção de Dados Pessoais (LGPD): https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
 
 ## 20. Controle de versão e revisão
 
