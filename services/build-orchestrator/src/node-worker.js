@@ -59,11 +59,11 @@ export function createDockerNodeSandbox({
           const remaining = Math.max(0, maxLogBytes - outputBytes);
           const accepted = Buffer.from(text).subarray(0, remaining).toString("utf8");
           outputBytes += Buffer.byteLength(accepted);
-          if (accepted) { output += accepted; onLog({ stream, text: accepted }); }
+          if (accepted) { output += accepted; try { onLog({ stream, text: accepted }); } catch {} }
         };
         child.stdout.on("data", chunk => append("stdout", chunk));
         child.stderr.on("data", chunk => append("stderr", chunk));
-        const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); const killer = spawnProcess(dockerBinary, ["kill", containerName], { stdio: "ignore", windowsHide: true }); killer.once?.("error", () => {}); }, timeoutSeconds * 1000);
+        const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); try { const killer = spawnProcess(dockerBinary, ["kill", containerName], { stdio: "ignore", windowsHide: true }); killer.once?.("error", () => {}); } catch {} }, timeoutSeconds * 1000);
         child.once("error", error => {
           if (settled) return; settled = true; clearTimeout(timer);
           reject(new NodeWorkerError("DOCKER_UNAVAILABLE", `Could not start isolated Docker runner: ${error.message}`));
