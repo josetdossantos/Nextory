@@ -70,3 +70,17 @@ test("job event history is append-only",{skip:!url},async()=>{
  const event=await pool.query("SELECT sequence FROM native_job_events WHERE job_id=$1 LIMIT 1",[queued.id]);
  await assert.rejects(pool.query("UPDATE native_job_events SET event_type='tampered' WHERE sequence=$1",[event.rows[0].sequence]),/append-only/);
 });
+
+test("native execution grants have immutable scope and append-only audit",{skip:!url},async()=>{
+ const grant=await pool.query(
+  `INSERT INTO native_execution_policy_grants
+   (tenant_id,project_id,actor_id,repository,git_ref,template,granted_by)
+   VALUES($1,'project-grant','user-grant','example/repo','main','node-test-v1','governance-admin')
+   RETURNING id`,[tenant]);
+ const id=grant.rows[0].id;
+ await assert.rejects(pool.query("UPDATE native_execution_policy_grants SET git_ref='other' WHERE id=$1",[id]),/scope is immutable/);
+ await pool.query("UPDATE native_execution_policy_grants SET active=false,revoked_by='governance-admin',revoked_at=now() WHERE id=$1",[id]);
+ const events=await pool.query("SELECT action FROM native_execution_policy_grant_events WHERE grant_id=$1 ORDER BY sequence",[id]);
+ assert.deepEqual(events.rows.map(x=>x.action),["granted","revoked"]);
+ await assert.rejects(pool.query("UPDATE native_execution_policy_grant_events SET action='tampered' WHERE grant_id=$1",[id]),/append-only/);
+});
