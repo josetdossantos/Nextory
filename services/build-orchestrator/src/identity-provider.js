@@ -111,7 +111,14 @@ export function createOidcWorkerIdentityProvider({
     throw new Error("Worker OIDC configuration and explicit subject bindings are required.");
   }
   const jwks = createRemoteJWKSet(new URL(jwksUrl));
-  const bindings = new Map(Object.entries(subjectBindings));
+  const entries = Object.entries(subjectBindings);
+  for (const [subject, binding] of entries) {
+    if (!subject || !binding || typeof binding.workerId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/.test(binding.workerId) ||
+        typeof binding.tenantId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$/.test(binding.tenantId)) {
+      throw new Error("Every worker subject must map to a valid workerId and tenantId.");
+    }
+  }
+  const bindings = new Map(entries);
   return {
     async authenticate(token) {
       if (typeof token !== "string" || token.length > 8192) return null;
