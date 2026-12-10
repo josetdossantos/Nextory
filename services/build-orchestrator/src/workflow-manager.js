@@ -1,7 +1,8 @@
+import { OrchestratorError } from "./core.js";
+
 const OWNER = "josetdossantos";
 const REPO = "Nextory";
 const REPOSITORY = `${OWNER}/${REPO}`;
-import { OrchestratorError } from "./core.js";
 
 function positiveInteger(value, name) {
   if (!Number.isSafeInteger(value) || value <= 0) throw new OrchestratorError("INVALID_WORKFLOW_ID", `${name} must be a positive integer.`);
