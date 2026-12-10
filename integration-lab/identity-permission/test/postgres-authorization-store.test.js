@@ -13,6 +13,7 @@ import { PersistentPermissionManager } from "../src/persistent-permission-manage
 import { OperationGateway } from "../src/operation-gateway.js";
 import { AuditLog } from "../src/audit-log.js";
 import { fingerprintPayload } from "../src/permission-manager.js";
+import { IsolatedWorkerSupervisor } from "../src/isolated-worker-supervisor.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const digest = "a".repeat(64);
@@ -242,4 +243,46 @@ test("authorization database outage blocks Gateway before adapter execution", as
   assert.equal(result.ok,false);
   assert.equal(result.decision.code,"AUTHORIZATION_BACKEND_UNAVAILABLE");
   assert.equal(adapterCalls,0);
+});
+
+test("persistent grant revocation from database terminates non-cooperative Gateway worker", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-worker-revoke-" + randomUUID();
+  const principalId = "principal:worker-" + randomUUID();
+  const identity = new IdentityManager({
+    verifyProof: async proof => proof, trustedIssuers:["nexora.test"]
+  });
+  const principal = await identity.authenticate({
+    principalId, principalType:"human", issuer:"nexora.test",
+    authMethod:"test-verifier", assurance:"AAL2", authenticatedAt:Date.now()
+  });
+  const grantId = "worker-grant-" + randomUUID();
+  await store.putGrant({
+    tenantId:tenant, grantId, actorId:principalId,
+    capability:"sandbox.run", resource:"sandbox:long-job",
+    access:"read", expiresAt:new Date(Date.now()+60_000)
+  });
+  const workerPath = fileURLToPath(new URL("./non-cooperative-worker.js", import.meta.url));
+  const supervisor = new IsolatedWorkerSupervisor({workers:{"long-job":workerPath}});
+  const permissions = new PersistentPermissionManager({authorizationStore:store,tenantId:tenant});
+  const audit = new AuditLog();
+  const operation = new OperationGateway({
+    permissionManager:permissions, auditLog:audit,
+    adapters:{"sandbox.run":supervisor.adapter("long-job",{timeoutMs:10_000})}
+  });
+  const identityBoundary = new PersistentIdentityBoundary({
+    identityManager:identity, authorizationStore:store, tenantId:tenant
+  });
+  const gateway = new IdentityBoundGateway({identityManager:identityBoundary,operationGateway:operation});
+  const pending = gateway.execute(principal,{
+    id:"persistent-worker-op",capability:"sandbox.run",resource:"sandbox:long-job",
+    access:"read",purpose:"persistent revocation test",risk:"R1"
+  },{});
+  await new Promise(resolve => setTimeout(resolve,250));
+  assert.equal(await store.revokeGrant(tenant,grantId),true);
+  const result = await pending;
+  assert.equal(result.ok,false);
+  assert.equal(result.error,"OPERATION_CANCELLED");
+  assert.equal(audit.list()[0].outcome,"cancelled");
+  await store.close();
 });
