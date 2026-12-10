@@ -7,6 +7,9 @@ on:
     paths:
       - 'services/build-orchestrator/src/native-execution.js'
       - 'services/build-orchestrator/src/native-execution-store.js'
+      - 'services/build-orchestrator/src/node-worker.js'
+      - 'services/build-orchestrator/worker-images/node/**'
+      - 'services/build-orchestrator/test/node-worker.test.js'
       - 'services/build-orchestrator/migrations/002_native_execution.sql'
       - 'services/build-orchestrator/test/native-execution.test.js'
       - 'services/build-orchestrator/test/native-execution-postgres.integration.test.js'
