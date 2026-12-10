@@ -69,10 +69,13 @@ GRANT INSERT ON github_webhook_deliveries TO nexora_runtime;
 GRANT INSERT ON build_audit TO nexora_runtime;
 GRANT SELECT, INSERT, UPDATE ON build_artifacts TO nexora_runtime;
 GRANT SELECT ON build_permission_grants TO nexora_runtime;
+GRANT SELECT, INSERT, UPDATE ON native_jobs TO nexora_runtime;
+GRANT SELECT, INSERT, UPDATE ON native_workers TO nexora_runtime;
+GRANT SELECT, INSERT ON native_job_events TO nexora_runtime;
 GRANT USAGE, SELECT ON SEQUENCE build_audit_sequence_seq TO nexora_runtime;
 ```
 
-Do not grant the runtime role DELETE, DDL, ownership, or INSERT/UPDATE/DELETE on `build_permission_grants`. The migration identity and administrative grant identity must remain separate from the service runtime identity.
+Do not grant the runtime role DELETE, DDL, ownership, or INSERT/UPDATE/DELETE on `build_permission_grants`. Do not grant UPDATE/DELETE on `native_job_events`; its trigger enforces append-only history. The migration identity and administrative grant identity must remain separate from the service runtime identity.
 
 
 ## Native execution scheduler — Phase A
