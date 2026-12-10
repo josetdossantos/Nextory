@@ -407,7 +407,7 @@ func _grant_reward_item(reward: Dictionary) -> void:
 	equipment_manager.collect_drop(item)
 	_save_rpg_state()
 
-	func _get_combat_stats() -> Dictionary:
+func _get_combat_stats() -> Dictionary:
 	var bonuses := {}
 	var weapon: Dictionary = equipment_manager.equipped.get("weapon", {})
 	if not weapon.is_empty():
