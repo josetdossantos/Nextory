@@ -1,0 +1,31 @@
+name: NEXORA Reverse Engineering Lab
+
+on:
+  push:
+    branches: [main, feat/nexora-reverse-engineering-lab]
+    paths:
+      - "nexora-reverse-engineering/**"
+      - ".github/workflows/nexora-reverse-engineering.yml"
+  pull_request:
+    paths:
+      - "nexora-reverse-engineering/**"
+      - ".github/workflows/nexora-reverse-engineering.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-apk-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax validation
+        working-directory: nexora-reverse-engineering
+        run: npm run check
+      - name: Automated tests
+        working-directory: nexora-reverse-engineering
+        run: npm test
