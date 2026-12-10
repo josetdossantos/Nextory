@@ -82,6 +82,7 @@ export function createNativeExecutionScheduler({store,authorize,now=()=>new Date
     if(typeof leaseToken!=="string"||leaseToken.length<32) throw new NativeExecutionError("INVALID_LEASE","Lease token is invalid.",401);
     if(!outcome||!["succeeded","failed"].includes(outcome.status)) throw new NativeExecutionError("INVALID_OUTCOME","Worker outcome must be succeeded or failed.");
     if(typeof outcome.exitCode!=="number"||!Number.isInteger(outcome.exitCode)) throw new NativeExecutionError("INVALID_EXIT_CODE","A numeric process exit code is required.");
+    if((outcome.status==="succeeded"&&outcome.exitCode!==0)||(outcome.status==="failed"&&outcome.exitCode===0)) throw new NativeExecutionError("OUTCOME_EXIT_CODE_MISMATCH","Outcome status must match the process exit code.");
     const summary=typeof outcome.summary==="string"?outcome.summary.slice(0,2000):"";
     return store.finish({workerId,jobId,leaseTokenHash:sha256(leaseToken),outcome:{status:outcome.status,exitCode:outcome.exitCode,summary}});
   }
