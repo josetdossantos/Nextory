@@ -270,3 +270,22 @@ test('remote status includes CI job results and artifact metadata without exposi
     assert.equal(Object.hasOwn(result.artifacts[0], 'archive_download_url'), false);
   });
 });
+
+
+test('remote orchestrator deployment assets exclude credentials and persist requests', async () => {
+  const [dockerfile, dockerignore, schema, envExample, readme] = await Promise.all([
+    readFile(new URL('../services/build-orchestrator/Dockerfile', import.meta.url), 'utf8'),
+    readFile(new URL('../.dockerignore', import.meta.url), 'utf8'),
+    readFile(new URL('../services/build-orchestrator/schema.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../services/build-orchestrator/.env.example', import.meta.url), 'utf8'),
+    readFile(new URL('../services/build-orchestrator/README.md', import.meta.url), 'utf8')
+  ]);
+  assert.ok(dockerfile.includes('FROM node:20-alpine'));
+  assert.ok(dockerfile.includes('USER node'));
+  assert.ok(dockerignore.includes('.env'));
+  assert.ok(dockerignore.includes('*.keystore'));
+  assert.ok(schema.includes('unique (owner_sub, idempotency_key)'));
+  assert.ok(schema.includes('enable row level security'));
+  assert.ok(envExample.includes('GITHUB_APP_PRIVATE_KEY='));
+  assert.ok(readme.includes('not bundled in the Android APK'));
+});
