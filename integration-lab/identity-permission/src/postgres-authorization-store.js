@@ -17,14 +17,26 @@ export class PostgresAuthorizationStore {
   }
 
   async revokePrincipal(tenantId, principalId, reasonCode = "REVOKED") {
-    const result = await this.#pool.query(
-      `INSERT INTO identity_revocations (tenant_id, principal_id, reason_code)
-       VALUES ($1,$2,$3) ON CONFLICT (tenant_id, principal_id)
-       DO UPDATE SET revoked_at=NOW(), reason_code=EXCLUDED.reason_code
-       RETURNING tenant_id, principal_id, revoked_at`,
-      [tenantId, principalId, reasonCode]
-    );
-    return result.rows[0];
+    const client = await this.#pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))",
+        [tenantId, principalId]
+      );
+      const result = await client.query(
+        `INSERT INTO identity_revocations (tenant_id, principal_id, reason_code)
+         VALUES ($1,$2,$3) ON CONFLICT (tenant_id, principal_id)
+         DO UPDATE SET revoked_at=NOW(), reason_code=EXCLUDED.reason_code
+         RETURNING tenant_id, principal_id, revoked_at`,
+        [tenantId, principalId, reasonCode]
+      );
+      await client.query("COMMIT");
+      return result.rows[0];
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch {}
+      throw error;
+    } finally { client.release(); }
   }
 
   async isPrincipalRevoked(tenantId, principalId) {
@@ -95,6 +107,18 @@ export class PostgresAuthorizationStore {
     const client = await this.#pool.connect();
     try {
       await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))",
+        [tenantId, request.actorId]
+      );
+      const revokedPrincipal = await client.query(
+        "SELECT 1 FROM identity_revocations WHERE tenant_id=$1 AND principal_id=$2",
+        [tenantId, request.actorId]
+      );
+      if (revokedPrincipal.rowCount === 1) {
+        await client.query("COMMIT");
+        return { allowed:false, code:"IDENTITY_REVOKED" };
+      }
       const grant = await client.query(
         `SELECT grant_id, expires_at FROM permission_grants
          WHERE tenant_id=$1 AND actor_id=$2 AND capability=$3 AND resource=$4
