@@ -28,8 +28,15 @@ const testApprovalVerifier = (approval, request) =>
   approval.requestHash === hashPermissionRequest(request);
 
 function managerWithTestApprovalVerifier(clock = () => 100) {
-  return new PermissionManager({ clock, approvalVerifier: testApprovalVerifier });
+  return new PermissionManager({ clock, approvalVerifier: testApprovalVerifier, riskClassifier: request => request.risk });
 }
+
+test("defaults to high risk when no trusted risk classifier is configured", () => {
+  const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest();
+  manager.addGrant(grantFor(request));
+  assert.equal(manager.authorize(request).code, "APPROVAL_REQUIRED");
+});
 
 test("denies by default when no grant exists", () => {
   const manager = new PermissionManager({ clock: () => 100 });
@@ -37,7 +44,7 @@ test("denies by default when no grant exists", () => {
 });
 
 test("allows a matching, unexpired read-only grant", () => {
-  const manager = new PermissionManager({ clock: () => 100 });
+  const manager = new PermissionManager({ clock: () => 100, riskClassifier: request => request.risk });
   const request = baseRequest();
   manager.addGrant(grantFor(request));
   assert.equal(manager.authorize(request).allowed, true);
