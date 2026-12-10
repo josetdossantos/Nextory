@@ -31,8 +31,11 @@ func _process(delta: float) -> void:
 		return
 	var desired_position := follow_target.global_position + Vector3(0.0, 1.25, 0.0)
 	global_position = global_position.lerp(desired_position, 1.0 - exp(-follow_speed * delta))
-	if mode == CameraMode.COMBAT and target_manager and is_instance_valid(target_manager.current_target):
-		var focus := (follow_target.global_position + target_manager.current_target.global_position) * 0.5
+	var active_target: Node3D = null
+	if is_instance_valid(target_manager):
+		active_target = target_manager.get("current_target") as Node3D
+	if mode == CameraMode.COMBAT and is_instance_valid(active_target):
+		var focus := (follow_target.global_position + active_target.global_position) * 0.5
 		var direction := focus - global_position
 		if direction.length_squared() > 0.001:
 			var desired_yaw := atan2(-direction.x, -direction.z)
