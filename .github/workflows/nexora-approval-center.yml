@@ -7,6 +7,9 @@ on:
     paths:
       - 'services/nexora-approval-center/**'
       - 'test/approval-center.test.js'
+      - 'test/governance-policy.test.js'
+      - 'docs/NEXORA_GOVERNANCE_APPROVAL_CENTER.md'
+      - 'services/nexora-approval-center/src/governance-policy.js'
       - '.github/workflows/nexora-approval-center.yml'
   workflow_dispatch:
 
@@ -26,4 +29,4 @@ jobs:
       - name: Check syntax
         run: node --check services/nexora-approval-center/src/approval-center.js
       - name: Run Approval Center tests
-        run: node --test test/approval-center.test.js
+        run: node --test test/approval-center.test.js test/governance-policy.test.js
