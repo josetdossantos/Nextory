@@ -58,7 +58,7 @@ const orchestrator=createPersistentOrchestrator({
   webhookSecret:process.env.GITHUB_WEBHOOK_SECRET,
   workflowId
 });
-const workflowManager=createWorkflowManager({identityProvider,github,store});
+const workflowManager=createWorkflowManager({identityProvider,permissionManager,operationGateway,github,store});
 const server=createOrchestratorHttpServer({...orchestrator,...workflowManager});
 let nativeServer=null;
 let nativeReaper=null;
