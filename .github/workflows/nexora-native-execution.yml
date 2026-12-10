@@ -5,6 +5,10 @@ on:
     branches:
       - feat/nexora-build-center-agent-manager
     paths:
+      - 'services/build-orchestrator/src/main.js'
+      - 'services/build-orchestrator/src/identity-provider.js'
+      - 'services/build-orchestrator/src/github-app.js'
+      - 'services/build-orchestrator/.env.example'
       - 'services/build-orchestrator/src/native-execution.js'
       - 'services/build-orchestrator/src/native-execution-store.js'
       - 'services/build-orchestrator/src/node-worker.js'
