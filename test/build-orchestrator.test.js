@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { createHandler, loadConfig } from '../services/build-orchestrator/src/server.mjs';
 
 const secret = 'test-secret-that-is-at-least-thirty-two-characters';
