@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PermissionManager } from "../src/permission-manager.js";
+import { PermissionManager, hashPermissionRequest } from "../src/permission-manager.js";
 
 const baseRequest = overrides => ({
   id: "req-1",
@@ -16,11 +16,20 @@ const baseRequest = overrides => ({
 const grantFor = (request, expiresAt = 10_000) => ({
   id: "grant-1",
   actorId: request.actorId,
+  projectId: request.projectId,
   capability: request.capability,
   resource: request.resource,
   access: request.access,
   expiresAt
 });
+
+const testApprovalVerifier = (approval, request) =>
+  approval.testVerified === true &&
+  approval.requestHash === hashPermissionRequest(request);
+
+function managerWithTestApprovalVerifier(clock = () => 100) {
+  return new PermissionManager({ clock, approvalVerifier: testApprovalVerifier });
+}
 
 test("denies by default when no grant exists", () => {
   const manager = new PermissionManager({ clock: () => 100 });
@@ -50,6 +59,14 @@ test("denies a grant after it expires", () => {
   assert.equal(manager.authorize(request).code, "PERMISSION_DENIED");
 });
 
+test("revoked grants stop authorizing immediately", () => {
+  const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest();
+  manager.addGrant(grantFor(request));
+  assert.equal(manager.revokeGrant("grant-1"), true);
+  assert.equal(manager.authorize(request).code, "PERMISSION_DENIED");
+});
+
 test("requires explicit approval for write operations", () => {
   const manager = new PermissionManager({ clock: () => 100 });
   const request = baseRequest({ id: "write-1", access: "write", risk: "R2" });
@@ -57,42 +74,74 @@ test("requires explicit approval for write operations", () => {
   assert.equal(manager.authorize(request).code, "APPROVAL_REQUIRED");
 });
 
-test("consumes matching approval exactly once", () => {
+test("does not trust an approval unless an explicit verifier accepts it", () => {
   const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest({ id: "write-unverified", access: "write", risk: "R2" });
+  manager.addGrant(grantFor(request));
+  manager.registerApproval({
+    id: "approval-unverified",
+    requestId: request.id,
+    requestHash: hashPermissionRequest(request),
+    actorId: request.actorId,
+    capability: request.capability,
+    resource: request.resource,
+    access: request.access,
+    approved: true,
+    expiresAt: 500
+  });
+  request.approvalId = "approval-unverified";
+  assert.equal(manager.authorize(request).code, "APPROVAL_UNVERIFIED");
+});
+
+test("consumes a verified matching approval exactly once", () => {
+  const manager = managerWithTestApprovalVerifier();
   const request = baseRequest({ id: "write-2", access: "write", risk: "R2" });
   manager.addGrant(grantFor(request));
   manager.registerApproval({
     id: "approval-1",
     requestId: request.id,
+    requestHash: hashPermissionRequest(request),
     actorId: request.actorId,
     capability: request.capability,
     resource: request.resource,
     access: request.access,
     approved: true,
+    testVerified: true,
     expiresAt: 500
   });
 
   request.approvalId = "approval-1";
-  assert.equal(manager.authorize(request).allowed, true);
+  const decision = manager.authorize(request);
+  assert.equal(decision.allowed, true);
+  assert.equal(manager.consumeApproval(request, decision).consumed, true);
   assert.equal(manager.authorize(request).code, "APPROVAL_REPLAYED");
 });
 
-test("rejects approval for a different request", () => {
-  const manager = new PermissionManager({ clock: () => 100 });
+test("rejects approval for a different request digest", () => {
+  const manager = managerWithTestApprovalVerifier();
   const request = baseRequest({ id: "write-3", access: "write", risk: "R2" });
   manager.addGrant(grantFor(request));
   manager.registerApproval({
     id: "approval-2",
-    requestId: "some-other-request",
+    requestId: request.id,
+    requestHash: "0".repeat(64),
     actorId: request.actorId,
     capability: request.capability,
     resource: request.resource,
     access: request.access,
     approved: true,
+    testVerified: true,
     expiresAt: 500
   });
   request.approvalId = "approval-2";
-  assert.equal(manager.authorize(request).code, "APPROVAL_MISMATCH");
+  assert.equal(manager.authorize(request).code, "APPROVAL_UNVERIFIED");
+});
+
+test("rejects a client-supplied request hash that differs from canonical fields", () => {
+  const manager = new PermissionManager({ clock: () => 100 });
+  const request = baseRequest({ requestHash: "tampered" });
+  manager.addGrant(grantFor(request));
+  assert.equal(manager.authorize(request).code, "REQUEST_HASH_MISMATCH");
 });
 
 test("rejects malformed requests", () => {
