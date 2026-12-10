@@ -22,7 +22,10 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
         )
     }
 
+    private val codeIntelligence = CodeIntelligence()
+
     fun analyze(uris: List<Uri>): JSONObject {
+        val sourceFiles = mutableListOf<CodeIntelligence.SourceFile>()
         val findings = JSONArray()
         val extensions = linkedMapOf<String, Int>()
         var totalBytes = 0L
@@ -81,6 +84,9 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             digest.update(bytes)
             val text = runCatching { bytes.toString(Charsets.UTF_8) }.getOrDefault("")
             readable++
+            if (extension in setOf("gd", "kt", "java", "js", "ts", "cs")) {
+                sourceFiles.add(CodeIntelligence.SourceFile(safeName(name), text))
+            }
             if (name == "project.godot") {
                 godotProject = true
                 if (text.contains("run/main_scene")) mainScene = true
@@ -116,6 +122,7 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             .put("hasMainSceneReference", mainScene)
             .put("fingerprintSha256", digest.digest().joinToString("") { "%02x".format(it) })
             .put("findings", findings)
+            .put("codeIntelligence", codeIntelligence.analyze(sourceFiles))
             .put("recommendations", recommendations)
     }
 
