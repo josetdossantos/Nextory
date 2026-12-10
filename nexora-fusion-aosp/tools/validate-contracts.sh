@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+AIDL="$ROOT/aidl/com/nexora/system/INexoraSystemService.aidl"
+JAVA="$ROOT/java/com/nexora/server/NexoraSystemService.java"
+BP="$ROOT/Android.bp"
+test -s "$AIDL" && test -s "$JAVA" && test -s "$BP"
+grep -q 'interface INexoraSystemService' "$AIDL"
+grep -q 'getProtocolVersion' "$AIDL"
+grep -q 'evaluateOperation' "$AIDL"
+grep -q 'enforceCallingPermission' "$JAVA"
+grep -q 'ACCESS_READ' "$JAVA"
+grep -q 'DENY_POLICY' "$JAVA"
+grep -q 'ALLOW_READ_ONLY' "$JAVA"
+! grep -R -nE 'setenforce[[:space:]]+0|permissive[[:space:]]*=' "$ROOT/security"
+! grep -R -nE 'Runtime\.getRuntime\(\)\.exec|ProcessBuilder|su[[:space:]]+-c' "$ROOT/java"
+echo "NEXORA Fusion static contract checks passed."
