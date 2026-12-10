@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const ACCESS_LEVELS = new Set(["read", "write", "execute"]);
 const RISK_LEVELS = new Set(["R0", "R1", "R2", "R3", "R4"]);
@@ -57,7 +57,7 @@ export class PermissionManager {
     }
 
     const normalized = Object.freeze({
-      id: grant.id ?? crypto.randomUUID(),
+      id: grant.id ?? randomUUID(),
       actorId: grant.actorId,
       capability: grant.capability,
       resource: grant.resource,
@@ -177,7 +177,7 @@ export class PermissionManager {
     }
 
     this.#consumedApprovals.add(approval.id);
-    return { allowed: true, code: "AUTHORIZED_WITH_APPROVAL", grantId: grant.id, expiresAt: grant.expiresAt };
+    return { allowed: true, code: "AUTHORIZED_WITH_APPROVAL", grantId: grant.id, expiresAt: grant.expiresAt, expiresInMs: Math.max(0, grant.expiresAt - now) };
   }
 
   #validateRequest(request) {
