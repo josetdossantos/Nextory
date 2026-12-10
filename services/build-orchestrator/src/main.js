@@ -80,7 +80,7 @@ if (process.env.NATIVE_EXECUTION_ENABLED === "true") {
       return grant.rowCount?{allow:true,grant:"active"}:{allow:false,reason:"native_execution_grant_required"};
     }
   });
-  nativeServer=createNativeExecutionHttpServer({scheduler:nativeScheduler,userIdentityProvider:identityProvider,workerIdentityProvider,permissionManager});
+  nativeServer=createNativeExecutionHttpServer({scheduler:nativeScheduler,userIdentityProvider:identityProvider,workerIdentityProvider});
   const nativePort=Number(process.env.NATIVE_WORKER_PORT);
   if(!Number.isInteger(nativePort)||nativePort<1024||nativePort>65535) throw new Error("NATIVE_WORKER_PORT must be a valid TCP port.");
   nativeServer.listen(nativePort,"0.0.0.0",()=>process.stdout.write(`NEXORA Native Execution API listening on ${nativePort}\n`));
