@@ -27,7 +27,7 @@ on:
         required: true
         type: string
   pull_request:
-    branches: [ main, feat/ninja-shobu-godot4-foundation ]
+    branches: [ main, feat/ninja-shobu-godot4-foundation, feat/ninja-shobu-next-architecture ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
