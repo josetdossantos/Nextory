@@ -7,7 +7,7 @@ create table if not exists public.build_requests (
   commit_sha char(40) not null,
   target text not null check (target = 'android-debug'),
   workflow_id text not null,
-  idempotency_key text not null unique,
+  idempotency_key text not null,
   dispatch_status text not null,
   status text not null,
   conclusion text,
@@ -18,7 +18,8 @@ create table if not exists public.build_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   started_at timestamptz,
-  completed_at timestamptz
+  completed_at timestamptz,
+  unique (owner_sub, idempotency_key)
 );
 
 create index if not exists build_requests_owner_created_idx
