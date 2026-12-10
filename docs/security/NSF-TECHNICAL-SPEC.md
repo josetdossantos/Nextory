@@ -1,7 +1,7 @@
 # NEXORA Security Framework (NSF) — Especificação Técnica
 
-**Status:** proposta técnica para revisão  
-**Versão:** 0.1.0-draft  
+**Status:** revisão técnica concluída — aprovada com ressalvas e decisões registradas  
+**Versão:** 0.1.1-reviewed  
 **Branch:** `docs/nexora-security-framework-spec`  
 **Escopo desta entrega:** especificação; nenhuma funcionalidade executável é declarada como implementada por este documento.
 
@@ -700,6 +700,8 @@ Cada branch parte de base explicitamente registrada e contém apenas o escopo co
 - [ ] não há alegações de antivírus universal ou compatibilidade não testada.
 
 ## 15. Riscos residuais e decisões em aberto
+
+As decisões de arquitetura iniciais foram registradas em `docs/security/ARCHITECTURAL-DECISIONS.md`. A aprovação desta especificação é uma aprovação técnica do escopo e dos contratos para iniciar a implementação incremental; não é certificação de segurança, aprovação de produção nem substitui revisão humana do PR.
 
 1. **Identidade:** decidir se a primeira versão usa identidade local autenticada, OIDC ou serviço já existente no repositório. Não inventar uma nova autoridade de identidade sem mapear a existente.
 2. **Persistência:** escolher SQLite/PostgreSQL ou armazenamento atual após inspeção de serviços e requisitos de implantação.
