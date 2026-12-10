@@ -236,3 +236,37 @@ test('workflow supports explicit project selection and immutable commit checkout
   assert.ok(workflow.includes("inputs.project_id == 'nexora'"));
   assert.ok(workflow.includes("inputs.project_id == 'ninja-shobu-godot'"));
 });
+
+
+test('remote status includes CI job results and artifact metadata without exposing download credentials', async () => {
+  const run = {
+    id: 987, event: 'workflow_dispatch', head_sha: 'a'.repeat(40),
+    display_title: 'NEXORA ninja-shobu-godot • request', status: 'completed',
+    conclusion: 'success', html_url: 'https://github.com/josetdossantos/Nextory/actions/runs/987',
+    created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  };
+  const { handler } = harness({
+    github: {
+      async findRun() { return run; },
+      async getRunJobs() { return [{ name: 'godot-android', status: 'completed', conclusion: 'success' }]; },
+      async getRunArtifacts() { return [{ id: 123, name: 'Ninja-Shobu-Godot4-Android-debug', size_in_bytes: 4096, expired: false }]; }
+    }
+  });
+  await withServer(handler, async (base) => {
+    const created = await fetch(base + '/v1/build-requests', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(validRequest())
+    });
+    const { requestId } = await created.json();
+    const status = await fetch(base + '/v1/build-requests/' + requestId, {
+      headers: { Authorization: 'Bearer ' + token() }
+    });
+    const result = await status.json();
+    assert.equal(result.status, 'completed');
+    assert.equal(result.conclusion, 'success');
+    assert.equal(result.jobs[0].name, 'godot-android');
+    assert.equal(result.artifacts[0].name, 'Ninja-Shobu-Godot4-Android-debug');
+    assert.equal(Object.hasOwn(result.artifacts[0], 'archive_download_url'), false);
+  });
+});
