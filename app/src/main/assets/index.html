@@ -44,11 +44,24 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 <div class="actions"><button class="primary" onclick="analyzeProject()">Selecionar arquivos e analisar</button><button onclick="NativeApp.listRegisteredProjects()">Atualizar registro</button></div>
 <div id="analysisStatus" class="status" aria-live="polite">Aguardando seleção explícita de arquivos.</div>
 <div id="analysisFindings" class="status" aria-live="polite">A análise não executa scripts e não altera o projeto.</div>
+<div id="codeDiagnostics" class="status" aria-live="polite">Diagnósticos estáticos aparecerão após a análise dos arquivos selecionados.</div>
 <div id="projectRegistry" class="status" aria-live="polite">Nenhum registro consultado.</div>
+</section>
+<section class="card" style="margin-top:14px">
+<h2>🎮 Game Generator — Godot 4</h2>
+<p class="muted">Gera scripts iniciais originais por modelos permitidos. O NEXORA não executa o código gerado. Você escolhe explicitamente onde salvar cada arquivo no Android.</p>
+<label for="gameTemplate">Modelo de script</label>
+<select id="gameTemplate"><option value="player_controller">Controlador de personagem 3D</option><option value="enemy_state_machine">Máquina de estados de inimigo</option><option value="combat_component">Componente de vida e dano</option></select>
+<div class="actions"><button class="primary" onclick="generateGameScript()">Gerar e salvar script Godot</button></div>
+<div id="generatorStatus" class="status" aria-live="polite">Aguardando escolha do modelo e do destino.</div>
 </section>
 <section class="grid">
 <article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Auditoria local e seletor de arquivos por ação explícita. A política central ainda precisa evoluir para autorização tipada, escopo e expiração.</p><span class="pill">Base implementada</span></article>
-<article class="card"><h2>🧪 Testing Lab</h2><p class="muted">A CI executa testes Node/Godot e valida builds. A execução de testes arbitrários dentro do app ainda não está habilitada.</p><span class="pill">CI existente</span></article>
+<article class="card"><h2>🧪 Testing Lab</h2><p class="muted">A integração atual usa testes Node, testes headless Godot e validação de build na CI. A execução de código arbitrário no celular permanece bloqueada.</p><span class="pill">Testes via CI</span></article>
+<article class="card"><h2>🧩 Asset Studio</h2><p class="muted">Próxima implementação: inspeção de formatos, dimensões, materiais, rigs e compatibilidade de importação. Nenhum modelo será alterado sem confirmação.</p><span class="pill">Em desenvolvimento</span></article>
+<article class="card"><h2>🤖 AI Agent Manager</h2><p class="muted">Arquitetura planejada para agentes com tarefas, ferramentas, escopos e auditoria. A coordenação autônoma ainda não está conectada a um provedor de agentes.</p><span class="pill">Em desenvolvimento</span></article>
+<article class="card"><h2>📈 Performance Lab</h2><p class="muted">O Godot já possui presets e telemetria básica; falta aplicar escalonamento real de resolução e qualidade e expor medições no Studio.</p><span class="pill">Base parcial</span></article>
+<article class="card"><h2>☁️ Remote Build Orchestrator</h2><p class="muted">A fila local ainda não dispara workflows. Requer backend confiável e GitHub App; credenciais nunca serão armazenadas no APK.</p><span class="pill">Backend necessário</span></article>
 <article class="card"><h2>📦 APK Manager</h2><p class="muted">Selecione um APK para verificar tamanho, estrutura ZIP, presença de AndroidManifest.xml e classes.dex e calcular SHA-256. A assinatura criptográfica continua sendo validada pela CI com apksigner.</p><div class="actions"><button onclick="NativeApp.verifySelectedApk()">Inspecionar APK</button></div><div id="artifactStatus" class="status" aria-live="polite">Nenhum APK inspecionado.</div><span class="pill">Integridade local</span></article>
 <article class="card"><h2>🏗️ Build Queue</h2><p class="muted">As solicitações de build agora são salvas localmente com identificador e estado explícito. A fila não inicia workflows remotos.</p><div class="actions"><button onclick="NativeApp.listBuildRequests()">Consultar fila local</button></div><div id="buildQueue" class="status" aria-live="polite">Fila local ainda não consultada.</div><span class="pill">Fila local</span></article>
 </section>
@@ -82,6 +95,16 @@ function analyzeProject(){
   }
   status.textContent='Abra o seletor do Android e escolha somente os arquivos que deseja analisar.';
   NativeApp.selectProjectFiles(project);
+}
+function generateGameScript(){
+  const id=document.getElementById("gameTemplate").value;
+  const status=document.getElementById("generatorStatus");
+  if(!window.NativeApp || typeof NativeApp.generateGodotScript!=="function"){
+    status.textContent="Bridge Android indisponível. Nenhum arquivo foi criado.";
+    return;
+  }
+  status.textContent="Modelo selecionado. Escolha agora o local de salvamento no seletor Android.";
+  NativeApp.generateGodotScript(id);
 }
 function showBuildArchitecture(){
   document.getElementById('buildStatus').textContent='Fluxo previsto: validar projeto → autorizar operação → executar build isolado → testar APK → verificar assinatura e SHA-256 → disponibilizar artefato. A execução remota ainda não está conectada.';
