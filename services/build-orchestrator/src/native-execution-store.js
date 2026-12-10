@@ -131,15 +131,20 @@ export class PostgresNativeExecutionStore {
     }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
   }
   async cancel({jobId,tenantId,actorId}){
-    const result=await this.pool.query(
-      `UPDATE native_jobs SET status='cancelled',finished_at=now(),updated_at=now(),lease_token_hash=NULL,lease_expires_at=NULL
-       WHERE id=$1 AND tenant_id=$2 AND status IN ('queued','leased','running') RETURNING id`,
-      [jobId,tenantId]);
-    if(!result.rowCount)throw new NativeExecutionError("JOB_NOT_CANCELLABLE","Job not found or already terminal.",409);
-    await this.pool.query("INSERT INTO native_job_events(event_id,job_id,tenant_id,actor_id,event_type) VALUES($1,$2,$3,$4,'job.cancelled')",[randomUUID(),jobId,tenantId,actorId]);
-    return {jobId,status:"cancelled"};
+    const client=await this.pool.connect();
+    try{
+      await client.query("BEGIN");
+      const result=await client.query(
+        `UPDATE native_jobs SET status='cancelled',finished_at=now(),updated_at=now(),lease_token_hash=NULL,lease_expires_at=NULL
+         WHERE id=$1 AND tenant_id=$2 AND status IN ('queued','leased','running') RETURNING id`,
+        [jobId,tenantId]);
+      if(!result.rowCount)throw new NativeExecutionError("JOB_NOT_CANCELLABLE","Job not found or already terminal.",409);
+      await this.event(client,{jobId,tenantId,actorId,type:"job.cancelled"});
+      await client.query("COMMIT");
+      return {jobId,status:"cancelled"};
+    }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
   }
-}
+}}
 function mapJob(row){return {id:row.id,tenantId:row.tenant_id,projectId:row.project_id,actorId:row.actor_id,repository:row.repository,ref:row.git_ref,commitSha:row.commit_sha,template:row.template,templateVersion:row.template_version,input:row.input,result:row.result,status:row.status,priority:row.priority,attempt:row.attempt,maxAttempts:row.max_attempts,timeoutSeconds:row.timeout_seconds,workerId:row.worker_id,createdAt:row.created_at,updatedAt:row.updated_at};}
 
 function canonical(value){if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";return JSON.stringify(value);}
