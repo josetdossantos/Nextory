@@ -28,7 +28,17 @@ export class OperationGateway {
       };
     }
 
-    const decision = this.#permissionManager.authorize(request, { payloadDigest });
+    let decision;
+    try {
+      decision = await this.#permissionManager.authorize(request, { payloadDigest });
+    } catch {
+      this.#auditLog.record({
+        requestId: request?.id ?? null, actorId: request?.actorId ?? null,
+        capability: request?.capability ?? null, resource: request?.resource ?? null,
+        decision: "AUTHORIZATION_BACKEND_UNAVAILABLE", outcome: "blocked"
+      });
+      return { ok: false, decision: { allowed: false, code: "AUTHORIZATION_BACKEND_UNAVAILABLE" } };
+    }
 
     if (!decision.allowed) {
       this.#auditLog.record({
@@ -69,6 +79,19 @@ export class OperationGateway {
     const unsubscribe = this.#permissionManager.subscribeRevocations?.(event => {
       if (event.grantId === decision.grantId) controller.abort(new Error("Permission revoked"));
     });
+    let revocationPoll;
+    if (typeof this.#permissionManager.isGrantActive === "function") {
+      revocationPoll = setInterval(async () => {
+        try {
+          if (!await this.#permissionManager.isGrantActive(decision.grantId)) {
+            controller.abort(new Error("Permission revoked"));
+          }
+        } catch {
+          controller.abort(new Error("Authorization backend unavailable"));
+        }
+      }, 100);
+      revocationPoll.unref?.();
+    }
 
     try {
       if (controller.signal.aborted) {
@@ -103,6 +126,7 @@ export class OperationGateway {
       };
     } finally {
       clearTimeout(expiryTimer);
+      if (revocationPoll) clearInterval(revocationPoll);
       unsubscribe?.();
       callerSignal?.removeEventListener("abort", abortFromCaller);
     }
