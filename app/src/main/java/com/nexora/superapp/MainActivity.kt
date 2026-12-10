@@ -21,6 +21,9 @@ class MainActivity : Activity() {
     private lateinit var projectRegistry: ProjectRegistry
     private lateinit var buildRequestManager: BuildRequestManager
     private lateinit var artifactVerifier: ArtifactVerifier
+    private lateinit var gameGenerator: GameGenerator
+    private var pendingGeneratedContent: String? = null
+    private var pendingGeneratedFileName: String = "generated.gd"
     private var pendingProjectId: String = "ninja-shobu-godot"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -33,6 +36,7 @@ class MainActivity : Activity() {
         projectRegistry = ProjectRegistry(this)
         buildRequestManager = BuildRequestManager(this)
         artifactVerifier = ArtifactVerifier(contentResolver)
+        gameGenerator = GameGenerator()
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 16, 31))
             settings.javaScriptEnabled = true
@@ -91,6 +95,10 @@ class MainActivity : Activity() {
               if(e) e.textContent='Análise somente leitura concluída: '+result.filesAnalyzed+' arquivo(s), '+result.filesSkipped+' ignorado(s). Godot: '+(result.godotProjectDetected?'detectado':'não confirmado')+'; cenas: '+result.godotScenes+'; scripts: '+result.godotScripts+'. Fingerprint SHA-256: '+result.fingerprintSha256;
               const f=document.getElementById('analysisFindings');
               if(f) f.textContent=result.recommendations.join(' ');
+              const ci=result.codeIntelligence||{};
+              const d=ci.diagnostics||[];
+              const ce=document.getElementById('codeDiagnostics');
+              if(ce) ce.textContent='Code Intelligence: '+(ci.filesScanned||0)+' arquivo(s), '+(ci.errors||0)+' erro(s), '+(ci.warnings||0)+' aviso(s), '+(ci.info||0)+' observação(ões). '+d.slice(0,12).map(x=>x.file+':'+x.line+' ['+x.rule+'] '+x.message).join(' | ');
               const p=document.getElementById('projectRegistry');
               if(p) p.textContent='Projetos registrados: '+(window.NativeApp ? 'atualize a lista para consultar.' : 'bridge indisponível');
             })();
@@ -170,6 +178,19 @@ class MainActivity : Activity() {
             }
         }
 
+        @JavascriptInterface fun generateGodotScript(templateId: String) {
+            val generated = runCatching {
+                permissionManager.track("game_generator", "template_generated") { gameGenerator.generate(templateId) }
+            }.getOrElse {
+                permissionManager.audit("game_generator", "generation_rejected")
+                runOnUiThread { Toast.makeText(this@MainActivity, "Modelo de geração inválido.", Toast.LENGTH_LONG).show() }
+                return
+            }
+            pendingGeneratedContent = generated.content
+            pendingGeneratedFileName = generated.fileName
+            runOnUiThread { permissionManager.openGeneratedFilePicker(generated.fileName) }
+        }
+
         @JavascriptInterface fun verifySelectedApk() { runOnUiThread { permissionManager.openApkPicker() } }
 
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
@@ -198,6 +219,7 @@ class MainActivity : Activity() {
             if (resultCode == RESULT_CANCELED) {
                 if (requestCode == PermissionManager.REQUEST_PROJECT_ANALYSIS) permissionManager.audit("project_analysis", "cancelled_by_user")
                 if (requestCode == PermissionManager.REQUEST_OPEN_DOCUMENT) permissionManager.audit("files", "picker_cancelled_by_user")
+                if (requestCode == PermissionManager.REQUEST_GENERATED_FILE) permissionManager.audit("game_generator", "save_cancelled_by_user")
             }
             return
         }
@@ -207,6 +229,27 @@ class MainActivity : Activity() {
             ?: data?.data?.let { uris.add(it) }
 
         when (requestCode) {
+            PermissionManager.REQUEST_GENERATED_FILE -> {
+                val destination = uris.firstOrNull()
+                val source = pendingGeneratedContent
+                if (destination == null || source == null) {
+                    permissionManager.audit("game_generator", "save_missing_destination_or_content")
+                    return
+                }
+                runCatching {
+                    permissionManager.track("game_generator", "generated_file_export") {
+                        contentResolver.openOutputStream(destination, "w")?.use { output ->
+                            output.write(source.toByteArray(Charsets.UTF_8))
+                        } ?: throw IllegalStateException("Não foi possível abrir o destino selecionado.")
+                    }
+                }.onSuccess {
+                    Toast.makeText(this, "Arquivo ${pendingGeneratedFileName} salvo no destino escolhido.", Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    permissionManager.audit("game_generator", "generated_file_export_failed")
+                    Toast.makeText(this, "Falha ao salvar o script gerado.", Toast.LENGTH_LONG).show()
+                }
+                pendingGeneratedContent = null
+            }
             PermissionManager.REQUEST_OPEN_DOCUMENT -> {
                 permissionManager.audit("files", "user_selected_${uris.size}_items_read_not_performed")
                 Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
