@@ -236,8 +236,9 @@ jobs:
           godot --headless --path ninja-shobu-godot --script res://tests/camera_combat_test.gd
           godot --headless --path ninja-shobu-godot --script res://tests/architecture_smoke_test.gd
           godot --headless --path ninja-shobu-godot --script res://tests/rpg_systems_test.gd
+          godot --headless --path ninja-shobu-godot --script res://tests/gameplay_rpg_integration_test.gd
           godot --headless --path ninja-shobu-godot --script res://tests/companion_test.gd
-          echo "Camera/combat, architecture, RPG systems and companion tests completed."
+          echo "Camera/combat, architecture, RPG contracts, gameplay RPG integration and companion tests completed."
 
       - name: Verify Godot export templates
         run: |
