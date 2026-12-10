@@ -47,6 +47,7 @@ var rpg_save_manager: Node
 var character_progression := {"class_id": "assassin", "alignment": "neutral", "skill_points": 1, "learned_skills": {}}
 var current_mana := 60
 var max_mana := 60
+var max_player_health := 100
 var gold := 0
 var weapon_skill_cooldown := 0.0
 var rpg_status_label: Label
@@ -353,8 +354,10 @@ func _build_rpg_systems() -> void:
 		equipment_manager.equip_item("dojo_katana")
 	character_progression = CHARACTER_SKILL_TREE.unlock_or_upgrade(character_progression, "blade_mastery")
 	_load_rpg_state()
+	_refresh_derived_stats()
 	GameSession.state_changed.connect(_on_game_session_changed)
 	equipment_manager.inventory_changed.connect(_save_rpg_state)
+	equipment_manager.equipment_changed.connect(_on_equipment_changed)
 	boss_reward_manager.chapter_reward_claimed.connect(_on_boss_reward_claimed)
 	boss_reward_manager.event_reward_granted.connect(_on_event_reward_granted)
 	_update_rpg_hud()
@@ -404,16 +407,34 @@ func _grant_reward_item(reward: Dictionary) -> void:
 	equipment_manager.collect_drop(item)
 	_save_rpg_state()
 
-func _get_combat_stats() -> Dictionary:
+	func _get_combat_stats() -> Dictionary:
 	var bonuses := {}
 	var weapon: Dictionary = equipment_manager.equipped.get("weapon", {})
 	if not weapon.is_empty():
 		bonuses["attack"] = int(weapon.get("attack", 0))
-	return RPG_RULES.calculate_class_attributes(
+	var result: Dictionary = RPG_RULES.calculate_class_attributes(
 		str(character_progression.get("class_id", "assassin")),
 		GameSession.attributes,
 		bonuses
 	)
+	var mastery_rank := CHARACTER_SKILL_TREE.get_rank(character_progression, "blade_mastery")
+	result["physical_attack"] = roundi(float(result.get("physical_attack", 0)) * (1.0 + float(mastery_rank) * 0.02))
+	return result
+
+func _refresh_derived_stats() -> void:
+	var stats := _get_combat_stats()
+	max_player_health = maxi(1, int(stats.get("max_health", PLAYER_MAX_HEALTH)))
+	max_mana = maxi(1, int(stats.get("max_mana", 60)))
+	player_health = clampi(player_health, 0, max_player_health)
+	current_mana = clampi(current_mana, 0, max_mana)
+	if player_health_bar != null:
+		player_health_bar.max_value = max_player_health
+		player_health_bar.value = player_health
+	_update_rpg_hud()
+
+func _on_equipment_changed(_slot: String, _item: Dictionary) -> void:
+	_refresh_derived_stats()
+	_save_rpg_state()
 
 func _cast_weapon_skill() -> void:
 	if not game_started or equipment_manager == null:
@@ -518,6 +539,8 @@ func _build_hud() -> void:
 	status_label.add_theme_font_size_override("font_size", 17)
 	hud.add_child(status_label)
 	player_health_bar = _make_health_bar(Color(0.68, 0.13, 0.11))
+	player_health_bar.max_value = max_player_health
+	player_health_bar.value = player_health
 	player_health_bar.custom_minimum_size = Vector2(205, 12)
 	hud.add_child(player_health_bar)
 	enemy_health_bar = _make_health_bar(Color(0.78, 0.42, 0.12))
