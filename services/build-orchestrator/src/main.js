@@ -1,6 +1,7 @@
 import pg from "pg";
 import { createOidcIdentityProvider, createDatabasePermissionManager, createDatabaseOperationGateway } from "./identity-provider.js";
 import { PostgresBuildStore } from "./postgres-store.js";
+import { PostgresNativeExecutionStore } from "./native-execution-store.js";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createPersistentOrchestrator } from "./persistent-service.js";
 import { createOrchestratorHttpServer } from "./server.js";
@@ -19,7 +20,8 @@ if(!Number.isSafeInteger(appId)||appId<=0||!Number.isSafeInteger(installationId)
 }
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="true"?{rejectUnauthorized:true}:undefined,max:10});
 const store=new PostgresBuildStore(pool);
-if (process.env.MIGRATE_ON_START === "true") await store.migrate();
+const nativeExecutionStore=new PostgresNativeExecutionStore(pool);
+if (process.env.MIGRATE_ON_START === "true") { await store.migrate(); await nativeExecutionStore.migrate(); }
 await pool.query("SELECT 1");
 const identityProvider=createOidcIdentityProvider({
   issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_AUDIENCE,
