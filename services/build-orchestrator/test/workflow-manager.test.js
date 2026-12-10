@@ -16,7 +16,9 @@ function setup({ roles = ["workflow:read", "workflow:logs:read"] } = {}) {
     getWorkflowJobLogs: async args => { calls.push(["logs", args]); return { text: "safe output", truncated: false, originalLength: 11 }; }
   };
   const store = { recordAudit: async event => { audit.push(event); } };
-  return { manager: createWorkflowManager({ identityProvider, github, store }), calls, audit };
+  const permissionManager = { authorize: async ({ capability }) => ({ allow: roles.includes(capability) }) };
+  const operationGateway = { execute: async ({ operation }) => operation() };
+  return { manager: createWorkflowManager({ identityProvider, permissionManager, operationGateway, github, store }), calls, audit };
 }
 
 test("workflow catalog and runs require workflow:read and are audited", async () => {
@@ -55,6 +57,8 @@ test("workflow log response redacts credentials and truncates oversized output",
   const f = setup();
   f.manager = createWorkflowManager({
     identityProvider: { authenticate: async () => ({ id: "operator-1", active: true, roles: ["workflow:logs:read"] }) },
+    permissionManager: { authorize: async () => ({ allow: true }) },
+    operationGateway: { execute: async ({ operation }) => operation() },
     github: { getWorkflowJobLogs: async () => ({ text: "Authorization: Bearer abcdefghijklmnop ghp_abcdefghijklmnopqrstuvwxyz1234567890 " + "x".repeat(1200) }) },
     store: { recordAudit: async event => f.audit.push(event) },
     maxLogChars: 1000
@@ -64,6 +68,18 @@ test("workflow log response redacts credentials and truncates oversized output",
   assert.match(result.text, /\[REDACTED_GITHUB_TOKEN\]/);
   assert.equal(result.truncated, true);
   assert.equal(result.text.length, 1000);
+});
+
+test("Permission Manager can deny an identity that has the OIDC role", async () => {
+  const f = setup();
+  f.manager = createWorkflowManager({
+    identityProvider: { authenticate: async () => ({ id: "operator-1", active: true, roles: ["workflow:read"] }) },
+    permissionManager: { authorize: async () => ({ allow: false }) },
+    operationGateway: { execute: async ({ operation }) => operation() },
+    github: { listWorkflows: async () => { throw new Error("GitHub must not be called"); } },
+    store: { recordAudit: async () => {} }
+  });
+  await assert.rejects(f.manager.listWorkflows({ credential: "valid" }), error => error.status === 403);
 });
 
 test("workflow IDs and pagination are validated before GitHub access", async () => {
