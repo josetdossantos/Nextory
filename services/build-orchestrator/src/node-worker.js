@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 
 const SCRIPT_NAME = /^[a-zA-Z0-9:_-]{1,80}$/;
 const MAX_LOG_BYTES = 256 * 1024;
-const FIXED_CONTAINER_SCRIPT = "set -eu; cp -a /input/. /workspace/; cd /workspace; test -f package.json; test -f package-lock.json; mkdir -p /tmp/npm-cache /tmp/npm-logs; cp -a /npm-cache/. /tmp/npm-cache/; npm ci --offline --cache /tmp/npm-cache --logs-dir /tmp/npm-logs --ignore-scripts --no-audit --no-fund; npm run \"$NEXORA_TEST_SCRIPT\"";
+const FIXED_CONTAINER_SCRIPT = "set -eu; cp -R /input/. /workspace/; cd /workspace; test -f package.json; test -f package-lock.json; mkdir -p /tmp/npm-cache /tmp/npm-logs; cp -R /npm-cache/. /tmp/npm-cache/; npm ci --offline --cache /tmp/npm-cache --logs-dir /tmp/npm-logs --ignore-scripts --no-audit --no-fund; npm run \"$NEXORA_TEST_SCRIPT\"";
 
 export class NodeWorkerError extends Error {
   constructor(code, message) { super(message); this.name = "NodeWorkerError"; this.code = code; }
@@ -43,8 +43,8 @@ export function createDockerNodeSandbox({
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--pids-limit", String(maxPids), "--memory", maxMemory, "--cpus", maxCpus,
         "--user", "10001:10001",
-        "--tmpfs", "/workspace:rw,nosuid,nodev,size=512m",
-        "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m",
+        "--tmpfs", "/workspace:rw,nosuid,nodev,size=512m,uid=10001,gid=10001",
+        "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m,uid=10001,gid=10001",
         "--mount", `type=bind,src=${source},dst=/input,readonly`,
         "--mount", `type=bind,src=${cache},dst=/npm-cache,readonly`,
         "--env", `NEXORA_TEST_SCRIPT=${script}`,
