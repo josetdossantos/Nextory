@@ -44,6 +44,7 @@ var game_started := false
 var equipment_manager: Node
 var boss_reward_manager: Node
 var rpg_save_manager: Node
+var rpg_save_path := "user://ninja_shobu_rpg_save.json"
 var character_progression := {"class_id": "assassin", "alignment": "neutral", "skill_points": 1, "learned_skills": {}}
 var current_mana := 60
 var max_mana := 60
@@ -339,7 +340,7 @@ func _build_rpg_systems() -> void:
 	add_child(boss_reward_manager)
 	rpg_save_manager = SAVE_MANAGER_SCRIPT.new()
 	rpg_save_manager.name = "RpgSaveManager"
-	rpg_save_manager.set("save_path", "user://ninja_shobu_rpg_save.json")
+	rpg_save_manager.set("save_path", rpg_save_path)
 	add_child(rpg_save_manager)
 
 	var starter_weapon := {
