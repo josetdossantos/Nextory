@@ -40,7 +40,7 @@ class PermissionManager(private val activity: Activity) {
             }
     }
 
-    fun openAppSettings() {
+    fun openApkPicker() {\n        audit("artifacts", "apk_picker_requested_after_user_action")\n        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {\n            addCategory(Intent.CATEGORY_OPENABLE)\n            type = "application/vnd.android.package-archive"\n        }\n        runCatching { activity.startActivityForResult(intent, REQUEST_APK_VERIFY) }\n            .onFailure { error ->\n                audit("artifacts", "apk_picker_failed_\${error.javaClass.simpleName}")\n                Toast.makeText(activity, "Não foi possível selecionar o APK.", Toast.LENGTH_LONG).show()\n            }\n    }\n\n    fun openAppSettings() {
         audit("settings", "app_settings_opened")
         activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:${activity.packageName}")
@@ -79,6 +79,6 @@ class PermissionManager(private val activity: Activity) {
 
     companion object {
         const val REQUEST_OPEN_DOCUMENT = 4102
-        const val REQUEST_PROJECT_ANALYSIS = 4103
+        const val REQUEST_PROJECT_ANALYSIS = 4103\n        const val REQUEST_APK_VERIFY = 4104
     }
 }
