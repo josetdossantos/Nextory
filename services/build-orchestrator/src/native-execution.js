@@ -33,7 +33,8 @@ export function validateNativeJob(input) {
     "android-debug-v1":{gradleTask:["assembleDebug",":app:assembleDebug",":nexora:assembleDebug"]},
     "godot-check-v1":{projectPath:/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./-]{1,180}$/}
   };
-  if(template==="node-test-v1" && (!jobInput.packageManager || !jobInput.script)) throw new NativeExecutionError("INVALID_JOB_INPUT","node-test-v1 requires packageManager=npm and a named script.");\n  for(const [key,value] of Object.entries(jobInput)){
+  if(template==="node-test-v1" && (!jobInput.packageManager || !jobInput.script)) throw new NativeExecutionError("INVALID_JOB_INPUT","node-test-v1 requires packageManager=npm and a named script.");
+  for(const [key,value] of Object.entries(jobInput)){
     const rule=schemas[template][key];
     if(!rule || (Array.isArray(rule)?!rule.includes(value):typeof value!=="string"||!rule.test(value))) throw new NativeExecutionError("INVALID_JOB_INPUT",`Input field ${key} is not allowed by template ${template}.`);
   }
