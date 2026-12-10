@@ -134,7 +134,7 @@ export class PermissionManager {
       request.access === "execute";
 
     if (!approvalRequired) {
-      return { allowed: true, code: "AUTHORIZED", grantId: grant.id, expiresAt: grant.expiresAt };
+      return { allowed: true, code: "AUTHORIZED", grantId: grant.id, expiresAt: grant.expiresAt, expiresInMs: Math.max(0, grant.expiresAt - now) };
     }
 
     const approval = request.approvalId
