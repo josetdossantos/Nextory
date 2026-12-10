@@ -20,7 +20,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
   return {
     async dispatch({repository,workflow,ref,inputs}) {
       if (repository!==`${OWNER}/${REPO}` || workflow!==WORKFLOW) throw new Error("GitHub target is not allowlisted.");
-      const {octokit}=await client();
+      const {octokit}=await client({actions:"write"});
       const result=await octokit.rest.actions.createWorkflowDispatch({
         owner:OWNER,repo:REPO,workflow_id:WORKFLOW,ref,inputs
       });
@@ -33,7 +33,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
       if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha)) {
         throw new Error("Source archive requires the allowlisted repository and a full commit SHA.");
       }
-      const {token}=await client();
+      const {token}=await client({contents:"read"});
       const apiUrl=`https://api.github.com/repos/${OWNER}/${REPO}/zipball/${commitSha.toLowerCase()}`;
       const redirect=await fetch(apiUrl,{
         headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"},
@@ -85,7 +85,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
     },
     async getRunStatus({repository,runId}) {
       if (repository!==`${OWNER}/${REPO}`) throw new Error("GitHub repository is not allowlisted.");
-      const {octokit}=await client();
+      const {octokit}=await client({actions:"read"});
       const {data}=await octokit.rest.actions.getWorkflowRun({owner:OWNER,repo:REPO,run_id:runId});
       return {
         repository:data.repository?.full_name,
