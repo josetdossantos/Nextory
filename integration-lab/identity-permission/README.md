@@ -39,46 +39,44 @@ The sandbox now also checks identity revocation, permission-grant revocation,
 grant expiry before authorization, approval payload binding/replay, concurrent
 reuse of one approval, and adapter exception containment.
 
-### Explicitly detected gaps
+### Current implementation status
 
-- **Expiry/revocation after adapter start:** the current gateway authorizes once
-  before calling the adapter. It does not cancel an already-running operation if
-  a grant expires or is revoked while the adapter is executing. A production
-  design needs a cancellation token/lease checked by cooperative adapters and,
-  for privileged work, an execution supervisor that can terminate the worker.
-- **Persistence and process isolation:** grants, approvals, consumed-approval
-  markers, issued principals, and audit events are held in process memory. They
-  do not survive restart and are not shared between processes. This lab does not
-  claim to test durable persistence. Before production, use transactional storage,
-  unique constraints/atomic consume for approvals, tenant-scoped records, and
-  process-boundary authentication. Do not serialize the current opaque principal
-  object and trust it in another process.
-- **In-memory identity helper:** `RevocableIdentityBoundary` remains a test-only
-  WeakSet wrapper. The new `PersistentIdentityBoundary` consults PostgreSQL for
-  durable revocation, while principal issuance itself still depends on the
-  configured trusted verifier and is not a cross-process credential format.
+- `PersistentPermissionManager` now implements the PermissionManager authorization
+  contract using PostgreSQL. The Operation Gateway awaits this decision and
+  returns `AUTHORIZATION_BACKEND_UNAVAILABLE` without calling an adapter if the
+  database cannot authorize.
+- `authorizeOperation` checks the active tenant-scoped grant and atomically
+  consumes the operation-specific approval in one database transaction. The
+  approval is bound to request ID, actor, capability, resource, access, purpose,
+  risk, payload SHA-256 digest, expiry, and one-time consumption.
+- `PersistentIdentityBoundary` checks durable principal revocation before the
+  identity-bound Gateway can proceed. The in-process identity verifier still
+  mints opaque principal handles; it is not a cross-process credential format.
+- The Gateway polls persistent grant status while an operation is active. A
+  database revocation or store failure aborts the operation signal.
+- `IsolatedWorkerSupervisor` starts only allowlisted worker entrypoints in
+  separate OS processes, restricts inherited environment variables, applies
+  output/time limits, and kills the worker process group on cancellation or
+  timeout. This is not yet a container/VM sandbox and does not impose CPU,
+  memory, filesystem, or network policy.
 
-## Cancellation contract
+### Remaining hardening
 
-The Operation Gateway now passes an `AbortSignal` to adapters and aborts it
-when the caller cancels, the permission grant is revoked, or its authorization
-lease expires. Adapters must cooperate with this signal. A non-cooperative
-adapter may continue its side effects; the gateway cannot forcibly terminate
-an arbitrary in-process function. Production privileged operations must run in
-supervised, isolated workers that can be terminated.
-
-## PostgreSQL durability contract
-
-The lab includes a PostgreSQL schema and adapter for tenant-scoped identity
-revocation, permission grants, one-time approvals, and audit events. Approval
-consumption uses a single conditional UPDATE so two independent processes
-cannot both consume the same approval. The transaction test checks that grant
-revocation and its audit event roll back together.
-
-GitHub Actions starts PostgreSQL 16 and runs the cross-process and restart tests.
-When run without `DATABASE_URL`, PostgreSQL tests are skipped; that is not a
-passing persistence validation. The in-memory managers are still used by the
-basic unit contracts and are not transparently replaced by this adapter.
+- Audit events can be persisted by the store adapter, but the current
+  Operation Gateway still uses the injected in-process AuditLog in its
+  integration tests. Durable audit delivery and fail-closed audit semantics
+  must be wired and tested before production.
+- A grant revocation poll has up to 100 ms detection latency. The database
+  transaction prevents revocation racing between grant validation and approval
+  consumption, but it does not retroactively undo external side effects.
+- PostgreSQL migration versioning, connection pooling policy, database role
+  separation, TLS, backup/restore, and production secret management remain
+  deployment work.
+- Worker process isolation is not equivalent to container isolation. Production
+  execution still needs an OCI/runtime boundary, resource limits, filesystem
+  allowlists, network egress policy, authenticated IPC, and supervisor recovery.
+- Cross-process principal authentication remains outside this sandbox; never
+  serialize and trust the current opaque in-memory principal object.
 
 ## Gate before Build Orchestrator / agents
 
