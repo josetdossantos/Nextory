@@ -1,6 +1,6 @@
 # NEXORA — Arquitetura e Plano Oficial de Integração
 
-- **Status:** proposta arquitetural aprovada para orientar pesquisa e implementação; não significa que todos os componentes estejam implementados.
+- **Status:** proposta arquitetural oficial de referência; sujeita a revisão e evolução. Não significa que todos os componentes estejam implementados.
 - **Versão:** 1.0
 - **Data da pesquisa:** 10 de dezembro de 2026
 - **Escopo:** plataforma NEXORA, seus serviços de desenvolvimento/execução e o módulo NEXORA AI Tutor 3D.
