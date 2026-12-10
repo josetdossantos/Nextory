@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";\nimport { createHash } from "node:crypto";
 import { NativeExecutionError } from "./native-execution.js";
 
 export class PostgresNativeExecutionStore {
@@ -17,7 +17,7 @@ export class PostgresNativeExecutionStore {
     const prior=await this.pool.query("SELECT * FROM native_jobs WHERE tenant_id=$1 AND idempotency_key=$2",[job.tenantId,job.idempotencyKey]);
     if(!prior.rowCount)throw new NativeExecutionError("IDEMPOTENCY_RACE","Could not reconcile idempotent job creation.",409);
     const row=prior.rows[0];
-    if(row.project_id!==job.projectId||row.repository!==job.repository||row.git_ref!==job.ref||row.commit_sha!==job.commitSha||row.template!==job.template||JSON.stringify(row.input)!==JSON.stringify(job.input))throw new NativeExecutionError("IDEMPOTENCY_CONFLICT","Idempotency key was reused with different execution input.",409);
+    if(row.project_id!==job.projectId||row.repository!==job.repository||row.git_ref!==job.ref||row.commit_sha!==job.commitSha||row.template!==job.template||canonical(row.input)!==canonical(job.input))throw new NativeExecutionError("IDEMPOTENCY_CONFLICT","Idempotency key was reused with different execution input.",409);
     return mapJob(row);
   }
   async registerWorker({id,tenantId,capabilities,maxConcurrency}){
@@ -60,6 +60,38 @@ export class PostgresNativeExecutionStore {
       return mapJob(leased.rows[0]);
     }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
   }
+  async heartbeatWorker({workerId,tenantId}){
+    const result=await this.pool.query("UPDATE native_workers SET last_seen_at=now(),updated_at=now() WHERE id=$1 AND tenant_id=$2 AND status IN ('online','draining') RETURNING id",[workerId,tenantId]);
+    if(!result.rowCount)throw new NativeExecutionError("WORKER_NOT_REGISTERED","Worker is not registered or is disabled.",403);
+    return {workerId,status:"online"};
+  }
+  async setWorkerStatus({workerId,tenantId,status}){
+    const result=await this.pool.query("UPDATE native_workers SET status=$3,updated_at=now() WHERE id=$1 AND tenant_id=$2 AND status<>'disabled' RETURNING id",[workerId,tenantId,status]);
+    if(!result.rowCount)throw new NativeExecutionError("WORKER_NOT_REGISTERED","Worker is not registered or is disabled.",404);
+    return {workerId,status};
+  }
+  async reapExpiredLeases({limit=50}){
+    const client=await this.pool.connect();
+    try{
+      await client.query("BEGIN");
+      const expired=await client.query(
+        "SELECT * FROM native_jobs WHERE status IN ('leased','running') AND lease_expires_at<=now() ORDER BY lease_expires_at ASC FOR UPDATE SKIP LOCKED LIMIT $1",
+        [limit]);
+      const results=[];
+      for(const job of expired.rows){
+        const retry=job.attempt<job.max_attempts;
+        const status=retry?"queued":"timed_out";
+        await client.query(
+          `UPDATE native_jobs SET status=$2,worker_id=NULL,lease_token_hash=NULL,lease_expires_at=NULL,
+           finished_at=CASE WHEN $2='timed_out' THEN now() ELSE NULL END,updated_at=now() WHERE id=$1`,
+          [job.id,status]);
+        await this.event(client,{jobId:job.id,tenantId:job.tenant_id,type:retry?"job.lease_expired_requeued":"job.timed_out",metadata:{workerId:job.worker_id,attempt:job.attempt}});
+        results.push({jobId:job.id,status});
+      }
+      await client.query("COMMIT");
+      return results;
+    }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
+  }
   async heartbeat({workerId,jobId,leaseTokenHash,leaseSeconds}){
     const result=await this.pool.query(
       `UPDATE native_jobs SET status='running',started_at=COALESCE(started_at,now()),
@@ -76,10 +108,10 @@ export class PostgresNativeExecutionStore {
     try{
       await client.query("BEGIN");
       const result=await client.query(
-        `UPDATE native_jobs SET status=$4,finished_at=now(),updated_at=now(),lease_token_hash=NULL,lease_expires_at=NULL
+        `UPDATE native_jobs SET status=$4,result=$5::jsonb,finished_at=now(),updated_at=now(),lease_token_hash=NULL,lease_expires_at=NULL
          WHERE id=$1 AND worker_id=$2 AND lease_token_hash=$3 AND status IN ('leased','running') AND lease_expires_at>now()
          RETURNING tenant_id,actor_id,attempt`,
-        [jobId,workerId,leaseTokenHash,outcome.status]);
+        [jobId,workerId,leaseTokenHash,outcome.status,JSON.stringify({exitCode:outcome.exitCode,summary:outcome.summary})]);
       if(!result.rowCount)throw new NativeExecutionError("LEASE_EXPIRED_OR_INVALID","Job lease is invalid, expired or no longer owned.",409);
       const row=result.rows[0];
       await this.event(client,{jobId,tenantId:row.tenant_id,workerId,type:"job."+outcome.status,metadata:{exitCode:outcome.exitCode,summary:outcome.summary,attempt:row.attempt}});
@@ -97,4 +129,5 @@ export class PostgresNativeExecutionStore {
     return {jobId,status:"cancelled"};
   }
 }
-function mapJob(row){return {id:row.id,tenantId:row.tenant_id,projectId:row.project_id,actorId:row.actor_id,repository:row.repository,ref:row.git_ref,commitSha:row.commit_sha,template:row.template,templateVersion:row.template_version,input:row.input,status:row.status,priority:row.priority,attempt:row.attempt,maxAttempts:row.max_attempts,timeoutSeconds:row.timeout_seconds,workerId:row.worker_id,createdAt:row.created_at,updatedAt:row.updated_at};}
+function mapJob(row){return {id:row.id,tenantId:row.tenant_id,projectId:row.project_id,actorId:row.actor_id,repository:row.repository,ref:row.git_ref,commitSha:row.commit_sha,template:row.template,templateVersion:row.template_version,input:row.input,result:row.result,status:row.status,priority:row.priority,attempt:row.attempt,maxAttempts:row.max_attempts,timeoutSeconds:row.timeout_seconds,workerId:row.worker_id,createdAt:row.created_at,updatedAt:row.updated_at};}
+\nfunction canonical(value){if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";return JSON.stringify(value);}\n
