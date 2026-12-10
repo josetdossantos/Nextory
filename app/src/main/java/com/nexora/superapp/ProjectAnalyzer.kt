@@ -23,9 +23,12 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
     }
 
     private val codeIntelligence = CodeIntelligence()
+    private val assetInspector = AssetInspector(resolver)
 
     fun analyze(uris: List<Uri>): JSONObject {
         val sourceFiles = mutableListOf<CodeIntelligence.SourceFile>()
+        val assetFindings = JSONArray()
+        var assetsInspected = 0
         val findings = JSONArray()
         val extensions = linkedMapOf<String, Int>()
         var totalBytes = 0L
@@ -43,6 +46,12 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             val declaredSize = metadata.second
             val extension = name.substringAfterLast('.', "").lowercase()
             extensions[extension] = (extensions[extension] ?: 0) + 1
+
+            if (extension in AssetInspector.SUPPORTED_EXTENSIONS) {
+                assetFindings.put(assetInspector.inspect(uri, safeName(name), declaredSize))
+                assetsInspected++
+                return@forEach
+            }
 
             if (extension !in TEXT_EXTENSIONS || (declaredSize != null && declaredSize > MAX_FILE_BYTES)) {
                 skipped++
@@ -119,6 +128,8 @@ class ProjectAnalyzer(private val resolver: ContentResolver) {
             .put("godotProjectDetected", godotProject)
             .put("godotScripts", gdScripts)
             .put("godotScenes", scenes)
+            .put("assetsInspected", assetsInspected)
+            .put("assetFindings", assetFindings)
             .put("hasMainSceneReference", mainScene)
             .put("fingerprintSha256", digest.digest().joinToString("") { "%02x".format(it) })
             .put("findings", findings)
