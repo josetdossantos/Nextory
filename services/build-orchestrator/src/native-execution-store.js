@@ -3,7 +3,7 @@ import { NativeExecutionError } from "./native-execution.js";
 
 export class PostgresNativeExecutionStore {
   constructor(pool){if(!pool)throw new Error("PostgreSQL pool is required.");this.pool=pool;}
-  async migrate(){const {readFile}=await import("node:fs/promises");const {fileURLToPath}=await import("node:url");const url=new URL("../migrations/002_native_execution.sql",import.meta.url);await this.pool.query(await readFile(fileURLToPath(url),"utf8"));}
+  async migrate(){const {readFile}=await import("node:fs/promises");const {fileURLToPath}=await import("node:url");const url=new URL("../migrations/002_native_execution.sql",import.meta.url);await this.pool.query(await readFile(fileURLToPath(url),"utf8"));const policyUrl=new URL("../migrations/003_native_execution_policy.sql",import.meta.url);await this.pool.query(await readFile(fileURLToPath(policyUrl),"utf8"));}
   async event(client,{jobId,tenantId,actorId=null,workerId=null,type,metadata={}}){
     await client.query("INSERT INTO native_job_events(event_id,job_id,tenant_id,actor_id,worker_id,event_type,metadata) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",[randomUUID(),jobId,tenantId,actorId,workerId,type,JSON.stringify(metadata)]);
   }
