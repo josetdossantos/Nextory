@@ -3,6 +3,9 @@ name: NEXUS IA Foundation CI
 on:
   push:
     branches: [feature/nexus-ia-foundation-0.1.0]
+    paths:
+      - 'nexus-ia/**'
+      - '.github/workflows/nexus-ia-ci.yml'
 
 permissions:
   contents: read
@@ -31,12 +34,36 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install Android SDK platform
-        run: sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
 
       - name: Verify Foundation remains offline
         run: |
           ! grep -q 'android.permission.INTERNET' nexus-ia/app/src/main/AndroidManifest.xml
           ! grep -R -nE 'https?://|HttpURLConnection|OkHttpClient' nexus-ia/app/src/main/java
 
-      - name: Run local unit tests
+      - name: Run all local unit tests, including AgentFoundationTest
         run: gradle --no-daemon -p nexus-ia :app:testDebugUnitTest
+
+      - name: Compile Android debug variant
+        run: gradle --no-daemon -p nexus-ia :app:assembleDebug
+
+      - name: Verify Android APK
+        run: |
+          APK="nexus-ia/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.nexus.ia'"
+          sha256sum "$APK" | tee nexus-ia/app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Upload NEXUS IA debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-IA-Foundation-0.1.0-debug
+          path: |
+            nexus-ia/app/build/outputs/apk/debug/app-debug.apk
+            nexus-ia/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
