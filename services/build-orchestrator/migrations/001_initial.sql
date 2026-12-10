@@ -84,11 +84,13 @@ BEGIN
   END IF;
   IF TG_OP='UPDATE' THEN
     IF OLD.active=false OR NEW.active=true OR
+       NEW.id IS DISTINCT FROM OLD.id OR
        NEW.actor_id IS DISTINCT FROM OLD.actor_id OR
        NEW.capability IS DISTINCT FROM OLD.capability OR
        NEW.repository IS DISTINCT FROM OLD.repository OR
        NEW.expires_at IS DISTINCT FROM OLD.expires_at OR
        NEW.granted_by IS DISTINCT FROM OLD.granted_by OR
+       NEW.created_at IS DISTINCT FROM OLD.created_at OR
        NEW.revoked_by IS NULL OR NEW.revoked_at IS NULL THEN
       RAISE EXCEPTION 'Workflow permission scope is immutable; create a new grant';
     END IF;
