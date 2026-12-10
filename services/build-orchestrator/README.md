@@ -52,12 +52,12 @@ Returns HTTP 202 only after GitHub accepts workflow dispatch. Repeated idempoten
 ### Status
 `GET /v1/build-requests/{requestId}`
 
-Returns the stored request and discovers the matching workflow run when GitHub exposes it.
+Returns the stored request, matching workflow status, sanitized job summaries and artifact metadata (name, size and expiry). The API does not expose GitHub artifact download URLs or credentials.
 
 ## Known first-version limitations
 
 - Authentication tokens must be issued out-of-band; account linking/OIDC exchange is not yet implemented.
-- Run discovery matches workflow, branch and commit SHA. A production multi-tenant deployment should additionally correlate a signed run marker from workflow logs or a callback.
-- Artifact download and cryptographic APK verification are not exposed by this API yet.
+- Run discovery matches workflow, branch, commit SHA and the request UUID included in the workflow display title. A production multi-tenant deployment should additionally correlate a signed run marker from workflow logs or a callback.
+- Artifact download, checksum/signature verification, installation and retention management are not exposed by this API yet.
 - Cancellation and remote test selection are not exposed in this first API version.
 - This service has not been deployed or connected to the Android app. Do not display remote-build capability as active until deployment and integration tests pass.
