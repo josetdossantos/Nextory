@@ -111,15 +111,15 @@ export class PostgresAuthorizationStore {
         return { allowed:false, code:"APPROVAL_REQUIRED" };
       }
       const consumed = await client.query(
-        `UPDATE operation_approvals SET consumed_at=$12
+        `UPDATE operation_approvals SET consumed_at=$11
          WHERE tenant_id=$1 AND approval_id=$2 AND request_id=$3 AND actor_id=$4
            AND capability=$5 AND resource=$6 AND access_level=$7 AND purpose=$8
-           AND risk=$9 AND operation_digest=$10 AND expires_at > $12
+           AND risk=$9 AND operation_digest=$10 AND expires_at > $11
            AND consumed_at IS NULL
          RETURNING approval_id`,
         [tenantId,request.approvalId,request.id,request.actorId,request.capability,
          request.resource,request.access,request.purpose,request.risk,payloadDigest,
-         null,at]
+         at]
       );
       if (consumed.rowCount !== 1) {
         const exists = await client.query(
