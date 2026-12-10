@@ -290,3 +290,31 @@ test("persistent grant revocation from database terminates non-cooperative Gatew
   assert.equal(audit.list()[0].outcome,"cancelled");
   await store.close();
 });
+
+test("transactional authorization rejects a principal revoked after identity lookup", {skip: !enabled}, async () => {
+  const store = await fixture();
+  const tenant = "tenant-revoked-authz-" + randomUUID();
+  const actorId = "actor-revoked-" + randomUUID();
+  await store.putGrant({
+    tenantId:tenant, grantId:"revoked-authz-grant", actorId,
+    capability:"sandbox.inspect", resource:"sandbox:item", access:"read",
+    expiresAt:new Date(Date.now()+60_000)
+  });
+  await store.revokePrincipal(tenant,actorId,"REVOKED_BEFORE_AUTHZ");
+  const permissions = new PersistentPermissionManager({authorizationStore:store,tenantId:tenant});
+  const audit = new AuditLog();
+  let adapterCalls = 0;
+  const gateway = new OperationGateway({
+    permissionManager:permissions, auditLog:audit,
+    adapters:{"sandbox.inspect":async () => {adapterCalls += 1;}}
+  });
+  const result = await gateway.execute({
+    id:"revoked-before-authz", actorId, capability:"sandbox.inspect",
+    resource:"sandbox:item", access:"read", purpose:"revocation race",
+    risk:"R1"
+  },{});
+  assert.equal(result.ok,false);
+  assert.equal(result.decision.code,"IDENTITY_REVOKED");
+  assert.equal(adapterCalls,0);
+  await store.close();
+});
