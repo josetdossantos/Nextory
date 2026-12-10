@@ -3,7 +3,7 @@ name: NEXORA Android — build, tests and APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ main ]
+    branches: [ main, feat/ninja-shobu-godot4-foundation ]
     paths:
       - 'settings.gradle'
       - 'build.gradle'
