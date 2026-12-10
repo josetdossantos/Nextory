@@ -102,3 +102,31 @@ export function createDatabaseOperationGateway(pool) {
     }
   };
 }
+
+
+export function createOidcWorkerIdentityProvider({
+  issuer, audience, jwksUrl, subjectBindings = {}, requiredClientId
+}) {
+  if (!issuer || !audience || !jwksUrl || !subjectBindings || Object.keys(subjectBindings).length === 0) {
+    throw new Error("Worker OIDC configuration and explicit subject bindings are required.");
+  }
+  const jwks = createRemoteJWKSet(new URL(jwksUrl));
+  const bindings = new Map(Object.entries(subjectBindings));
+  return {
+    async authenticate(token) {
+      if (typeof token !== "string" || token.length > 8192) return null;
+      try {
+        const { payload } = await jwtVerify(token, jwks, {
+          issuer, audience, algorithms: ["RS256", "ES256"],
+          maxTokenAge: "5m", clockTolerance: 15
+        });
+        const binding = bindings.get(payload.sub);
+        if (!binding || !Array.isArray(payload.roles) || !payload.roles.includes("nexora:native-worker")) return null;
+        if (requiredClientId && payload.azp !== requiredClientId && payload.client_id !== requiredClientId) return null;
+        if (typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) return null;
+        if (payload.tenant_id && payload.tenant_id !== binding.tenantId) return null;
+        return Object.freeze({ id: binding.workerId, tenantId: binding.tenantId, active: true, roles: ["nexora:native-worker"], issuer: payload.iss });
+      } catch { return null; }
+    }
+  };
+}
