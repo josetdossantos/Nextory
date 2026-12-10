@@ -22,6 +22,8 @@ test('GitHub App creates a short-lived signed JWT and caches its installation to
         return new Response(JSON.stringify({ object: { sha: 'a'.repeat(40) } }), { status: 200 });
       }
       if (String(url).includes('/dispatches')) return new Response(null, { status: 204 });
+      if (String(url).includes('/jobs?')) return new Response(JSON.stringify({ jobs: [{ name: 'godot-android', conclusion: 'success' }] }), { status: 200 });
+      if (String(url).includes('/artifacts?')) return new Response(JSON.stringify({ artifacts: [{ id: 123, name: 'debug-apk', expired: false }] }), { status: 200 });
       if (String(url).includes('/runs?')) {
         return new Response(JSON.stringify({ workflow_runs: [{
           event: 'workflow_dispatch', head_sha: 'a'.repeat(40), display_title: 'NEXORA ninja-shobu-godot • ' + requestId, id: 777
@@ -52,6 +54,8 @@ test('GitHub App creates a short-lived signed JWT and caches its installation to
     commitSha: 'a'.repeat(40), requestId
   });
   assert.equal(run.id, 777);
+  assert.equal((await client.getRunJobs(777))[0].name, 'godot-android');
+  assert.equal((await client.getRunArtifacts(777))[0].id, 123);
   assert.equal(tokenRequests, 1);
   const dispatch = calls.find((call) => call.url.includes('/dispatches'));
   const payloadSent = JSON.parse(dispatch.options.body);
