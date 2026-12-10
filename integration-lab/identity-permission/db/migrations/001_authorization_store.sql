@@ -24,7 +24,26 @@ CREATE INDEX IF NOT EXISTS permission_grants_scope_idx
 CREATE TABLE IF NOT EXISTS operation_approvals (
   tenant_id TEXT NOT NULL,
   approval_id TEXT NOT NULL,
-  operation_digest CHAR(64) NOT NULL,
+  operation_digest CHAR(64) NOT NULL CHECK (operation_digest ~ '^[a-f0-9]{64}
+  expires_at TIMESTAMPTZ NOT NULL,
+  approved_by TEXT NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  PRIMARY KEY (tenant_id, approval_id)
+);
+
+CREATE TABLE IF NOT EXISTS authorization_audit_events (
+  event_id BIGSERIAL PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  actor_id TEXT,
+  operation_id TEXT,
+  outcome TEXT NOT NULL,
+  decision_code TEXT NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX IF NOT EXISTS authorization_audit_tenant_time_idx
+  ON authorization_audit_events (tenant_id, occurred_at DESC);
+),
   expires_at TIMESTAMPTZ NOT NULL,
   approved_by TEXT NOT NULL,
   consumed_at TIMESTAMPTZ,
