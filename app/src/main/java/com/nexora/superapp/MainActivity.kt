@@ -17,6 +17,10 @@ class MainActivity : Activity() {
     private lateinit var permissionManager: PermissionManager
     private lateinit var deviceModule: DeviceModule
     private lateinit var appModule: AppModule
+    private lateinit var projectAnalyzer: ProjectAnalyzer
+    private lateinit var projectRegistry: ProjectRegistry
+    private lateinit var buildRequestManager: BuildRequestManager
+    private var pendingProjectId: String = "ninja-shobu-godot"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,6 +28,9 @@ class MainActivity : Activity() {
         permissionManager = PermissionManager(this)
         deviceModule = DeviceModule(this, permissionManager)
         appModule = AppModule(this, permissionManager)
+        projectAnalyzer = ProjectAnalyzer(contentResolver)
+        projectRegistry = ProjectRegistry(this)
+        buildRequestManager = BuildRequestManager(this)
         web = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 16, 31))
             settings.javaScriptEnabled = true
@@ -72,6 +79,22 @@ class MainActivity : Activity() {
         """.trimIndent(), null)
     }
 
+    private fun publishAnalysis(result: JSONObject) {
+        val safeJson = JSONObject.quote(result.toString())
+        web.evaluateJavascript("""
+            (function(){
+              const raw=$safeJson;
+              const result=JSON.parse(raw);
+              const e=document.getElementById('analysisStatus');
+              if(e) e.textContent='Análise somente leitura concluída: '+result.filesAnalyzed+' arquivo(s), '+result.filesSkipped+' ignorado(s). Godot: '+(result.godotProjectDetected?'detectado':'não confirmado')+'; cenas: '+result.godotScenes+'; scripts: '+result.godotScripts+'. Fingerprint SHA-256: '+result.fingerprintSha256;
+              const f=document.getElementById('analysisFindings');
+              if(f) f.textContent=result.recommendations.join(' ');
+              const p=document.getElementById('projectRegistry');
+              if(p) p.textContent='Projetos registrados: '+(window.NativeApp ? 'atualize a lista para consultar.' : 'bridge indisponível');
+            })();
+        """.trimIndent(), null)
+    }
+
     inner class AndroidBridge {
         @JavascriptInterface fun refreshDevice() {
             val result = runCatching { deviceModule.snapshot() }
@@ -80,47 +103,71 @@ class MainActivity : Activity() {
                 web.evaluateJavascript("""(function(){const d=$result;const e=document.getElementById('nativeStatus');if(!e)return;e.textContent=d.error?'Falha ao consultar o aparelho. Consulte a auditoria.':d.manufacturer+' '+d.model+' • Android '+d.android+' • Bateria: '+(d.batteryPercent===null?'indisponível':d.batteryPercent+'%')+' • Espaço privado livre: '+d.appStorageFreeMb+' MB';})();""", null)
             }
         }
+
         @JavascriptInterface fun shareBuildRequest(projectId: String, targetId: String) {
-            val projectPath = when (projectId) {
-                "nexora" -> "app"
-                "ninja-shobu-godot" -> "ninja-shobu-godot"
-                else -> {
-                    permissionManager.audit("build", "request_rejected_unknown_project")
-                    runOnUiThread { Toast.makeText(this@MainActivity, "Projeto não reconhecido.", Toast.LENGTH_LONG).show() }
-                    return
+            val request = runCatching {
+                permissionManager.track("build", "local_request_created") {
+                    buildRequestManager.create(projectId, targetId)
                 }
-            }
-            if (targetId != "android-debug") {
-                permissionManager.audit("build", "request_rejected_unknown_target")
-                runOnUiThread { Toast.makeText(this@MainActivity, "Destino de compilação não reconhecido.", Toast.LENGTH_LONG).show() }
+            }.getOrElse {
+                permissionManager.audit("build", "request_rejected")
+                runOnUiThread { Toast.makeText(this@MainActivity, "Solicitação inválida ou não pôde ser salva.", Toast.LENGTH_LONG).show() }
                 return
             }
-            val request = JSONObject()
-                .put("schema", "nexora.build-request.v1")
-                .put("repository", "josetdossantos/Nextory")
-                .put("projectId", projectId)
-                .put("projectPath", projectPath)
-                .put("target", targetId)
-                .put("executor", if (projectId == "ninja-shobu-godot") "godot-4.5.1-android" else "gradle-android")
-                .put("mode", "remote-ci")
-                .put("dispatchStatus", "not_dispatched")
-                .put("createdAt", java.time.Instant.now().toString())
-                .put("notice", "Solicitação preparada pelo protótipo NEXORA Studio. Nenhuma compilação foi iniciada.")
             runOnUiThread {
                 runCatching {
-                    permissionManager.track("build", "request_chooser_opened") {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "NEXORA Studio — solicitação de build")
-                            putExtra(Intent.EXTRA_TEXT, request.toString(2))
-                        }
-                        startActivity(Intent.createChooser(send, "Compartilhar solicitação de compilação"))
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "NEXORA Studio — solicitação local de build")
+                        putExtra(Intent.EXTRA_TEXT, request.toString(2))
                     }
+                    startActivity(Intent.createChooser(send, "Compartilhar solicitação de compilação"))
+                    Toast.makeText(this@MainActivity, "Solicitação salva localmente. Nenhuma compilação foi iniciada.", Toast.LENGTH_LONG).show()
                 }.onFailure {
-                    Toast.makeText(this@MainActivity, "Não foi possível compartilhar a solicitação.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Solicitação salva, mas não foi possível abrir o compartilhamento.", Toast.LENGTH_LONG).show()
                 }
             }
         }
+
+        @JavascriptInterface fun selectProjectFiles(projectId: String) {
+            if (projectId !in setOf("nexora", "ninja-shobu-godot")) {
+                permissionManager.audit("project_analysis", "blocked_unknown_project")
+                return
+            }
+            pendingProjectId = projectId
+            runOnUiThread { permissionManager.openProjectFilesPicker() }
+        }
+
+        @JavascriptInterface fun listRegisteredProjects() {
+            val array = org.json.JSONArray()
+            projectRegistry.list().forEach(array::put)
+            val safeJson = JSONObject.quote(array.toString())
+            runOnUiThread {
+                web.evaluateJavascript("""
+                    (function(){
+                      const raw=$safeJson, rows=JSON.parse(raw);
+                      const e=document.getElementById('projectRegistry');
+                      if(e)e.textContent=rows.length?rows.map(x=>x.displayName+' — '+x.filesAnalyzed+' arquivos — '+x.fingerprintSha256.slice(0,12)).join(' | '):'Nenhum projeto registrado.';
+                    })();
+                """.trimIndent(), null)
+            }
+        }
+
+        @JavascriptInterface fun listBuildRequests() {
+            val array = org.json.JSONArray()
+            buildRequestManager.list().forEach(array::put)
+            val safeJson = JSONObject.quote(array.toString())
+            runOnUiThread {
+                web.evaluateJavascript("""
+                    (function(){
+                      const raw=$safeJson, rows=JSON.parse(raw);
+                      const e=document.getElementById('buildQueue');
+                      if(e)e.textContent=rows.length?rows.map(x=>x.projectId+' — '+x.status+' — '+x.requestId.slice(0,8)).join(' | '):'Fila local vazia.';
+                    })();
+                """.trimIndent(), null)
+            }
+        }
+
         @JavascriptInterface fun openFiles() { runOnUiThread { permissionManager.openDocumentPicker() } }
         @JavascriptInterface fun listApps() {
             val result = runCatching { appModule.launcherApps() }.getOrElse { "[]" }
@@ -143,19 +190,35 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PermissionManager.REQUEST_OPEN_DOCUMENT) return
+        if (resultCode != RESULT_OK) {
+            if (resultCode == RESULT_CANCELED) {
+                if (requestCode == PermissionManager.REQUEST_PROJECT_ANALYSIS) permissionManager.audit("project_analysis", "cancelled_by_user")
+                if (requestCode == PermissionManager.REQUEST_OPEN_DOCUMENT) permissionManager.audit("files", "picker_cancelled_by_user")
+            }
+            return
+        }
 
-        if (resultCode == RESULT_OK) {
-            val uris = mutableListOf<Uri>()
-            data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
-                ?: data?.data?.let { uris.add(it) }
-            // A seleção não lê o conteúdo nem retém acesso persistente nesta versão.
-            permissionManager.audit("files", "user_selected_${uris.size}_items_read_not_performed")
-            Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
-        } else if (resultCode == RESULT_CANCELED) {
-            permissionManager.audit("files", "picker_cancelled_by_user")
-        } else {
-            permissionManager.audit("files", "picker_finished_with_unexpected_result")
+        val uris = mutableListOf<Uri>()
+        data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
+            ?: data?.data?.let { uris.add(it) }
+
+        when (requestCode) {
+            PermissionManager.REQUEST_OPEN_DOCUMENT -> {
+                permissionManager.audit("files", "user_selected_${uris.size}_items_read_not_performed")
+                Toast.makeText(this, "${uris.size} arquivo(s) selecionado(s). Nenhum conteúdo foi lido ou retido.", Toast.LENGTH_LONG).show()
+            }
+            PermissionManager.REQUEST_PROJECT_ANALYSIS -> {
+                permissionManager.track("project_analysis", "read_only_analysis") {
+                    val result = projectAnalyzer.analyze(uris)
+                    projectRegistry.register(
+                        pendingProjectId,
+                        if (pendingProjectId == "ninja-shobu-godot") "Ninja Shobu Godot" else "NEXORA Android",
+                        result
+                    )
+                    permissionManager.audit("project_registry", "project_metadata_registered")
+                    runOnUiThread { publishAnalysis(result) }
+                }
+            }
         }
     }
 
