@@ -30,8 +30,8 @@ function redactLogs(value, maxChars) {
   };
 }
 
-export function createWorkflowManager({ identityProvider, github, store, maxLogChars = 100000 }) {
-  if (!identityProvider || !github || !store) throw new Error("Workflow Manager dependencies are incomplete.");
+export function createWorkflowManager({ identityProvider, permissionManager, operationGateway, github, store, maxLogChars = 100000 }) {
+  if (!identityProvider || !permissionManager || !operationGateway || !github || !store) throw new Error("Workflow Manager dependencies are incomplete.");
   if (!Number.isSafeInteger(maxLogChars) || maxLogChars < 1000 || maxLogChars > 500000) {
     throw new Error("maxLogChars must be between 1000 and 500000.");
   }
@@ -46,7 +46,16 @@ export function createWorkflowManager({ identityProvider, github, store, maxLogC
       const error = new Error("Identity is not authorized for this workflow operation.");
       error.code = "WORKFLOW_PERMISSION_DENIED"; error.status = 403; throw error;
     }
-    return actor;
+    const authorization = await permissionManager.authorize({ actor, capability, resource: REPOSITORY, scope: { repository: REPOSITORY } });
+    if (authorization?.allow !== true) {
+      const error = new Error("Permission Manager denied this workflow operation.");
+      error.code = "WORKFLOW_PERMISSION_DENIED"; error.status = 403; throw error;
+    }
+    return { actor, authorization };
+  }
+
+  async function execute(actor, capability, authorization, operation) {
+    return operationGateway.execute({ actor, capability, resource: REPOSITORY, authorization, operation });
   }
 
   async function audit(actor, type, metadata = {}) {
@@ -60,50 +69,50 @@ export function createWorkflowManager({ identityProvider, github, store, maxLogC
 
   return Object.freeze({
     async listWorkflows({ credential, page = 1, perPage = 50 }) {
-      const actor = await authorize(credential);
-      const result = await github.listWorkflows(pageArgs({ page, perPage }));
+      const { actor, authorization } = await authorize(credential);
+      const result = await execute(actor, "workflow:read", authorization, () => github.listWorkflows(pageArgs({ page, perPage })));
       await audit(actor, "workflow.catalog_read", { page, perPage, count: result.workflows.length });
       return result;
     },
 
     async listWorkflowRuns({ credential, workflowId, branch, status, page = 1, perPage = 50 }) {
-      const actor = await authorize(credential);
+      const { actor, authorization } = await authorize(credential);
       if (workflowId !== undefined) positiveInteger(workflowId, "workflowId");
       if (branch !== undefined && (typeof branch !== "string" || branch.length < 1 || branch.length > 255)) {
         throw new OrchestratorError("INVALID_BRANCH_FILTER", "branch is invalid.");
       }
       const allowedStatuses = new Set(["queued", "in_progress", "completed", "requested", "waiting", "pending"]);
       if (status !== undefined && !allowedStatuses.has(status)) throw new OrchestratorError("INVALID_STATUS_FILTER", "status is invalid.");
-      const result = await github.listWorkflowRuns({
+      const result = await execute(actor, "workflow:read", authorization, () => github.listWorkflowRuns({
         ...(workflowId === undefined ? {} : { workflowId }),
         ...(branch === undefined ? {} : { branch }),
         ...(status === undefined ? {} : { status }),
         ...pageArgs({ page, perPage })
-      });
+      }));
       await audit(actor, "workflow.runs_read", { workflowId: workflowId ?? null, branch: branch ?? null, status: status ?? null, page, perPage, count: result.runs.length });
       return result;
     },
 
     async getWorkflowRun({ credential, runId }) {
-      const actor = await authorize(credential);
+      const { actor, authorization } = await authorize(credential);
       positiveInteger(runId, "runId");
-      const result = await github.getWorkflowRun({ runId });
+      const result = await execute(actor, "workflow:read", authorization, () => github.getWorkflowRun({ runId }));
       await audit(actor, "workflow.run_read", { runId });
       return result;
     },
 
     async listWorkflowJobs({ credential, runId, page = 1, perPage = 50 }) {
-      const actor = await authorize(credential);
+      const { actor, authorization } = await authorize(credential);
       positiveInteger(runId, "runId");
-      const result = await github.listWorkflowJobs({ runId, ...pageArgs({ page, perPage }) });
+      const result = await execute(actor, "workflow:read", authorization, () => github.listWorkflowJobs({ runId, ...pageArgs({ page, perPage }) }));
       await audit(actor, "workflow.jobs_read", { runId, page, perPage, count: result.jobs.length });
       return result;
     },
 
     async getWorkflowJobLogs({ credential, jobId }) {
-      const actor = await authorize(credential, "workflow:logs:read");
+      const { actor, authorization } = await authorize(credential, "workflow:logs:read");
       positiveInteger(jobId, "jobId");
-      const raw = await github.getWorkflowJobLogs({ jobId, maxChars: maxLogChars });
+      const raw = await execute(actor, "workflow:logs:read", authorization, () => github.getWorkflowJobLogs({ jobId, maxChars: maxLogChars }));
       const result = redactLogs(raw.text, maxLogChars);
       await audit(actor, "workflow.logs_read", { jobId, truncated: result.truncated, returnedLength: result.text.length });
       return result;
