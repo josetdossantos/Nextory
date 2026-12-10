@@ -71,8 +71,13 @@ export class OperationGateway {
 
     const controller = new AbortController();
     const abortFromCaller = () => controller.abort(callerSignal?.reason ?? new Error("Caller cancelled"));
-    if (callerSignal?.aborted) abortFromCaller();
-    else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    if (callerSignal) {
+      if (callerSignal.aborted) abortFromCaller();
+      else {
+        callerSignal.addEventListener("abort", abortFromCaller, { once: true });
+        if (callerSignal.aborted) abortFromCaller();
+      }
+    }
 
     const remainingMs = Math.max(0, decision.expiresInMs ?? 0);
     const expiryTimer = setTimeout(() => controller.abort(new Error("Permission expired")), remainingMs);
