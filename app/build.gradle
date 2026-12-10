@@ -1,42 +1,33 @@
 plugins {
-    id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+ id 'com.android.application'
+ id 'org.jetbrains.kotlin.android'
 }
-
 android {
-    namespace 'com.nexora.superapp'
-    compileSdk 35
-
-    defaultConfig {
-        applicationId 'com.nexora.superapp'
-        minSdk 26
-        targetSdk 35
-        versionCode 7
-        versionName '0.5.1'
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = '17' }
+ namespace 'com.nexora.superapp'
+ compileSdk 35
+ defaultConfig { applicationId 'com.nexora.superapp'; minSdk 26; targetSdk 35; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'; versionCode 12; versionName '0.8.1' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget = '17' }
 }
-
 tasks.register('verifyWebAssets') {
-    group = 'verification'
-    description = 'Verifica os módulos web empacotados da NEXORA.'
-    doLast {
-        [
-            'src/main/assets/index.html',
-            'src/main/assets/game/index.html',
-            'src/main/java/com/nexora/superapp/PermissionManager.kt'
-        ].each { path ->
-            if (!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}")
-        }
-        def html = file('src/main/assets/index.html').getText('UTF-8')
-        if (!html.contains('NEXORA Super App 0.5.1')) {
-            throw new GradleException('A versão da interface web não corresponde à versão do app.')
-        }
-    }
+ group='verification'; description='Verifica os módulos web empacotados da NEXORA.'
+ doLast {
+  ['src/main/assets/index.html','src/main/assets/game/index.html','src/main/assets/emulator/index.html','src/main/assets/research/index.html','src/main/assets/academy/index.html','src/main/java/com/nexora/superapp/PermissionManager.kt','src/main/java/com/nexora/superapp/DrmDiagnostics.kt'].each { path -> if(!file(path).exists()) throw new GradleException("Arquivo obrigatório ausente: ${path}") }
+  def html=file('src/main/assets/index.html').getText('UTF-8')
+  if(!html.contains('NEXORA Super App 0.8.0')||!html.contains('NEXORA Link Manager')||!html.contains('NEXORA Academy')) throw new GradleException('Versão ou navegação web incorreta.')
+  def manifest=file('src/main/AndroidManifest.xml').getText('UTF-8')
+  if(!manifest.contains('android:scheme="nexora"')||!manifest.contains('android:host="open"')) throw new GradleException('Deep link scheme não registrado.')
+  def bridge=file('src/main/java/com/nexora/superapp/MainActivity.kt').getText('UTF-8')
+  ['resolveNexoraRoute','copyText','shareText','link_manager','readDrmDiagnostics','DrmDiagnostics.snapshot'].each { marker -> if(!bridge.contains(marker)) throw new GradleException('Link Manager incompleto: '+marker) }
+  def research=file('src/main/assets/research/index.html').getText('UTF-8')
+  ['Central de Pesquisa Android','Android Emulator','UI Automator','ADB','App Links','Universal Links'].each { marker -> if(!research.contains(marker)) throw new GradleException('Base de pesquisa Android incompleta: '+marker) }
+  def academy=file('src/main/assets/academy/index.html').getText('UTF-8')
+  ['NEXORA Academy','AI Foundations','Machine Learning Crash Course','AI Agents Course','localStorage'].each { marker -> if(!academy.contains(marker)) throw new GradleException('NEXORA Academy incompleta: '+marker) }
+  def emulator=file('src/main/assets/emulator/index.html').getText('UTF-8')
+  ['Emulador NEXORA','NEXORA_RUNTIME','Ligar emulador'].each { marker -> if(!emulator.contains(marker)) throw new GradleException("Emulador ausente: ${marker}") }
+  def game=file('src/main/assets/game/index.html').getText('UTF-8')
+  ['NEXORA_GAME_LAB','NINJA <span class="accent">SHOBU','id="cv"','id="joyZone"','id="btns"','window.__gameReady = true;','ninjaShobuLeveSaveV2'].each { marker -> if(!game.contains(marker)) throw new GradleException("Jogo ausente: ${marker}") }
+ }
 }
 preBuild.dependsOn verifyWebAssets
+dependencies { androidTestImplementation 'androidx.test:runner:1.6.2'; androidTestImplementation 'androidx.test.ext:junit:1.2.1'; androidTestImplementation 'androidx.test:core:1.6.1' }
