@@ -36,11 +36,21 @@ footer{text-align:center;color:#8198af;font-size:.82rem}
 <div class="actions"><button class="primary" onclick="prepareBuildRequest()">Preparar solicitação</button><button onclick="showBuildArchitecture()">Ver etapas do Build Engine</button></div>
 <div id="buildStatus" class="status" aria-live="polite">Executor de compilação: aguardando integração. Nenhuma compilação foi iniciada.</div>
 </section>
+<section class="card" style="margin-top:14px">
+<h2>🧠 Code Intelligence — análise local somente leitura</h2>
+<p class="muted">Selecione arquivos do projeto Godot ou Android. A NEXORA identifica extensões, arquivos Godot, cenas e scripts, calcula uma impressão digital SHA-256 e registra apenas metadados. Limites: até 100 arquivos, 256 KB por arquivo e 5 MB por análise. Nenhum código é executado ou alterado.</p>
+<label for="analysisProject">Projeto a analisar</label>
+<select id="analysisProject"><option value="ninja-shobu-godot">Ninja Shobu — Godot 4.5.1</option><option value="nexora">NEXORA — Android</option></select>
+<div class="actions"><button class="primary" onclick="analyzeProject()">Selecionar arquivos e analisar</button><button onclick="NativeApp.listRegisteredProjects()">Atualizar registro</button></div>
+<div id="analysisStatus" class="status" aria-live="polite">Aguardando seleção explícita de arquivos.</div>
+<div id="analysisFindings" class="status" aria-live="polite">A análise não executa scripts e não altera o projeto.</div>
+<div id="projectRegistry" class="status" aria-live="polite">Nenhum registro consultado.</div>
+</section>
 <section class="grid">
-<article class="card"><h2>🧠 Code Intelligence</h2><p class="muted">Planejado: leitura de estrutura, análise de código, dependências, erros e propostas de correção com diff.</p><span class="pill">Próxima etapa</span></article>
-<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">As solicitações nativas passam pela camada de autorização e deixam registros de auditoria.</p><span class="pill">Base existente</span></article>
-<article class="card"><h2>🧪 Testing Lab</h2><p class="muted">Planejado: testes unitários, validação de APK, instalação em emulador e coleta de logs.</p><span class="pill">Integração em desenvolvimento</span></article>
-<article class="card"><h2>📦 APK Manager</h2><p class="muted">Planejado: inventário de artefatos, SHA-256, verificação de assinatura e histórico de versões.</p><span class="pill">Integração em desenvolvimento</span></article>
+<article class="card"><h2>🔐 Permission Manager</h2><p class="muted">Auditoria local e seletor de arquivos por ação explícita. A política central ainda precisa evoluir para autorização tipada, escopo e expiração.</p><span class="pill">Base implementada</span></article>
+<article class="card"><h2>🧪 Testing Lab</h2><p class="muted">A CI executa testes Node/Godot e valida builds. A execução de testes arbitrários dentro do app ainda não está habilitada.</p><span class="pill">CI existente</span></article>
+<article class="card"><h2>📦 APK Manager</h2><p class="muted">A CI produz artefatos debug e checksums. Recebimento autenticado, verificação de assinatura no app e instalação assistida ainda não estão integrados.</p><span class="pill">Parcial</span></article>
+<article class="card"><h2>🏗️ Build Queue</h2><p class="muted">As solicitações de build agora são salvas localmente com identificador e estado explícito. A fila não inicia workflows remotos.</p><div class="actions"><button onclick="NativeApp.listBuildRequests()">Consultar fila local</button></div><div id="buildQueue" class="status" aria-live="polite">Fila local ainda não consultada.</div><span class="pill">Fila local</span></article>
 </section>
 <section class="card"><h2>Recursos Android</h2><p class="muted">As operações abaixo só são executadas após ação explícita. A seleção de arquivos não lê nem retém seu conteúdo nesta versão.</p>
 <div class="actions"><button onclick="NativeApp.refreshDevice()">Status do aparelho</button><button onclick="NativeApp.listApps()">Ver apps com atalho</button><button onclick="NativeApp.openFiles()">Escolher arquivos</button><button onclick="NativeApp.showAudit()">Consultar auditoria</button></div>
@@ -62,6 +72,16 @@ function prepareBuildRequest(){
   }
   status.textContent='Preparando solicitação estruturada…';
   NativeApp.shareBuildRequest(project,target);
+}
+function analyzeProject(){
+  const project=document.getElementById('analysisProject').value;
+  const status=document.getElementById('analysisStatus');
+  if(!window.NativeApp || typeof NativeApp.selectProjectFiles!=='function'){
+    status.textContent='Bridge Android indisponível. Nenhum arquivo foi acessado.';
+    return;
+  }
+  status.textContent='Abra o seletor do Android e escolha somente os arquivos que deseja analisar.';
+  NativeApp.selectProjectFiles(project);
 }
 function showBuildArchitecture(){
   document.getElementById('buildStatus').textContent='Fluxo previsto: validar projeto → autorizar operação → executar build isolado → testar APK → verificar assinatura e SHA-256 → disponibilizar artefato. A execução remota ainda não está conectada.';
