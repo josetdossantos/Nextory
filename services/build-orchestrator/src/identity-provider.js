@@ -41,6 +41,16 @@ export function createDatabasePermissionManager(pool) {
       return result.rowCount?{allow:true}:{allow:false,reason:"active_permission_grant_required"};
     },
     async authorize({actor,capability,resource,scope,requestId}) {
+      if (["workflow:read","workflow:logs:read"].includes(capability) && resource==="josetdossantos/Nextory") {
+        const result=await pool.query(
+          `SELECT 1 FROM workflow_permission_grants
+           WHERE actor_id=$1 AND capability=$2 AND repository=$3
+           AND active=true AND (expires_at IS NULL OR expires_at>now())
+           LIMIT 1`,
+          [actor.id,capability,resource]
+        );
+        return result.rowCount?{allow:true,grant:"active"}:{allow:false,reason:"active_workflow_permission_required"};
+      }
       if (capability!=="build:dispatch" || resource!=="josetdossantos/Nextory") return {allow:false,reason:"scope_not_allowed"};
       const result=await pool.query(
         `SELECT 1 FROM build_approvals a
@@ -84,6 +94,15 @@ export function createDatabaseOperationGateway(pool) {
         const result=await pool.query(
           "SELECT 1 FROM build_requests WHERE id=$1 AND actor_id=$2 AND status='succeeded' AND workflow_run_id IS NOT NULL AND source_sha IS NOT NULL",
           [requestId,actor.id]
+        );
+        allowed=result.rowCount===1;
+      } else if(["workflow:read","workflow:logs:read"].includes(capability) && resource==="josetdossantos/Nextory") {
+        const result=await pool.query(
+          `SELECT 1 FROM workflow_permission_grants
+           WHERE actor_id=$1 AND capability=$2 AND repository=$3
+           AND active=true AND (expires_at IS NULL OR expires_at>now())
+           LIMIT 1`,
+          [actor.id,capability,resource]
         );
         allowed=result.rowCount===1;
       } else if(capability==="artifact:download" && resource==="build-artifacts") {
