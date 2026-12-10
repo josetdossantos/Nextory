@@ -46,7 +46,7 @@ function sameScope(grant, request) {
     grant.capability === request.capability &&
     grant.resource === request.resource &&
     grant.access === request.access &&
-    (grant.projectId === undefined || grant.projectId === request.projectId);
+    grant.projectId === request.projectId;
 }
 
 function needsApproval(request) {
