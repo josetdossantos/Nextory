@@ -1,0 +1,16 @@
+; Nexus Shobu 3D starter — Godot 4
+config_version=5
+
+[application]
+config/name="Nexus Shobu 3D Starter"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=960
+window/size/window_height_override=540
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
