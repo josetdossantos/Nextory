@@ -14,8 +14,9 @@ test("GitHub source provider extracts files for the exact immutable commit", asy
   const provider = createGitHubCommitSourceProvider({ github: { downloadSourceArchive: async args => { requested = args; return validZip; } } });
   const directory = await mkdtemp(join(tmpdir(), "nexora-source-test-"));
   try {
-    const result = await provider.materialize({ repository: "josetdossantos/Nextory", commitSha, destination: directory });
+    const result = await provider.materialize({ repository: "josetdossantos/Nextory", ref: "main", commitSha, destination: directory });
     assert.equal(requested.commitSha, commitSha);
+    assert.equal(requested.ref, "main");
     assert.equal(result.commitSha, commitSha);
     assert.equal(await readFile(join(directory, "package.json"), "utf8"), '{"name":"fixture"}');
   } finally { await rm(directory, { recursive: true, force: true }); }
@@ -25,7 +26,7 @@ test("GitHub source provider rejects archive path traversal", async () => {
   const provider = createGitHubCommitSourceProvider({ github: { downloadSourceArchive: async () => traversalZip } });
   const directory = await mkdtemp(join(tmpdir(), "nexora-source-traversal-"));
   try {
-    await assert.rejects(provider.materialize({ repository: "josetdossantos/Nextory", commitSha: "b".repeat(40), destination: directory }), /Unsafe archive path|escapes repository root/);
+    await assert.rejects(provider.materialize({ repository: "josetdossantos/Nextory", ref: "main", commitSha: "b".repeat(40), destination: directory }), /Unsafe archive path|escapes repository root/);
     assert.deepEqual(await readdir(directory), []);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
@@ -34,6 +35,6 @@ test("GitHub source provider rejects mutable refs and other repositories", async
   const provider = createGitHubCommitSourceProvider({ github: { downloadSourceArchive: async () => validZip } });
   const directory = await mkdtemp(join(tmpdir(), "nexora-source-invalid-"));
   try {
-    await assert.rejects(provider.materialize({ repository: "other/repo", commitSha: "main", destination: directory }), /allowlisted repository/);
+    await assert.rejects(provider.materialize({ repository: "other/repo", ref: "main", commitSha: "main", destination: directory }), /allowlisted repository/);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
