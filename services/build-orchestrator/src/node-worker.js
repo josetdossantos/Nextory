@@ -98,12 +98,19 @@ export function createNodeWorker({
         commitSha: job.commitSha,
         destination: directory
       });
-      const result = await sandbox.run({
-        sourceDirectory: directory,
-        script: job.input.script,
-        timeoutSeconds: job.timeoutSeconds,
-        onLog: entry => onLog({ jobId: job.id, ...entry })
-      });
+      const leaseHeartbeat = setInterval(() => {
+        scheduler.heartbeat({ workerId: worker.id, jobId: job.id, leaseToken: job.leaseToken })
+          .catch(error => onResult({ jobId: job.id, status: "lease_heartbeat_failed", error: error.message }));
+      }, 20000);
+      let result;
+      try {
+        result = await sandbox.run({
+          sourceDirectory: directory,
+          script: job.input.script,
+          timeoutSeconds: job.timeoutSeconds,
+          onLog: entry => onLog({ jobId: job.id, ...entry })
+        });
+      } finally { clearInterval(leaseHeartbeat); }
       const timedOut = result.timedOut === true;
       const exitCode = timedOut ? 124 : result.exitCode;
       const status = exitCode === 0 ? "succeeded" : "failed";
@@ -143,6 +150,7 @@ export function createNodeWorker({
   }
   async function start() {
     stopped = false;
+    await scheduler.registerWorker({ worker, tenantId, capabilities: ["node-test-v1"], maxConcurrency: 1 });
     while (!stopped) {
       try { await runOnce(); }
       catch (error) { onResult({ status: "worker_error", error: error.message }); }
