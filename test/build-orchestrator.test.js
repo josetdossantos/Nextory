@@ -203,3 +203,35 @@ test('browser origins must be explicitly allowlisted', async () => {
     assert.equal(response.status, 403);
   });
 });
+
+
+test('consent must be recent and bound to the exact project, commit and target', async () => {
+  const { handler, calls } = harness();
+  await withServer(handler, async (base) => {
+    const body = validRequest({
+      consentReceipt: {
+        approved: true, action: 'remote_build', projectId: 'ninja-shobu-godot',
+        commitSha: 'a'.repeat(40), target: 'android-debug',
+        acceptedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString()
+      }
+    });
+    const response = await fetch(base + '/v1/build-requests', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 403);
+    assert.equal(calls.dispatch.length, 0);
+  });
+});
+
+test('workflow supports explicit project selection and immutable commit checkout', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('project_id:'));
+  assert.ok(workflow.includes('commit_sha:'));
+  assert.ok(workflow.includes('REQUESTED_SHA'));
+  assert.ok(workflow.includes('test "$REQUESTED_SHA" = "$GITHUB_SHA"'));
+  assert.ok(workflow.includes('ref: ${{ inputs.commit_sha || github.sha }}'));
+  assert.ok(workflow.includes("inputs.project_id == 'nexora'"));
+  assert.ok(workflow.includes("inputs.project_id == 'ninja-shobu-godot'"));
+});
