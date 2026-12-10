@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresAuthorizationStore } from "../src/postgres-authorization-store.js";
 
@@ -34,7 +35,7 @@ function runWorker(tenant, approval) {
 test("PostgreSQL atomic approval consumption is single-use across processes", {skip: !enabled}, async () => {
   const store = await fixture();
   const tenant = "tenant-cross-process";
-  const approval = "approval-" + crypto.randomUUID();
+  const approval = "approval-" + randomUUID();
   await store.putApproval({
     tenantId: tenant, approvalId: approval, operationDigest: digest,
     expiresAt: new Date(Date.now() + 60_000), approvedBy: "human:test"
@@ -49,8 +50,8 @@ test("revocation and consumed approval survive process restart", {skip: !enabled
   const store = await fixture();
   const tenant = "tenant-restart";
   const principal = "principal-restart";
-  const grantId = "grant-restart-" + crypto.randomUUID();
-  const approvalId = "approval-restart-" + crypto.randomUUID();
+  const grantId = "grant-restart-" + randomUUID();
+  const approvalId = "approval-restart-" + randomUUID();
   await store.putGrant({
     tenantId: tenant, grantId, actorId: principal, capability: "build.run",
     resource: "project:alpha", access: "execute",
@@ -75,7 +76,7 @@ test("revocation and consumed approval survive process restart", {skip: !enabled
 test("transaction rollback keeps grant state and audit atomic", {skip: !enabled}, async () => {
   const store = await fixture();
   const tenant = "tenant-transaction";
-  const grantId = "grant-rollback-" + crypto.randomUUID();
+  const grantId = "grant-rollback-" + randomUUID();
   await store.putGrant({
     tenantId: tenant, grantId, actorId: "actor", capability: "test",
     resource: "test:resource", access: "write", expiresAt: new Date(Date.now()+60_000)
