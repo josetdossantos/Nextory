@@ -28,7 +28,7 @@ npm run check
 ## Production deployment requirements
 
 - Choose and configure a trusted OIDC issuer. Add only approved user subject IDs to the allowlist; issue `build:request` and `build:approve` roles only to authorized identities. Do not put a static API secret in the APK.
-- Register/install a GitHub App on the Nextory repository only. Grant repository Actions permission only; the service requests an installation token restricted to `Nextory` with `actions: write`. Store its private key and the webhook secret in a secret manager.
+- Register/install a GitHub App on the Nextory repository only. Grant repository Contents read and Actions read/write; the service requests short-lived installation tokens with the minimum permission needed for each operation. Store its private key and the webhook secret in a secret manager.
 - Provision PostgreSQL and run `npm run migrate` with a dedicated schema-migration role. The runtime DB role must not own schema objects and must not update/delete `build_audit`.
 - Configure the S3 bucket with Block Public Access, encryption, a lifecycle rule and an IAM workload role limited to the artifact prefix. No static cloud keys in the application.
 - Deploy behind HTTPS termination, rate limiting and request-size limits. Install Android Build Tools 35.0.0 on the worker host for `aapt` and `apksigner`.
