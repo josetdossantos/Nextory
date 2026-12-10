@@ -83,3 +83,21 @@ GitHub Release, internal APK distribution and production publication are separat
 ## Current validation status
 
 A GitHub Actions workflow exists at `.github/workflows/nexora-approval-center.yml` and runs syntax checks plus the Approval Center test file on relevant pushes. A workflow definition is not evidence of a passing run; consult the run and job logs before claiming validation. The prototype has not been approved for production.
+
+## Configurable governance: what can change
+
+The approval rule is not hard-coded as an eternal product limitation. The owner can choose a policy mode per operation and resource:
+
+- `blocked`: operation is not allowed.
+- `per_operation`: each execution requires a new, operation-specific human approval.
+- `standing_grant`: a trusted human administrator grants bounded automation for a precise operation/resource scope, with an expiry and maximum execution count. The policy engine can then authorize executions within those limits without asking for a new approval each time.
+
+Policy changes use the separate `governance.policy.update` capability, require a meaningful reason, create a new revision and emit an audit event. The registry denies changes by default. An agent cannot grant itself authority merely by supplying an actor ID; production must inject the actor from the trusted Identity Provider and authorize the policy change through Permission Manager and Policy Engine.
+
+This is how the product can support different owner choices without allowing silent self-escalation. The owner may choose per-action approval or bounded standing authorization for supported operations. A standing grant is not a blanket permission: it must be scoped, expire, have a use limit and be revalidated at execution. Changing a policy does not retroactively approve an already pending request; the Gateway must re-evaluate the current policy and invalidate requests whose approval context no longer matches.
+
+## Policy registry prototype
+
+`services/nexora-approval-center/src/governance-policy.js` implements a small in-memory policy registry with deny-by-default updates, versioned revisions, three policy modes, scoped standing grants, expiry, bounded execution counts and audit callbacks.
+
+This is an architectural prototype, not production enforcement. It is not yet wired into the HTTP/API layer, trusted Identity Provider, PostgreSQL, the existing Operation Gateway or a GitHub adapter. The in-memory revision and use counter are not safe for multiple processes. Production must make policy revision checks and standing-grant consumption transactional, and protect the root governance-administrator identity and recovery path.
