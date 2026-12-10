@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -55,7 +56,7 @@ export function createDockerNodeSandbox({
         };
         child.stdout.on("data", chunk => append("stdout", chunk));
         child.stderr.on("data", chunk => append("stderr", chunk));
-        const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 3000).unref?.(); }, timeoutSeconds * 1000);
+        const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); const killer = spawnProcess(dockerBinary, ["kill", containerName], { stdio: "ignore", windowsHide: true }); killer.once?.("error", () => {}); }, timeoutSeconds * 1000);
         child.once("error", error => {
           if (settled) return; settled = true; clearTimeout(timer);
           reject(new NodeWorkerError("DOCKER_UNAVAILABLE", `Could not start isolated Docker runner: ${error.message}`));
