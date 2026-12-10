@@ -8,17 +8,28 @@ export class PostgresNativeExecutionStore {
     await client.query("INSERT INTO native_job_events(event_id,job_id,tenant_id,actor_id,worker_id,event_type,metadata) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",[randomUUID(),jobId,tenantId,actorId,workerId,type,JSON.stringify(metadata)]);
   }
   async enqueue(job){
-    const result=await this.pool.query(
-      `INSERT INTO native_jobs(id,tenant_id,project_id,actor_id,repository,git_ref,commit_sha,template,template_version,input,status,priority,idempotency_key,max_attempts,timeout_seconds)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,'queued',$11,$12,$13,$14)
-       ON CONFLICT(tenant_id,idempotency_key) DO NOTHING RETURNING *`,
-      [randomUUID(),job.tenantId,job.projectId,job.actorId,job.repository,job.ref,job.commitSha,job.template,job.templateVersion,JSON.stringify(job.input),job.priority,job.idempotencyKey,job.maxAttempts,job.timeoutSeconds]);
-    if(result.rowCount){const row=result.rows[0];await this.pool.query("INSERT INTO native_job_events(event_id,job_id,tenant_id,actor_id,event_type,metadata) VALUES($1,$2,$3,$4,'job.queued',$5::jsonb)",[randomUUID(),row.id,row.tenant_id,row.actor_id,JSON.stringify({template:row.template,commitSha:row.commit_sha})]);return mapJob(row);}
-    const prior=await this.pool.query("SELECT * FROM native_jobs WHERE tenant_id=$1 AND idempotency_key=$2",[job.tenantId,job.idempotencyKey]);
-    if(!prior.rowCount)throw new NativeExecutionError("IDEMPOTENCY_RACE","Could not reconcile idempotent job creation.",409);
-    const row=prior.rows[0];
-    if(row.project_id!==job.projectId||row.repository!==job.repository||row.git_ref!==job.ref||row.commit_sha!==job.commitSha||row.template!==job.template||canonical(row.input)!==canonical(job.input))throw new NativeExecutionError("IDEMPOTENCY_CONFLICT","Idempotency key was reused with different execution input.",409);
-    return mapJob(row);
+    const client=await this.pool.connect();
+    const id=randomUUID();
+    try{
+      await client.query("BEGIN");
+      const inserted=await client.query(
+        `INSERT INTO native_jobs(id,tenant_id,project_id,actor_id,repository,git_ref,commit_sha,template,template_version,input,status,priority,idempotency_key,max_attempts,timeout_seconds)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,'queued',$11,$12,$13,$14)
+         ON CONFLICT(tenant_id,idempotency_key) DO NOTHING RETURNING *`,
+        [id,job.tenantId,job.projectId,job.actorId,job.repository,job.ref,job.commitSha,job.template,job.templateVersion,JSON.stringify(job.input),job.priority,job.idempotencyKey,job.maxAttempts,job.timeoutSeconds]);
+      if(inserted.rowCount){
+        const row=inserted.rows[0];
+        await this.event(client,{jobId:row.id,tenantId:row.tenant_id,actorId:row.actor_id,type:"job.queued",metadata:{template:row.template,commitSha:row.commit_sha}});
+        await client.query("COMMIT");
+        return mapJob(row);
+      }
+      await client.query("ROLLBACK");
+      const prior=await this.pool.query("SELECT * FROM native_jobs WHERE tenant_id=$1 AND idempotency_key=$2",[job.tenantId,job.idempotencyKey]);
+      if(!prior.rowCount)throw new NativeExecutionError("IDEMPOTENCY_RACE","Could not reconcile idempotent job creation.",409);
+      const row=prior.rows[0];
+      if(row.project_id!==job.projectId||row.repository!==job.repository||row.git_ref!==job.ref||row.commit_sha!==job.commitSha||row.template!==job.template||canonical(row.input)!==canonical(job.input))throw new NativeExecutionError("IDEMPOTENCY_CONFLICT","Idempotency key was reused with different execution input.",409);
+      return mapJob(row);
+    }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
   }
   async registerWorker({id,tenantId,capabilities,maxConcurrency}){
     const result=await this.pool.query(
