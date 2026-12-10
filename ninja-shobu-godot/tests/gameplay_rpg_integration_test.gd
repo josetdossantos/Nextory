@@ -20,13 +20,34 @@ func _run() -> void:
 	game.game_started = true
 	game.enemy.global_position = game.player.global_position + Vector3(0, 0, -2)
 	game.enemy_health = 30
+	var mana_before := int(game.current_mana)
+	var mana_cost := int(weapon.get("mana_cost", 0))
+	var gold_before := int(game.gold)
+	var level_before := int(GameSession.level)
 	var xp_before := int(GameSession.experience)
+	var inventory_before := game.equipment_manager.inventory.size()
 	game._cast_weapon_skill()
-	assert(int(game.current_mana) == 40, "Uso da habilidade não consumiu mana")
+	assert(int(game.current_mana) == mana_before - mana_cost, "Uso da habilidade não consumiu a mana esperada")
 	assert(game.enemy == null, "Habilidade letal não concluiu o fluxo de derrota")
-	assert(int(GameSession.experience) > xp_before, "Derrotar inimigo não concedeu XP")
-	assert(int(game.gold) > 0, "Derrotar inimigo não concedeu ouro")
-	assert(not game.equipment_manager.make_snapshot().is_empty(), "Snapshot do equipamento está vazio")
+	assert(GameSession.level > level_before or (GameSession.level == level_before and GameSession.experience > xp_before), "Derrotar inimigo não concedeu XP")
+	assert(int(game.gold) > gold_before, "Derrotar inimigo não concedeu ouro")
+	assert(game.equipment_manager.inventory.size() > inventory_before, "Derrotar inimigo não concedeu loot ao inventário")
+
+	var saved_payload: Dictionary = game.rpg_save_manager.call("load_game")
+	assert(not saved_payload.is_empty(), "Save RPG não pôde ser lido após a recompensa")
+	assert(saved_payload.get("equipment", {}) is Dictionary, "Save não contém snapshot do equipamento")
+	assert(saved_payload.get("boss_rewards", {}) is Dictionary, "Save não contém snapshot das recompensas")
+	assert(saved_payload.get("character_progression", {}) is Dictionary, "Save não contém progressão do personagem")
+	assert(int(saved_payload.get("gold", -1)) == int(game.gold), "Save não persistiu o ouro atualizado")
+	assert(int(saved_payload.get("current_mana", -1)) == int(game.current_mana), "Save não persistiu a mana atual")
+
+	var equipment_script := load("res://scripts/inventory/equipment_manager.gd")
+	var restored_equipment = equipment_script.new()
+	root.add_child(restored_equipment)
+	assert(restored_equipment.restore_snapshot(saved_payload["equipment"]), "Snapshot salvo do equipamento não restaurou")
+	assert(restored_equipment.inventory.size() == game.equipment_manager.inventory.size(), "Inventário restaurado diverge do inventário salvo")
+	assert(restored_equipment.equipped == game.equipment_manager.equipped, "Equipamento equipado não foi restaurado")
+	restored_equipment.queue_free()
 
 	game.queue_free()
 	await process_frame
