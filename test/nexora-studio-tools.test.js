@@ -78,9 +78,10 @@ test('Game Generator exports only allowlisted templates through the Android docu
 
 
 test('Asset Studio inspects supported 2D and 3D formats without modifying files', async () => {
-  const [inspector, analyzer, html, gradle] = await Promise.all([
+  const [inspector, analyzer, activity, html, gradle] = await Promise.all([
     read('../app/src/main/java/com/nexora/superapp/AssetInspector.kt'),
     read('../app/src/main/java/com/nexora/superapp/ProjectAnalyzer.kt'),
+    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt'),
     read('../app/src/main/assets/index.html'),
     read('../app/build.gradle')
   ]);
@@ -91,6 +92,7 @@ test('Asset Studio inspects supported 2D and 3D formats without modifying files'
   assert.ok(inspector.includes('glb_binary_scene'));
   assert.ok(inspector.includes('readOnly'));
   assert.ok(analyzer.includes('assetInspector.inspect'));
+  assert.ok(activity.includes('assetDiagnostics'));
   assert.ok(html.includes('assetDiagnostics'));
   assert.ok(gradle.includes('AssetInspector.kt'));
 });
