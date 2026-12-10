@@ -1,7 +1,27 @@
 name: NEXORA Android — build, tests and APK
+run-name: NEXORA ${{ inputs.project_id || 'all-projects' }} • ${{ inputs.request_id || github.sha }}
 
 on:
   workflow_dispatch:
+    inputs:
+      project_id:
+        description: Authorized project selected by the remote orchestrator
+        required: true
+        type: choice
+        options: [nexora, ninja-shobu-godot]
+      target:
+        description: Build target
+        required: true
+        type: choice
+        options: [android-debug]
+      commit_sha:
+        description: Exact immutable commit to build
+        required: true
+        type: string
+      request_id:
+        description: NEXORA build request correlation ID
+        required: true
+        type: string
   pull_request:
     branches: [ main, feat/ninja-shobu-godot4-foundation ]
     paths:
@@ -14,6 +34,8 @@ on:
       - 'test/**'
       - '.github/workflows/android-apk.yml'
       - 'docs/ANDROID_BUILD.md'
+      - 'services/build-orchestrator/**'
+      - 'docs/NEXORA_STUDIO_EXECUTION_ARCHITECTURE.md'
   push:
     branches: [ main, feat/ninja-shobu-godot4-foundation, feat/ninja-shobu-next-architecture ]
     paths:
@@ -28,15 +50,27 @@ on:
       - 'docs/ANDROID_BUILD.md'
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 jobs:
   build-and-verify:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.project_id == 'nexora' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Validate immutable dispatch input
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          REQUESTED_SHA: ${{ inputs.commit_sha }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$REQUESTED_SHA" = "$GITHUB_SHA"
+          test -n "$REQUEST_ID"
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -127,6 +161,7 @@ jobs:
           retention-days: 30
 
   godot-android:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.project_id == 'ninja-shobu-godot' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
