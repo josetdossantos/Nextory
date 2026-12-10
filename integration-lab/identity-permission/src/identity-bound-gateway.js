@@ -18,7 +18,7 @@ export class IdentityBoundGateway {
     this.#gateway = operationGateway;
   }
 
-  async execute(principal, request, payload = {}) {
+  async execute(principal, request, payload = {}, options = {}) {
     let context;
     try {
       context = this.#identity.getPrincipalContext(principal);
@@ -37,6 +37,6 @@ export class IdentityBoundGateway {
     }
 
     const boundRequest = { ...request, actorId: context.actorId };
-    return this.#gateway.execute(boundRequest, payload);
+    return this.#gateway.execute(boundRequest, payload, options);
   }
 }
