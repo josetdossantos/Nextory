@@ -130,3 +130,34 @@ The Node worker CI adds syntax and unit tests. Passing those tests alone does no
 
 
 **Multi-tenant isolation warning:** ordinary Docker containers share the host kernel and are a prototype boundary, not the final hostile-code isolation guarantee for a free public platform. Production workers should run rootless and preferably under a stronger sandbox runtime such as gVisor or Kata Containers, with disposable worker hosts/VMs, patched kernels, per-tenant quotas and an independent control plane. Do not expose a shared Docker daemon to project code.
+
+
+## Phase C — authenticated worker, immutable source and scheduler API
+
+The first Node worker now has an integration path to the native scheduler. This is source code and configuration only; it has not been deployed or run against a live OIDC issuer, GitHub App installation, PostgreSQL instance or Docker host.
+
+- `src/native-execution-server.js` exposes a separate internal API for enqueue, worker registration, heartbeat, lease and completion. The user API and worker API use distinct OIDC identity providers. The server derives actor, worker and tenant IDs from verified identity; IDs in request JSON are ignored.
+- Worker subjects are explicitly mapped to fixed `workerId` and `tenantId` values in `NATIVE_WORKER_SUBJECT_BINDINGS_JSON`. Tokens must carry the `nexora:native-worker` role and are checked for issuer, audience, client, signature, expiry and a five-minute maximum age. The host workload identity agent must rotate the token file.
+- `src/native-worker-client.js` reads a fresh workload token for each request. Run the separate process with `npm run worker:node`; it does not run inside the orchestrator API process.
+- `src/github-source-provider.js` asks the GitHub App adapter for a ZIP archive addressed by the full immutable commit SHA and extracts only regular files/directories after path, symlink, duplicate, entry-count and expansion-size checks. The initial adapter is intentionally allowlisted to `josetdossantos/Nextory`.
+- The GitHub App uses separate short-lived installation tokens: `contents:read` for source archive retrieval, `actions:read` for run/artifact reads and `actions:write` only for workflow dispatch. The installation must be granted those exact repository permissions.
+- `migrations/003_native_execution_policy.sql` adds tenant/project/actor/repository/ref/template-specific grants. Their scope is immutable; grants can only be revoked. Grant/revocation events are append-only. A separate governance/database administrator provisions grants; the runtime service has SELECT only.
+- Set `NATIVE_EXECUTION_ENABLED=true` only after the OIDC issuer, subject bindings, database migration, GitHub App permissions, TLS ingress and worker host are configured. The native API listens on its own port and must be reachable only through authenticated TLS ingress/private networking.
+- Submit a Node job to `POST /v1/native/jobs` with a full commit SHA, an `Idempotency-Key`, project ID, repository, ref, template `node-test-v1`, and input `{ "packageManager": "npm", "script": "test" }`. The signed user identity must include `native:execute` and a tenant claim. An active matching native execution grant is also required.
+- The worker host needs a token-file agent, GitHub App secret delivery, a pinned runner image digest, a trusted pre-populated npm cache and Docker (rootless/strong sandbox runtime recommended). The token file and GitHub App key remain on the host and are never mounted into project containers.
+
+Example grant provisioning (run only through the separate governance/database-admin identity; substitute real scoped values):
+```sql
+INSERT INTO native_execution_policy_grants
+  (tenant_id, project_id, actor_id, repository, git_ref, template, granted_by)
+VALUES
+  ('tenant-example', 'project-example', 'OIDC_USER_SUBJECT',
+   'josetdossantos/Nextory', 'feat/nexora-build-center-agent-manager',
+   'node-test-v1', 'GOVERNANCE_ADMIN_SUBJECT');
+```
+
+Runtime database role must have SELECT on `native_execution_policy_grants` and no INSERT/UPDATE/DELETE on either grants or grant events. Keep the API port private; do not publish Docker daemon access. Ordinary Docker shares the host kernel and is not the final isolation boundary for arbitrary public workloads; use rootless execution plus gVisor/Kata or disposable VM workers before enabling untrusted public tenants.
+
+### Current integration boundary
+
+The source adapter is restricted to this repository, and the user identity provider still requires its configured subject allowlist. No worker token issuer/agent, secret manager integration, runner image, trusted npm-cache seeding service, container host, deployment manifest or real end-to-end environment is provisioned by these commits. The API and worker must not be enabled in production until CI, PostgreSQL integration tests, OIDC tests and a real isolated Node job all pass.
