@@ -44,15 +44,15 @@ export function createOrchestratorHttpServer(orchestrator) {
         const status=url.searchParams.get("status") ?? undefined;
         return send(200,await orchestrator.listWorkflowRuns({credential:bearer(req),workflowId,branch,status,page,perPage}));
       }
-      const runJobsMatch=/^\\/v1\\/workflow-runs\\/([0-9]+)\\/jobs$/.exec(url.pathname);
+      const runJobsMatch=/^\/v1\/workflow-runs\/([0-9]+)\/jobs$/.exec(url.pathname);
       if (req.method==="GET" && runJobsMatch) {
         return send(200,await orchestrator.listWorkflowJobs({credential:bearer(req),runId:Number(runJobsMatch[1]),page,perPage}));
       }
-      const runMatch=/^\\/v1\\/workflow-runs\\/([0-9]+)$/.exec(url.pathname);
+      const runMatch=/^\/v1\/workflow-runs\/([0-9]+)$/.exec(url.pathname);
       if (req.method==="GET" && runMatch) {
         return send(200,await orchestrator.getWorkflowRun({credential:bearer(req),runId:Number(runMatch[1])}));
       }
-      const logsMatch=/^\\/v1\\/workflow-jobs\\/([0-9]+)\\/logs$/.exec(url.pathname);
+      const logsMatch=/^\/v1\/workflow-jobs\/([0-9]+)\/logs$/.exec(url.pathname);
       if (req.method==="GET" && logsMatch) {
         return send(200,await orchestrator.getWorkflowJobLogs({credential:bearer(req),jobId:Number(logsMatch[1])}));
       }
