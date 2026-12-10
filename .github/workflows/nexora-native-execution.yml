@@ -1,0 +1,35 @@
+name: NEXORA Native Execution Phase A CI
+
+on:
+  push:
+    branches:
+      - feat/nexora-build-center-agent-manager
+    paths:
+      - 'services/build-orchestrator/src/native-execution.js'
+      - 'services/build-orchestrator/src/native-execution-store.js'
+      - 'services/build-orchestrator/migrations/002_native_execution.sql'
+      - 'services/build-orchestrator/test/native-execution.test.js'
+      - 'services/build-orchestrator/package.json'
+      - 'services/build-orchestrator/README.md'
+      - '.github/workflows/nexora-native-execution.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-execution-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check native execution syntax
+        run: |
+          node --check services/build-orchestrator/src/native-execution.js
+          node --check services/build-orchestrator/src/native-execution-store.js
+      - name: Run native execution contract tests
+        run: node --test services/build-orchestrator/test/native-execution.test.js
