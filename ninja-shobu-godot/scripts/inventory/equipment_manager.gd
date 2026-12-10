@@ -80,3 +80,37 @@ func get_equipped_weapon_skill() -> Dictionary:
 	if weapon.is_empty():
 		return {}
 	return NinjaRpgRules.weapon_skill_data(weapon)
+
+func make_snapshot() -> Dictionary:
+	return {
+		"auto_loot_enabled": auto_loot_enabled,
+		"auto_loot_filter": auto_loot_filter.duplicate(true),
+		"inventory": inventory.duplicate(true),
+		"equipped": equipped.duplicate(true)
+	}
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	var incoming_filter: Variant = snapshot.get("auto_loot_filter", null)
+	var incoming_inventory: Variant = snapshot.get("inventory", null)
+	var incoming_equipped: Variant = snapshot.get("equipped", null)
+	if not incoming_filter is Dictionary or not incoming_inventory is Array or not incoming_equipped is Dictionary:
+		return false
+	for rarity in AUTO_LOOT_RARITIES:
+		if not incoming_filter.has(rarity):
+			return false
+	for item in incoming_inventory:
+		if not item is Dictionary or str(item.get("id", "")).is_empty():
+			return false
+	for slot in incoming_equipped:
+		if not incoming_equipped[slot] is Dictionary:
+			return false
+	auto_loot_enabled = bool(snapshot.get("auto_loot_enabled", true))
+	auto_loot_filter = incoming_filter.duplicate(true)
+	inventory.clear()
+	for item in incoming_inventory:
+		inventory.append(item.duplicate(true))
+	equipped = incoming_equipped.duplicate(true)
+	inventory_changed.emit(inventory.duplicate(true))
+	for slot in equipped:
+		equipment_changed.emit(str(slot), equipped[slot].duplicate(true))
+	return true
