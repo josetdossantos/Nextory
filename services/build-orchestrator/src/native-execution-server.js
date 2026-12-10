@@ -25,8 +25,8 @@ function send(res, status, body) {
  * Internal native-execution API. User identity and worker identity are resolved
  * from separate OIDC providers; caller-supplied actor/tenant/worker IDs are ignored.
  */
-export function createNativeExecutionHttpServer({ scheduler, userIdentityProvider, workerIdentityProvider, permissionManager }) {
-  if (!scheduler || !userIdentityProvider || !workerIdentityProvider || !permissionManager) {
+export function createNativeExecutionHttpServer({ scheduler, userIdentityProvider, workerIdentityProvider }) {
+  if (!scheduler || !userIdentityProvider || !workerIdentityProvider) {
     throw new Error("Native execution API requires scheduler and both identity providers.");
   }
   return createServer(async (req, res) => {
@@ -40,6 +40,9 @@ export function createNativeExecutionHttpServer({ scheduler, userIdentityProvide
           throw new NativeExecutionError("UNAUTHENTICATED_OR_UNAUTHORIZED", "An active tenant identity with native:execute is required.", 403);
         }
         const body = await readJson(req);
+        if (!body || typeof body !== "object" || Array.isArray(body) || body.repository !== "josetdossantos/Nextory") {
+          throw new NativeExecutionError("REPOSITORY_NOT_ALLOWED", "This first native worker is restricted to josetdossantos/Nextory.", 403);
+        }
         const idempotencyKey = req.headers["idempotency-key"];
         const result = await scheduler.enqueue({
           actor: { id: actor.id, tenantId: actor.tenantId, active: true },
