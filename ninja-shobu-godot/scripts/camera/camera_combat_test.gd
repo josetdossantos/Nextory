@@ -158,9 +158,8 @@ func _build_camera_system() -> void:
 	camera.fov = 70.0
 	camera.far = 100.0
 	spring_arm.add_child(camera)
-	camera_controller = Node3D.new()
+	camera_controller = CAMERA_SCRIPT.new() as NinjaCameraController
 	camera_controller.name = "CameraController"
-	camera_controller.set_script(CAMERA_SCRIPT)
 	camera_controller.set("follow_target", player)
 	camera_controller.set("spring_arm", spring_arm)
 	camera_controller.set("camera", camera)
@@ -180,9 +179,8 @@ func _build_camera_system() -> void:
 	camera_controller.global_position = player.global_position + Vector3.UP * 1.25
 	camera_controller.set("follow_target", player)
 
-	target_manager = Node.new()
+	target_manager = TARGET_SCRIPT.new() as NinjaCameraTargetManager
 	target_manager.name = "CameraTargetManager"
-	target_manager.set_script(TARGET_SCRIPT)
 	target_manager.set("player", player)
 	target_manager.set("camera_controller", camera_controller)
 	add_child(target_manager)
@@ -229,9 +227,8 @@ func _build_cinematic_system() -> void:
 	intro.track_set_interpolation_type(rotation_track, Animation.INTERPOLATION_CUBIC)
 	library.add_animation(&"intro", intro)
 	animation_player.add_animation_library(&"", library)
-	cinematic_controller = Node.new()
+	cinematic_controller = CINEMATIC_SCRIPT.new() as NinjaCinematicController
 	cinematic_controller.name = "CinematicController"
-	cinematic_controller.set_script(CINEMATIC_SCRIPT)
 	cinematic_controller.set("animation_player", animation_player)
 	cinematic_controller.set("camera_controller", camera_controller)
 	cinematic_controller.set("gameplay_root", self)
