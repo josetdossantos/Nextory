@@ -92,6 +92,8 @@ export function createHandler({ config, store, github, clock = () => new Date() 
       if (request.method === 'POST' && url.pathname === '/v1/build-requests') {
         const body = await readJson(request);
         const project = validateBuildRequest(body);
+        const prior = await store.findByIdempotency(claims.sub, body.idempotencyKey);
+        if (prior) return send(response, 200, { requestId: prior.request_id, status: prior.status, dispatchStatus: prior.dispatch_status, reused: true });
         const branchHead = await github.getBranchHead(project.branch);
         if (branchHead !== body.commitSha) return send(response, 409, { error: 'commit_not_current_branch_head', expectedCommitSha: branchHead });
         const requestId = randomUUID();
@@ -113,7 +115,6 @@ export function createHandler({ config, store, github, clock = () => new Date() 
           updated_at: now
         };
         const result = await store.insertOrGet(record);
-        if (!result.inserted && result.record.owner_sub !== claims.sub) return send(response, 409, { error: 'idempotency_key_conflict' });
         if (!result.inserted) return send(response, 200, { requestId: result.record.request_id, status: result.record.status, dispatchStatus: result.record.dispatch_status, reused: true });
         try {
           await github.dispatchWorkflow({
