@@ -13,6 +13,9 @@ const TARGETS = new Set(['android-debug']);
 function verifyAccessToken(token, secret, now = Math.floor(Date.now() / 1000)) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw new Error('invalid_access_token');
+  let header;
+  try { header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch { throw new Error('invalid_access_token_header'); }
+  if (header.alg !== 'HS256' || header.typ !== 'JWT') throw new Error('invalid_access_token_algorithm');
   const unsigned = parts[0] + '.' + parts[1];
   const expected = createHmac('sha256', secret).update(unsigned).digest();
   let supplied;
@@ -66,7 +69,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
   return async (request, response) => {
     try {
       const origin = request.headers.origin;
-      if (origin && config.allowedOrigins?.length && !config.allowedOrigins.includes(origin)) return send(response, 403, { error: 'origin_not_allowed' });
+      if (origin && (!config.allowedOrigins?.length || !config.allowedOrigins.includes(origin))) return send(response, 403, { error: 'origin_not_allowed' });
       if (request.method === 'OPTIONS') {
         response.writeHead(204, { 'Access-Control-Allow-Origin': origin || 'null', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', Vary: 'Origin' });
         return response.end();
@@ -110,6 +113,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
           updated_at: now
         };
         const result = await store.insertOrGet(record);
+        if (!result.inserted && result.record.owner_sub !== claims.sub) return send(response, 409, { error: 'idempotency_key_conflict' });
         if (!result.inserted) return send(response, 200, { requestId: result.record.request_id, status: result.record.status, dispatchStatus: result.record.dispatch_status, reused: true });
         try {
           await github.dispatchWorkflow({
@@ -128,7 +132,7 @@ export function createHandler({ config, store, github, clock = () => new Date() 
       if (request.method === 'GET' && match) {
         const record = await store.get(match[1], claims.sub);
         if (!record) return send(response, 404, { error: 'build_request_not_found' });
-        if (record.dispatch_status === 'dispatched' && !record.github_run_id) {
+        if (record.dispatch_status === 'dispatched') {
           const run = await github.findRun({ workflowId: record.workflow_id, branch: record.branch, commitSha: record.commit_sha });
           if (run) await store.update(record.request_id, claims.sub, {
             github_run_id: run.id, status: run.status, conclusion: run.conclusion,
