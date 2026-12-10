@@ -17,19 +17,18 @@ func _run() -> void:
 	assert(scene.get_node_or_null("AnimationPlayer") != null, "AnimationPlayer ausente")
 	assert(scene.get_node_or_null("CameraController/SpringArm3D") != null, "SpringArm3D ausente")
 	assert(scene.get_node_or_null("CameraController/SpringArm3D/Camera3D") != null, "Camera3D ausente")
-	var manager: Node = scene.get_node("CameraTargetManager")
+	var manager: NinjaCameraTargetManager = scene.get_node("CameraTargetManager") as NinjaCameraTargetManager
 	manager.refresh_targets()
 	assert(manager.candidates.size() == 2, "A arena deve conter exatamente dois alvos")
 	var chosen: Node3D = manager.select_best_target()
 	assert(is_instance_valid(chosen), "Seleção automática não encontrou alvo")
-	var first := manager.current_target
 	manager.cycle_target(1)
 	assert(manager.current_target != null, "Alternância não selecionou alvo")
-	var cinematic: Node = scene.get_node("CinematicController")
+	var cinematic: NinjaCinematicController = scene.get_node("CinematicController") as NinjaCinematicController
 	assert(cinematic.play_intro(), "A introdução não iniciou")
 	assert(cinematic.active_animation == &"intro", "Estado cinematográfico incorreto")
 	cinematic.skip()
 	assert(cinematic.active_animation == &"", "Cinemática não encerrou")
-	assert(scene.get_node("CameraController").mode == 0, "Câmera não retornou à exploração")
+	assert((scene.get_node("CameraController") as NinjaCameraController).mode == NinjaCameraController.CameraMode.EXPLORATION, "Câmera não retornou à exploração")
 	print("CAMERA_COMBAT_TEST: PASS")
 	quit(0)
