@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const ACCESS_LEVELS = new Set(["read", "write", "execute"]);
 const RISK_LEVELS = new Set(["R0", "R1", "R2", "R3", "R4"]);
 
@@ -10,6 +12,30 @@ function sameScope(grant, request) {
     grant.capability === request.capability &&
     grant.resource === request.resource &&
     grant.access === request.access;
+}
+
+/**
+ * Produces a deterministic SHA-256 fingerprint for JSON-compatible operation
+ * payloads. Approval records bind to this value so changed arguments require
+ * a new approval.
+ */
+export function fingerprintPayload(payload) {
+  const canonicalize = value => {
+    if (Array.isArray(value)) return value.map(canonicalize);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.keys(value).sort().map(key => [key, canonicalize(value[key])])
+      );
+    }
+    if (typeof value === "bigint" || typeof value === "function" ||
+        typeof value === "symbol" || value === undefined) {
+      throw new TypeError("Payload must contain only JSON-compatible values");
+    }
+    return value;
+  };
+
+  const serialized = JSON.stringify(canonicalize(payload));
+  return createHash("sha256").update(serialized).digest("hex");
 }
 
 export class PermissionManager {
@@ -42,10 +68,19 @@ export class PermissionManager {
     return normalized.id;
   }
 
+  revokeGrant(grantId) {
+    if (!nonEmpty(grantId)) return false;
+    const before = this.#grants.length;
+    this.#grants = this.#grants.filter(grant => grant.id !== grantId);
+    return this.#grants.length !== before;
+  }
+
   registerApproval(approval) {
     if (!approval || !nonEmpty(approval.id) || !nonEmpty(approval.requestId) ||
         !nonEmpty(approval.actorId) || !nonEmpty(approval.capability) ||
-        !nonEmpty(approval.resource) || !ACCESS_LEVELS.has(approval.access) ||
+        !nonEmpty(approval.resource) || !nonEmpty(approval.purpose) ||
+        !RISK_LEVELS.has(approval.risk) || !ACCESS_LEVELS.has(approval.access) ||
+        !/^[a-f0-9]{64}$/i.test(approval.payloadDigest ?? "") ||
         approval.approved !== true || !Number.isFinite(approval.expiresAt) ||
         approval.expiresAt <= this.#clock()) {
       throw new TypeError("Invalid, unapproved, or expired approval");
@@ -58,7 +93,12 @@ export class PermissionManager {
     this.#approvals.set(approval.id, Object.freeze({ ...approval }));
   }
 
-  authorize(request) {
+  revokeApproval(approvalId) {
+    if (!nonEmpty(approvalId)) return false;
+    return this.#approvals.delete(approvalId);
+  }
+
+  authorize(request, { payloadDigest } = {}) {
     const invalid = this.#validateRequest(request);
     if (invalid) return { allowed: false, code: "INVALID_REQUEST", reason: invalid };
 
@@ -109,13 +149,16 @@ export class PermissionManager {
       approval.capability === request.capability &&
       approval.resource === request.resource &&
       approval.access === request.access &&
+      approval.purpose === request.purpose &&
+      approval.risk === request.risk &&
+      approval.payloadDigest === payloadDigest &&
       approval.approved === true;
 
     if (!approvalMatches) {
       return {
         allowed: false,
         code: "APPROVAL_MISMATCH",
-        reason: "Approval is expired or does not match this exact operation."
+        reason: "Approval is expired or does not match this exact operation and payload."
       };
     }
 
