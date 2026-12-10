@@ -37,6 +37,17 @@ static func calculate_attributes(attributes: Dictionary, equipment_bonus: Dictio
 static func get_class_profile(class_id: String) -> Dictionary:
 	return CLASS_DEFINITIONS.get(class_id, {}).duplicate(true)
 
+static func calculate_class_attributes(class_id: String, attributes: Dictionary, equipment_bonus: Dictionary = {}) -> Dictionary:
+	var result := calculate_attributes(attributes, equipment_bonus)
+	var profile := get_class_profile(class_id)
+	if profile.is_empty():
+		return {}
+	result["physical_attack"] = roundi(float(result["physical_attack"]) * float(profile["strength"]))
+	result["attack_speed"] = float(result["attack_speed"]) * float(profile["dexterity"])
+	result["spell_power"] = roundi(float(result["spell_power"]) * float(profile["intelligence"]))
+	result["max_health"] = roundi(float(result["max_health"]) * float(profile["vitality"]))
+	return result
+
 static func can_switch_class(class_id: String, mastery_xp: int) -> bool:
 	var profile := get_class_profile(class_id)
 	return not profile.is_empty() and mastery_xp >= int(profile.get("mastery_xp", 0))
@@ -64,6 +75,16 @@ static func calculate_reward(base_xp: int, base_gold: int, player_level: int, mo
 	return {
 		"xp": maxi(1, roundi(float(base_xp) * level_factor * grade_factor * stat_factor)),
 		"gold": maxi(1, roundi(float(base_gold) * level_factor * grade_factor))
+	}
+
+static func make_event_boss_reward(event_id: String, boss_grade: int) -> Dictionary:
+	return {
+		"id": "event_%s_exclusive" % event_id.validate_filename(),
+		"type": "event_exclusive",
+		"name": "Relíquia do Evento %s" % event_id,
+		"rarity": "gold" if boss_grade < 4 else "divine",
+		"exclusive": true,
+		"boss_grade": maxi(0, boss_grade)
 	}
 
 static func make_chapter_boss_choices(chapter: int) -> Array[Dictionary]:
