@@ -17,7 +17,7 @@ export class OperationGateway {
     this.#adapters = new Map(Object.entries(adapters));
   }
 
-  async execute(request, payload = {}) {
+  async execute(request, payload = {}, { signal: callerSignal } = {}) {
     let payloadDigest;
     try {
       payloadDigest = fingerprintPayload(payload);
@@ -59,32 +59,52 @@ export class OperationGateway {
       };
     }
 
+    const controller = new AbortController();
+    const abortFromCaller = () => controller.abort(callerSignal?.reason ?? new Error("Caller cancelled"));
+    if (callerSignal?.aborted) abortFromCaller();
+    else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+    const remainingMs = Math.max(0, decision.expiresAt - Date.now());
+    const expiryTimer = setTimeout(() => controller.abort(new Error("Permission expired")), remainingMs);
+    const unsubscribe = this.#permissionManager.subscribeRevocations?.(event => {
+      if (event.grantId === decision.grantId) controller.abort(new Error("Permission revoked"));
+    });
+
     try {
-      const result = await adapter({ request, payload });
+      if (controller.signal.aborted) {
+        return { ok: false, decision, error: "OPERATION_CANCELLED" };
+      }
+      const result = await adapter({ request, payload, signal: controller.signal });
+      if (controller.signal.aborted) {
+        this.#auditLog.record({
+          requestId: request.id, actorId: request.actorId,
+          capability: request.capability, resource: request.resource,
+          decision: decision.code, outcome: "cancelled", error: "OPERATION_CANCELLED"
+        });
+        return { ok: false, decision, error: "OPERATION_CANCELLED" };
+      }
       this.#auditLog.record({
-        requestId: request.id,
-        actorId: request.actorId,
-        capability: request.capability,
-        resource: request.resource,
-        decision: decision.code,
-        outcome: "success"
+        requestId: request.id, actorId: request.actorId,
+        capability: request.capability, resource: request.resource,
+        decision: decision.code, outcome: "success"
       });
       return { ok: true, decision, result };
     } catch {
+      const cancelled = controller.signal.aborted;
       this.#auditLog.record({
-        requestId: request.id,
-        actorId: request.actorId,
-        capability: request.capability,
-        resource: request.resource,
-        decision: decision.code,
-        outcome: "failed",
-        error: "ADAPTER_EXECUTION_FAILED"
+        requestId: request.id, actorId: request.actorId,
+        capability: request.capability, resource: request.resource,
+        decision: decision.code, outcome: cancelled ? "cancelled" : "failed",
+        error: cancelled ? "OPERATION_CANCELLED" : "ADAPTER_EXECUTION_FAILED"
       });
       return {
-        ok: false,
-        decision,
-        error: "ADAPTER_EXECUTION_FAILED"
+        ok: false, decision,
+        error: cancelled ? "OPERATION_CANCELLED" : "ADAPTER_EXECUTION_FAILED"
       };
+    } finally {
+      clearTimeout(expiryTimer);
+      unsubscribe?.();
+      callerSignal?.removeEventListener("abort", abortFromCaller);
     }
   }
 }
