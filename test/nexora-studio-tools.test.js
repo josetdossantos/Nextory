@@ -94,3 +94,21 @@ test('Asset Studio inspects supported 2D and 3D formats without modifying files'
   assert.ok(html.includes('assetDiagnostics'));
   assert.ok(gradle.includes('AssetInspector.kt'));
 });
+
+
+test('Agent Manager creates a permission-scoped local plan without claiming LLM execution', async () => {
+  const [manager, activity, html, gradle] = await Promise.all([
+    read('../app/src/main/java/com/nexora/superapp/AgentTaskManager.kt'),
+    read('../app/src/main/java/com/nexora/superapp/MainActivity.kt'),
+    read('../app/src/main/assets/index.html'),
+    read('../app/build.gradle')
+  ]);
+  assert.ok(manager.includes('local_plan_only'));
+  assert.ok(manager.includes('llmAgentsConnected", false'));
+  assert.ok(manager.includes('requiresApproval'));
+  assert.ok(manager.includes('code_analyst'));
+  assert.ok(manager.includes('release_manager'));
+  assert.ok(activity.includes('planAgentWorkflow'));
+  assert.ok(html.includes('agentPlanStatus'));
+  assert.ok(gradle.includes('AgentTaskManager.kt'));
+});
