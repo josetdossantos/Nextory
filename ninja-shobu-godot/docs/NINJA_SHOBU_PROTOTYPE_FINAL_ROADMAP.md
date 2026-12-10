@@ -33,9 +33,9 @@ Os módulos abaixo foram adicionados à branch `feat/ninja-shobu-next-architectu
 | `scripts/progression/rpg_rules.gd` | Fórmulas de vida, mana, ataque, defesa, crítico, velocidade, sorte; perfis Assassino/Mago/Ninja; raridades; recompensa escalada; três opções de chefe de capítulo; recompensa exclusiva de evento | Ligar atributos derivados ao personagem/HUD, persistir classe e domínio, ligar drop ao combate |
 | `scripts/world/spawn_director.gd` | Respawn normal em 30 s; mini boss e chefe de área em 300 s; chefe de capítulo sem respawn; relógio testável | Substituir o inimigo único por spawners por área, limites de população, zonas e ondas |
 | `scripts/inventory/equipment_manager.gd` | Inventário de dados, filtro de auto loot por raridade, coleta, equipagem, durabilidade e reparo total | Criar interface de inventário/ferreiro, slots visuais, comparação e persistência |
-| `scripts/progression/weapon_skill_tree.gd` | Skill ativa vinculada à arma, custo de mana, duração, cooldown e melhoria de passiva da arma | Criar catálogo de armas/skills, botão de skill, animação/efeito e cooldown na HUD |
+| `scripts/progression/weapon_skill_tree.gd` | Evolução da habilidade ATIVA vinculada a cada arma: nível próprio, poder, duração, recarga e custo de mana | Criar catálogo de armas/skills, botão de skill, animação/efeito, HUD e persistência do nível da habilidade por arma |\n| `scripts/progression/character_skill_tree.gd` | Árvore independente do personagem, com ramos de combate, sobrevivência, energia, luz e trevas; classes, pré-requisitos, alinhamento e pontos próprios | Integrar ganhos de pontos, efeitos reais no combate/atributos, interface visual, respec/regras de custo e persistência |
 | `scripts/save/save_manager.gd` | JSON versionado, gravação temporária, backup e tentativa de recuperação | Conectar ao GameSession, inventário, classe, missões, opções e testes de encerramento/reabertura |
-| `tests/rpg_systems_test.gd` | Contratos de atributos, classes, raridades, recompensa, arma, loot, durabilidade, respawn e backup | Executar no CI e corrigir qualquer erro de parser/runtime apontado |
+| `tests/rpg_systems_test.gd` | Contratos de atributos, classes, árvore independente do personagem, evolução da skill ativa por arma, raridades, recompensa, loot, durabilidade, respawn e backup | Executar no CI e corrigir qualquer erro de parser/runtime apontado |
 | Arena principal | XP de inimigo ligado ao GameSession; rival do dojo agenda retorno em 30 s | Trocar rival de teste por encontros reais e conceder drops/equipamento no fluxo de combate |
 
 ## Regras de jogo definidas
@@ -107,6 +107,39 @@ A sorte aumenta o peso relativo das categorias raras; o grau do chefe também au
 | Áudio | Efeitos provisórios essenciais | Trilha, efeitos, vozes, mixagem e opções individuais |
 | Desempenho | Perfis baixo/médio/alto, limite de inimigos, telemetria | LOD, streaming, carregamento otimizado, VFX escaláveis e calibração por aparelho |
 | Android | APK debug para feedback inicial | Builds assinadas de lançamento, QA ampla, compatibilidade e distribuição |
+
+
+
+## Pesquisa de referências e decisões incorporadas ao Ninja Shobu
+
+A pesquisa não determina cópia de sistemas ou conteúdo. Ela orienta decisões de design próprias para o Action RPG mobile.
+
+| Referência estudada | Princípio observado na referência | Aplicação original no Ninja Shobu |
+|---|---|---|
+| Genshin Impact | Exploração com identidade regional, segredos, elementos e personagens com estilos distintos | Regiões/capítulos com identidade própria, exploração recompensadora e alinhamento Luz/Trevas afetando habilidades e desafios; sem mundo aberto gigante na primeira versão |
+| Diablo Immortal | Builds configuráveis, habilidades desbloqueadas por progressão e equipamento que altera habilidades | Árvore geral independente do personagem + skill ativa que evolui com cada arma; equipamento e raridade devem mudar decisões de build, não apenas números |
+| Wuthering Waves | Action RPG 3D com combate em tempo real e foco em execução e mobilidade | Priorizar resposta de controles, esquiva, janelas de contra-ataque, leitura de golpes e chefes com padrões claros |
+| Grimvalor | Ação mobile concentrada, combate e exploração em escala controlável | Fazer primeiro uma região compacta e polida, com controles touch consistentes e chefes memoráveis antes de expandir o mapa |
+| Eternium | Classes, variedade de habilidades, loot, equipamentos e progressão de longo prazo | Criar builds distintas para Assassino, Mago e Ninja, catálogo progressivo de armas/armaduras e recompensas úteis sem exigir grind excessivo |
+
+### Decisões de produto resultantes
+
+1. O gênero oficial do projeto é **Action RPG 3D mobile**, single-player/offline como alvo inicial.
+2. O diferencial é o combate ninja técnico combinado com progressão de personagem e progressão individual de armas.
+3. O jogo terá duas camadas distintas: **árvore geral do personagem** e **habilidade ativa evolutiva de cada arma**.
+4. O combate deve recompensar habilidade do jogador, não apenas nível/equipamento: esquiva com tempo correto, leitura de padrões, combos e uso tático de mana/cooldowns.
+5. A exploração deve ter objetivos concretos: inimigos, recursos, segredos, mini chefes, eventos e caminhos para o chefe de capítulo.
+6. O loot deve gerar escolhas compreensíveis: comparar atributos, raridade, sinergia com classe/alinhamento e estilo de combate.
+7. A primeira entrega deve ser uma fatia vertical compacta e concluível; mundo aberto extenso, multiplayer e sistemas live-service não são requisitos do protótipo.
+8. A interface mobile deve mostrar claramente HP, mana/energia, XP, nível, pontos disponíveis, arma, skill ativa da arma, cooldown e acesso à árvore do personagem.
+
+### Fontes públicas consultadas
+
+- Genshin Impact — recursos oficiais de exploração, elementos e estilos de personagem: https://genshin.hoyoverse.com/m/en/game
+- Diablo Immortal — progressão de personagem, habilidades, builds e árvores Paragon: https://news.blizzard.com/en-us/article/23572633/character-and-skill-progression-in-diablo-immortal
+- Diablo Immortal — itemização, equipamento e personalização de builds: https://news.blizzard.com/en-us/article/23574266/itemization-in-diablo-immortal
+- Wuthering Waves — página oficial de distribuição e descrição do Action RPG: https://play.google.com/store/apps/details?id=com.kurogame.wutheringwaves.global
+- Eternium — página oficial da Play Store, classes, habilidades, loot e progressão: https://play.google.com/store/apps/details?id=com.makingfun.mageandminions
 
 ## O que precisa entrar antes do primeiro APK de teste
 
