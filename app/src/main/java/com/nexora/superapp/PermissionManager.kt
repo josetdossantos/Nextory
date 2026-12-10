@@ -40,6 +40,21 @@ class PermissionManager(private val activity: Activity) {
             }
     }
 
+    fun openGeneratedFilePicker(fileName: String) {
+        audit("game_generator", "save_picker_requested_after_user_action")
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, safeName)
+        }
+        runCatching { activity.startActivityForResult(intent, REQUEST_GENERATED_FILE) }
+            .onFailure { error ->
+                audit("game_generator", "save_picker_failed_${error.javaClass.simpleName}")
+                Toast.makeText(activity, "Não foi possível abrir o salvamento do arquivo.", Toast.LENGTH_LONG).show()
+            }
+    }
+
     fun openApkPicker() {
         audit("artifacts", "apk_picker_requested_after_user_action")
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -94,5 +109,6 @@ class PermissionManager(private val activity: Activity) {
         const val REQUEST_OPEN_DOCUMENT = 4102
         const val REQUEST_PROJECT_ANALYSIS = 4103
         const val REQUEST_APK_VERIFY = 4104
+        const val REQUEST_GENERATED_FILE = 4105
     }
 }
