@@ -176,6 +176,9 @@ jobs:
       - name: Import Godot project
         run: godot --headless --editor --path ninja-shobu-godot --import --quit
 
+      - name: Run Godot camera and combat scene tests
+        run: godot --headless --path ninja-shobu-godot --script res://tests/camera_combat_test.gd
+
       - name: Verify Godot export templates
         run: |
           TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.5.1.stable"
