@@ -2,6 +2,9 @@ import pg from "pg";
 import { createOidcIdentityProvider, createDatabasePermissionManager, createDatabaseOperationGateway } from "./identity-provider.js";
 import { PostgresBuildStore } from "./postgres-store.js";
 import { PostgresNativeExecutionStore } from "./native-execution-store.js";
+import { createNativeExecutionScheduler } from "./native-execution.js";
+import { createNativeExecutionHttpServer } from "./native-execution-server.js";
+import { createOidcWorkerIdentityProvider } from "./identity-provider.js";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createPersistentOrchestrator } from "./persistent-service.js";
 import { createOrchestratorHttpServer } from "./server.js";
@@ -56,6 +59,33 @@ const orchestrator=createPersistentOrchestrator({
   workflowId
 });
 const server=createOrchestratorHttpServer(orchestrator);
+let nativeServer=null;
+if (process.env.NATIVE_EXECUTION_ENABLED === "true") {
+  const requiredNative=["NATIVE_WORKER_PORT","NATIVE_WORKER_SUBJECT_BINDINGS_JSON"];
+  for (const key of requiredNative) if (!process.env[key]) throw new Error(`Missing native execution setting: ${key}`);
+  let subjectBindings;
+  try { subjectBindings=JSON.parse(process.env.NATIVE_WORKER_SUBJECT_BINDINGS_JSON); } catch { throw new Error("NATIVE_WORKER_SUBJECT_BINDINGS_JSON must be valid JSON."); }
+  const workerIdentityProvider=createOidcWorkerIdentityProvider({
+    issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_AUDIENCE,jwksUrl:process.env.OIDC_JWKS_URL,
+    subjectBindings,requiredClientId:process.env.OIDC_CLIENT_ID
+  });
+  const nativeScheduler=createNativeExecutionScheduler({
+    store:nativeExecutionStore,
+    authorize:async ({actor,tenantId,projectId,resource,scope})=>{
+      const grant=await pool.query(
+        `SELECT 1 FROM native_execution_policy_grants
+         WHERE tenant_id=$1 AND project_id=$2 AND actor_id=$3 AND repository=$4 AND git_ref=$5 AND template=$6
+         AND active=true AND (expires_at IS NULL OR expires_at>now()) LIMIT 1`,
+        [tenantId,projectId,actor.id,resource,scope.ref,scope.template]
+      );
+      return grant.rowCount?{allow:true,grant:"active"}:{allow:false,reason:"native_execution_grant_required"};
+    }
+  });
+  nativeServer=createNativeExecutionHttpServer({scheduler:nativeScheduler,userIdentityProvider:identityProvider,workerIdentityProvider,permissionManager});
+  const nativePort=Number(process.env.NATIVE_WORKER_PORT);
+  if(!Number.isInteger(nativePort)||nativePort<1024||nativePort>65535) throw new Error("NATIVE_WORKER_PORT must be a valid TCP port.");
+  nativeServer.listen(nativePort,"0.0.0.0",()=>process.stdout.write(`NEXORA Native Execution API listening on ${nativePort}\\n`));
+}
 const port=Number(process.env.PORT ?? 8080);
 server.listen(port,"0.0.0.0",()=>process.stdout.write(`NEXORA Build Orchestrator listening on ${port}\n`));
-for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{await pool.end();await artifactStorage.close();process.exit(0);}));
+for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>server.close(async()=>{if(nativeServer) await new Promise(resolve=>nativeServer.close(resolve));await pool.end();await artifactStorage.close();process.exit(0);}));
