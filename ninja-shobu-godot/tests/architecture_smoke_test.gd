@@ -18,6 +18,12 @@ func _run() -> void:
 	assert(session.restore_snapshot(snapshot), "Snapshot válido foi rejeitado")
 	assert(not session.restore_snapshot({"schema_version": 999}), "Versão de save incompatível foi aceita")
 
+	var performance := root.get_node_or_null("PerformanceManager")
+	assert(performance != null, "PerformanceManager não foi carregado")
+	performance.set_quality_preset(0)
+	var graphics_metrics: Dictionary = performance.get_telemetry()
+	assert(is_equal_approx(float(graphics_metrics["resolution_scale_applied"]), float(graphics_metrics["resolution_scale"])), "Escala de resolução 3D não foi aplicada ao viewport")
+
 	var packed := load("res://scenes/benchmark/benchmark_arena.tscn") as PackedScene
 	assert(packed != null, "Cena de benchmark não pôde ser carregada")
 	var arena := packed.instantiate()
