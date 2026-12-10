@@ -1,0 +1,50 @@
+name: Identity + Permission Contract Sandbox
+
+on:
+  push:
+    branches:
+      - test/identity-permission-contract-sandbox
+    paths:
+      - "integration-lab/identity-permission/**"
+      - ".github/workflows/identity-permission-contract.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-permission-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora-test
+          POSTGRES_DB: nexora_contracts
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_contracts"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://nexora:nexora-test@localhost:5432/nexora_contracts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install pinned PostgreSQL client
+        working-directory: integration-lab/identity-permission
+        run: npm install --no-save --ignore-scripts pg@8.23.1
+      - name: Run identity and permission contract tests
+        working-directory: integration-lab/identity-permission
+        run: npm test
