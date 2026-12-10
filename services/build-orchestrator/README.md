@@ -47,7 +47,7 @@ Do not grant Administration, Secrets, or Contents write. Do not expose the App p
 }
 ```
 
-Returns HTTP 202 only after GitHub accepts workflow dispatch. Repeated idempotency keys return the existing request.
+Returns HTTP 202 only after GitHub accepts workflow dispatch. Repeated idempotency keys return the existing request for the same authenticated subject; keys are scoped per user.
 
 ### Status
 `GET /v1/build-requests/{requestId}`
