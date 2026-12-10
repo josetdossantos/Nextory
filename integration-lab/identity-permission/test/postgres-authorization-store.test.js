@@ -218,6 +218,10 @@ test("real identity-bound Gateway authorizes and consumes persisted approval ato
   });
   const gateway = new IdentityBoundGateway({identityManager:identityBoundary,operationGateway:operation});
 
+  const tampered = await gateway.execute(principal,request,{...payload,revision:"changed-after-approval"});
+  assert.equal(tampered.ok,false);
+  assert.equal(tampered.decision.code,"APPROVAL_MISMATCH");
+  assert.equal(adapterCalls,0);
   const first = await gateway.execute(principal,request,payload);
   assert.equal(first.ok,true);
   assert.deepEqual(first.result,{built:"a1b2c3"});
