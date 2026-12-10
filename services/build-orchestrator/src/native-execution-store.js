@@ -144,7 +144,7 @@ export class PostgresNativeExecutionStore {
       return {jobId,status:"cancelled"};
     }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}finally{client.release();}
   }
-}}
+}
 function mapJob(row){return {id:row.id,tenantId:row.tenant_id,projectId:row.project_id,actorId:row.actor_id,repository:row.repository,ref:row.git_ref,commitSha:row.commit_sha,template:row.template,templateVersion:row.template_version,input:row.input,result:row.result,status:row.status,priority:row.priority,attempt:row.attempt,maxAttempts:row.max_attempts,timeoutSeconds:row.timeout_seconds,workerId:row.worker_id,createdAt:row.created_at,updatedAt:row.updated_at};}
 
 function canonical(value){if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";return JSON.stringify(value);}
