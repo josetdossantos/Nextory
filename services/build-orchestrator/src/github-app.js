@@ -30,7 +30,7 @@ export function createGitHubAppAdapter({appId,privateKey,installationId}) {
     },
 
     async downloadSourceArchive({repository,ref,commitSha,maxBytes=100*1024*1024}) {
-      if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha) || typeof ref!=="string" || ref.length>255 || ref.startsWith("-") || /[\\x00-\\x20~^:?*\\[\\\\]/.test(ref) || ref.includes("..")) {
+      if (repository!==`${OWNER}/${REPO}` || !/^[a-f0-9]{40}$/i.test(commitSha) || typeof ref!=="string" || ref.length>255 || ref.startsWith("-") || /[\x00-\x20~^:?*\[\\]/.test(ref) || ref.includes("..")) {
         throw new Error("Source archive requires the allowlisted repository, a valid ref and a full commit SHA.");
       }
       const {token,octokit}=await client({contents:"read"});
