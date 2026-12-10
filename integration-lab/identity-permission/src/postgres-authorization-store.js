@@ -21,7 +21,7 @@ export class PostgresAuthorizationStore {
     try {
       await client.query("BEGIN");
       await client.query(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))",
+        "SELECT pg_advisory_xact_lock(hashtextextended(jsonb_build_array($1,$2)::text, 0))",
         [tenantId, principalId]
       );
       const result = await client.query(
@@ -108,7 +108,7 @@ export class PostgresAuthorizationStore {
     try {
       await client.query("BEGIN");
       await client.query(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))",
+        "SELECT pg_advisory_xact_lock(hashtextextended(jsonb_build_array($1,$2)::text, 0))",
         [tenantId, request.actorId]
       );
       const revokedPrincipal = await client.query(
