@@ -18,12 +18,26 @@ class PermissionManager(private val activity: Activity) {
             type = "*/*"
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
-        runCatching {
-            activity.startActivityForResult(intent, REQUEST_OPEN_DOCUMENT)
-        }.onFailure { error ->
-            audit("files", "picker_launch_failed_${error.javaClass.simpleName}")
-            Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+        runCatching { activity.startActivityForResult(intent, REQUEST_OPEN_DOCUMENT) }
+            .onFailure { error ->
+                audit("files", "picker_launch_failed_${error.javaClass.simpleName}")
+                Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    fun openProjectFilesPicker() {
+        audit("project_analysis", "picker_requested_after_user_action")
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/*", "application/json", "application/octet-stream"))
         }
+        runCatching { activity.startActivityForResult(intent, REQUEST_PROJECT_ANALYSIS) }
+            .onFailure { error ->
+                audit("project_analysis", "picker_launch_failed_${error.javaClass.simpleName}")
+                Toast.makeText(activity, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+            }
     }
 
     fun openAppSettings() {
@@ -63,5 +77,8 @@ class PermissionManager(private val activity: Activity) {
         } else "Nenhum registro ainda."
     }
 
-    companion object { const val REQUEST_OPEN_DOCUMENT = 4102 }
+    companion object {
+        const val REQUEST_OPEN_DOCUMENT = 4102
+        const val REQUEST_PROJECT_ANALYSIS = 4103
+    }
 }
