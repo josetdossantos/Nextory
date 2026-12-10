@@ -20,6 +20,11 @@ export class SupabaseBuildStore {
     return response.json();
   }
 
+  async findByIdempotency(ownerSub, idempotencyKey) {
+    const rows = await this.call(`build_requests?owner_sub=eq.${encodeURIComponent(ownerSub)}&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=*`);
+    return rows[0] ?? null;
+  }
+
   async insertOrGet(record) {
     const inserted = await this.call('build_requests?on_conflict=owner_sub,idempotency_key', {
       method: 'POST',
