@@ -18,6 +18,9 @@ export class OperationGateway {
   }
 
   async execute(request, payload = {}, { signal: callerSignal } = {}) {
+    if (callerSignal?.aborted) {
+      return { ok:false, decision:{ allowed:false, code:"OPERATION_CANCELLED" }, error:"OPERATION_CANCELLED" };
+    }
     let payloadDigest;
     try {
       payloadDigest = fingerprintPayload(payload);
