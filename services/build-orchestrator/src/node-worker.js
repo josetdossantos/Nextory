@@ -16,7 +16,7 @@ export class NodeWorkerError extends Error {
  * only the requested immutable commit into the supplied empty directory.
  */
 export function createDockerNodeSandbox({
-  image = "nexora/node-runner:20.10-v1",
+  image,
   dockerBinary = "docker",
   spawnProcess = spawn,
   maxMemory = "1g",
@@ -24,7 +24,7 @@ export function createDockerNodeSandbox({
   maxPids = 128,
   maxLogBytes = MAX_LOG_BYTES
 } = {}) {
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}$/.test(image)) throw new Error("Invalid pinned runner image reference.");
+  if (typeof image !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}@sha256:[a-f0-9]{64}$/.test(image)) throw new Error("Runner image must be pinned by sha256 digest.");
   return Object.freeze({
     async run({ sourceDirectory, script, timeoutSeconds, onLog = () => {} }) {
       if (!SCRIPT_NAME.test(script)) throw new NodeWorkerError("INVALID_SCRIPT", "Node test script name is invalid.");
