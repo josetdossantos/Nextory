@@ -1,6 +1,6 @@
 import yauzl from "yauzl";
 import { createWriteStream } from "node:fs";
-import { mkdir, lstat } from "node:fs/promises";
+import { mkdir, lstat, readdir } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { join, resolve, sep } from "node:path";
 
@@ -25,8 +25,9 @@ export function createGitHubCommitSourceProvider({ github, maxArchiveBytes = 100
       }
       const root = resolve(destination);
       const rootInfo = await lstat(root);
-      if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Source destination must be a real empty directory.");
+      if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink() || (await readdir(root)).length !== 0) throw new Error("Source destination must be a real empty directory.");
       const archive = await github.downloadSourceArchive({ repository, commitSha: commitSha.toLowerCase(), maxBytes: maxArchiveBytes });
+      if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > maxArchiveBytes) throw new Error("GitHub source archive is invalid or exceeds its size limit.");
       const zip = await openZip(archive);
       return await new Promise((resolvePromise, reject) => {
         let entries = 0, expanded = 0, prefix = null, settled = false;
