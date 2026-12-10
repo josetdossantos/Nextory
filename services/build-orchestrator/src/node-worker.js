@@ -26,7 +26,7 @@ export function createDockerNodeSandbox({
   maxPids = 128,
   maxLogBytes = MAX_LOG_BYTES
 } = {}) {
-  if (typeof image !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}@sha256:[a-f0-9]{64}$/.test(image)) throw new Error("Runner image must be pinned by sha256 digest.");
+  if (typeof image !== "string" || !(/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,180}@sha256:[a-f0-9]{64}$/.test(image) || /^sha256:[a-f0-9]{64}$/.test(image))) throw new Error("Runner image must be pinned by sha256 digest.");
   if (typeof npmCacheDirectory !== "string") throw new Error("A trusted pre-populated npm cache directory is required.");
   return Object.freeze({
     async run({ sourceDirectory, script, timeoutSeconds, onLog = () => {} }) {
