@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import pg from "pg";
 import { createGitHubAppAdapter } from "./github-app.js";
 import { createGitHubCommitSourceProvider } from "./github-source-provider.js";
 import { createDockerNodeSandbox, createNodeWorker } from "./node-worker.js";
