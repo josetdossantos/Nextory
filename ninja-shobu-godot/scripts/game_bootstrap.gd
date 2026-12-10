@@ -353,6 +353,9 @@ func _build_rpg_systems() -> void:
 	if equipment_manager.collect_drop(starter_weapon):
 		equipment_manager.equip_item("dojo_katana")
 	character_progression = CHARACTER_SKILL_TREE.unlock_or_upgrade(character_progression, "blade_mastery")
+	# Derive the real mana cap before restoring the saved mana value. Otherwise a
+	# character with upgraded Intelligence is incorrectly clamped to the base 60 MP.
+	_refresh_derived_stats()
 	_load_rpg_state()
 	_refresh_derived_stats()
 	GameSession.state_changed.connect(_on_game_session_changed)
