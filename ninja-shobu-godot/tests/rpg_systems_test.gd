@@ -1,0 +1,48 @@
+extends SceneTree
+## Testes de contrato dos sistemas de RPG planejados para o primeiro protótipo.
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var rules_script := load("res://scripts/progression/rpg_rules.gd")
+	assert(rules_script != null, "NinjaRpgRules ausente")
+	var attributes := rules_script.calculate_attributes({"strength": 5, "dexterity": 4, "intelligence": 3, "vitality": 6, "luck": 10})
+	assert(int(attributes["max_health"]) == 208, "Cálculo de vida incorreto")
+	assert(int(attributes["max_mana"]) == 88, "Cálculo de mana incorreto")
+	assert(rules_script.can_switch_class("assassin", 100), "Assassino deveria estar desbloqueado")
+	assert(not rules_script.can_switch_class("ninja", 100), "Ninja coringa deve exigir maior domínio")
+	var choices: Array = rules_script.make_chapter_boss_choices(2)
+	assert(choices.size() == 3, "Chefe de capítulo deve oferecer três presentes")
+	assert(choices[0]["type"] != choices[1]["type"] and choices[1]["type"] != choices[2]["type"], "Presentes precisam ser distintos")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345
+	var rarity := rules_script.roll_rarity(100, 3, rng)
+	assert(rules_script.RARITIES.has(rarity), "Raridade inválida")
+	var reward := rules_script.calculate_reward(100, 25, 10, 12, 2, {"power": 40})
+	assert(int(reward["xp"]) > 100 and int(reward["gold"]) > 25, "Recompensa de chefe não escalou")
+	var weapon_tree_script := load("res://scripts/progression/weapon_skill_tree.gd")
+	var weapon := {"id": "katana_test", "active_skill": "tornado", "mana_cost": 20, "cooldown": 8.0, "duration": 3.0, "passive_level": 0, "skill_points": 2}
+	var upgraded := weapon_tree_script.upgrade_passive(weapon, 1)
+	assert(not upgraded.is_empty() and int(upgraded["passive_level"]) == 1, "Árvore passiva da arma não evoluiu")
+	var cast := weapon_tree_script.cast_result(weapon, 50)
+	assert(cast.get("skill", "") == "tornado" and int(cast["mana_after"]) == 30, "Skill ativa da arma não consumiu mana")
+	var equipment_script := load("res://scripts/inventory/equipment_manager.gd")
+	var equipment := equipment_script.new()
+	root.add_child(equipment)
+	assert(equipment.collect_drop({"id": "katana", "slot": "weapon", "rarity": "gold", "durability": 40}), "Coleta automática de item dourado falhou")
+	assert(equipment.equip_item("katana"), "Equipamento da arma falhou")
+	assert(equipment.damage_durability("weapon", 10), "Durabilidade não foi reduzida")
+	assert(equipment.repair_all() >= 1, "Ferreiro não reparou equipamento")
+	var spawn_script := load("res://scripts/world/spawn_director.gd")
+	var spawn := spawn_script.new()
+	root.add_child(spawn)
+	assert(spawn.schedule_respawn("forest", "wolf", spawn_script.MonsterKind.NORMAL, {"level": 4}, 100.0), "Respawn normal não agendado")
+	assert(is_equal_approx(spawn.get_seconds_remaining("forest", "wolf", 100.0), 30.0), "Respawn normal deve durar 30 segundos")
+	assert(spawn.process_respawns(129.9) == 0, "Monstro reapareceu antes de 30 segundos")
+	assert(spawn.process_respawns(130.0) == 1, "Monstro não reapareceu aos 30 segundos")
+	assert(spawn.schedule_respawn("forest", "warden", spawn_script.MonsterKind.MINI_BOSS, {"level": 8}, 200.0), "Respawn do mini boss falhou")
+	assert(is_equal_approx(spawn.get_seconds_remaining("forest", "warden", 200.0), 300.0), "Mini boss deve aguardar cinco minutos")
+	assert(not spawn.schedule_respawn("chapter_1", "chapter_boss", spawn_script.MonsterKind.CHAPTER_BOSS, {}, 0.0), "Chefe de capítulo não deve renascer")
+	print("NINJA_SHOBU_RPG_SYSTEMS_TEST: PASS")
+	quit(0)
