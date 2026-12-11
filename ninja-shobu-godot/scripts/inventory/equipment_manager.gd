@@ -43,37 +43,64 @@ func equip_item(item_id: String) -> bool:
 			if slot.is_empty():
 				return false
 			equipped[slot] = item.duplicate(true)
-			equipment_changed.emit(slot, equipped[slot])
+			equipment_changed.emit(slot, equipped[slot].duplicate(true))
+			return true
+	return false
+
+func _sync_equipped_item_to_inventory(slot: String) -> bool:
+	if not equipped.has(slot):
+		return false
+	var equipped_item: Dictionary = equipped[slot]
+	var equipped_id := str(equipped_item.get("id", ""))
+	if equipped_id.is_empty():
+		return false
+	for index in range(inventory.size()):
+		if str(inventory[index].get("id", "")) == equipped_id:
+			inventory[index] = equipped_item.duplicate(true)
 			return true
 	return false
 
 func damage_durability(slot: String, amount: int) -> bool:
 	if amount <= 0 or not equipped.has(slot):
 		return false
-	var item: Dictionary = equipped[slot]
+	var item: Dictionary = equipped[slot].duplicate(true)
 	item["durability"] = maxi(0, int(item.get("durability", 100)) - amount)
 	equipped[slot] = item
+	_sync_equipped_item_to_inventory(slot)
+	inventory_changed.emit(inventory.duplicate(true))
 	equipment_changed.emit(slot, item.duplicate(true))
 	return true
 
 func repair_all() -> int:
-	var repaired := 0
+	var repaired_ids: Dictionary = {}
 	for index in range(inventory.size()):
-		var item: Dictionary = inventory[index]
+		var item: Dictionary = inventory[index].duplicate(true)
 		var maximum := maxi(1, int(item.get("max_durability", 100)))
 		if int(item.get("durability", maximum)) < maximum:
 			item["durability"] = maximum
 			inventory[index] = item
-			repaired += 1
-	for slot in equipped:
-		var item: Dictionary = equipped[slot]
+			repaired_ids[str(item.get("id", ""))] = true
+	for slot in equipped.keys():
+		var item: Dictionary = equipped[slot].duplicate(true)
+		var item_id := str(item.get("id", ""))
+		var inventory_index := -1
+		for index in range(inventory.size()):
+			if str(inventory[index].get("id", "")) == item_id and not item_id.is_empty():
+				inventory_index = index
+				break
+		if inventory_index >= 0:
+			item = inventory[inventory_index].duplicate(true)
 		var maximum := maxi(1, int(item.get("max_durability", 100)))
 		if int(item.get("durability", maximum)) < maximum:
 			item["durability"] = maximum
-			equipped[slot] = item
-			repaired += 1
+			if not item_id.is_empty():
+				repaired_ids[item_id] = true
+			if inventory_index >= 0:
+				inventory[inventory_index] = item.duplicate(true)
+		equipped[slot] = item
+		equipment_changed.emit(str(slot), item.duplicate(true))
 	inventory_changed.emit(inventory.duplicate(true))
-	return repaired
+	return repaired_ids.size()
 
 func get_equipped_weapon_skill() -> Dictionary:
 	var weapon: Dictionary = equipped.get("weapon", {})
