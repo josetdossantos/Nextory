@@ -24,16 +24,17 @@ Na mesma execução, o job NEXORA passou testes, build, verificação de assinat
 
 A hipótese inicial era que o arquivo de preferências tinha sufixo incorreto. A execução posterior mostrou que o Godot 4.5.1 carregou `editor_settings-4.5.tres` com sucesso, e as verificações dos caminhos e pacotes também passaram. Portanto, **essa hipótese não explica a falha restante**.
 
-O erro retornado pelo CLI continua genérico: `Cannot export project with preset "Android" due to configuration errors`. O log não expõe qual opção do preset está inválida. Ainda não há evidência suficiente para atribuir a causa a uma única configuração.
+A comparação do commit exato que falhou (`2dbbb5aeae7165e6e49b68e5e4b38feb7d69a639`) com a branch atual identificou a configuração ausente: o `project.godot` do commit com falha **não continha** `textures/vram_compression/import_etc2_astc=true`. O runner Linux x86_64 estava tentando exportar para Android com a importação ETC2/ASTC desativada. O log de Godot 4.5.1 mostra a mensagem genérica sem detalhe adicional.
 
-Próxima investigação técnica:
-- comparar `export_presets.cfg` com um preset Android recém-gerado pelo próprio Godot 4.5.1;
-- validar as opções e os valores do preset contra `EditorExportPlatformAndroid` da mesma versão;
-- inspecionar credenciais exportáveis e configurações confidenciais fora do repositório;
-- capturar os avisos de validação do editor antes da exportação, em vez de confiar apenas na mensagem final do CLI;
-- evitar reinstalar `cmdline-tools;latest` se o runner já tiver uma instalação válida, para eliminar a criação de diretórios duplicados como `latest-2`.
+Essa configuração foi adicionada ao `project.godot` na branch `feat/ninja-shobu-next-architecture`. O preset atual também habilita ARM64 e x86_64, necessários para os alvos físicos e o emulador, respectivamente. A combinação é coerente com o diagnóstico conhecido do Godot: a validação Android pode falhar com mensagem vazia quando ETC2/ASTC não está habilitado em builds headless no Linux x86_64.
 
-A correção do caminho de preferências permanece válida como configuração, mas não deve ser apresentada como solução confirmada para a exportação.
+**Status da correção: aplicada no código, ainda não validada por uma exportação bem-sucedida.** A execução atual da branch está aguardando runner; portanto, não existe APK novo aprovado.
+
+Próximas verificações:
+- garantir por uma etapa explícita de CI que ETC2/ASTC permaneça habilitado;
+- executar a exportação com Godot 4.5.1 e confirmar código de saída zero;
+- validar integridade, assinatura, package ID, ABIs e inicialização em emulador;
+- só então iniciar o teste físico no Moto G04s.
 
 ## Correções aplicadas ao pipeline
 

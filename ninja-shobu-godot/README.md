@@ -27,3 +27,10 @@ Projeto independente para evoluir o Ninja Shobu de protótipo 2D para RPG de aç
 ## Segurança
 
 O jogo não deve executar código baixado arbitrariamente. Conteúdo adicional deve ser composto por recursos e dados declarativos, com manifesto, hash e assinatura verificados antes do carregamento.
+
+
+## RPG prototype roadmap
+
+The current implementation map, prototype/final comparison, acceptance criteria and deferred production work are documented in [NINJA_SHOBU_PROTOTYPE_FINAL_ROADMAP.md](docs/NINJA_SHOBU_PROTOTYPE_FINAL_ROADMAP.md).
+
+The branch now includes initial data-driven rules for classes, derived attributes, loot rarity, boss rewards, weapon-owned skills, equipment durability, automatic loot filters, timed respawn and versioned local saves. These systems are under automated validation; they are not considered runtime-approved until the Godot CI tests pass.
