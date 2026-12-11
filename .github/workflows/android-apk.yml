@@ -26,7 +26,7 @@ on:
 # Push and PR validations for the same branch share a concurrency group.
 # New commits replace obsolete queued/running validations for that branch.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
