@@ -40,6 +40,10 @@ func _run() -> void:
 	assert(saved_payload.get("equipment", {}) is Dictionary, "Save não contém snapshot do equipamento")
 	assert(saved_payload.get("boss_rewards", {}) is Dictionary, "Save não contém snapshot das recompensas")
 	assert(saved_payload.get("character_progression", {}) is Dictionary, "Save não contém progressão do personagem")
+	assert(saved_payload.get("game_session", {}) is Dictionary, "Save não contém snapshot da sessão")
+	assert(int(saved_payload["game_session"].get("level", 0)) == GameSession.level, "Save não persistiu o nível")
+	assert(int(saved_payload["game_session"].get("experience", -1)) == GameSession.experience, "Save não persistiu a experiência")
+	assert(saved_payload["game_session"].get("attributes", {}) == GameSession.attributes, "Save não persistiu os atributos")
 	assert(int(saved_payload.get("gold", -1)) == int(game.gold), "Save não persistiu o ouro atualizado")
 	assert(int(saved_payload.get("current_mana", -1)) == int(game.current_mana), "Save não persistiu a mana atual")
 
@@ -53,8 +57,10 @@ func _run() -> void:
 
 	# Exercise a save above the old base mana cap to catch load-order regressions.
 	GameSession.attributes["intelligence"] = 3
+	GameSession.add_experience(45)
 	GameSession.save_now()
 	game._refresh_derived_stats()
+	var expected_session: Dictionary = GameSession.make_snapshot()
 	assert(game.max_mana >= 88, "Atributos não aumentaram o limite de mana")
 	game.current_mana = 75
 	game._save_rpg_state()
@@ -63,6 +69,7 @@ func _run() -> void:
 	var expected_inventory_size := game.equipment_manager.inventory.size()
 	game.queue_free()
 	await process_frame
+	GameSession.reset_session()
 
 	var restored_game := packed.instantiate()
 	restored_game.rpg_save_path = "user://ninja_shobu_gameplay_integration_test.json"
@@ -72,6 +79,7 @@ func _run() -> void:
 	assert(restored_game.max_mana >= 88, "Limite de mana não foi recalculado ao carregar")
 	assert(restored_game.current_mana == 75, "Mana salva acima do limite inicial foi truncada durante a restauração")
 	assert(restored_game.gold == expected_gold, "Ouro não sobreviveu ao ciclo salvar/carregar")
+	assert(GameSession.make_snapshot() == expected_session, "Nível, XP, pontos e atributos não sobreviveram ao ciclo salvar/carregar")
 	assert(restored_game.equipment_manager.inventory.size() == expected_inventory_size, "Inventário não sobreviveu ao ciclo salvar/carregar")
 	assert(restored_game.equipment_manager.make_snapshot() == game_equipment_snapshot, "Equipamento/inventário não sobreviveram ao ciclo salvar/carregar")
 	restored_game.queue_free()
