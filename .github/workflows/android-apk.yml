@@ -228,6 +228,15 @@ jobs:
           grep -Fq "$ANDROID_HOME" "$HOME/.config/godot/editor_settings-4.5.tres"
           grep -Fq "$JAVA_HOME" "$HOME/.config/godot/editor_settings-4.5.tres"
 
+      - name: Validate Android export configuration
+        shell: bash
+        run: |
+          grep -Fqx 'textures/vram_compression/import_etc2_astc=true' ninja-shobu-godot/project.godot
+          grep -Fqx 'architectures/arm64-v8a=true' ninja-shobu-godot/export_presets.cfg
+          grep -Fqx 'architectures/x86_64=true' ninja-shobu-godot/export_presets.cfg
+          grep -Fqx 'package/unique_name="com.ninjashobu.game3d.dev"' ninja-shobu-godot/export_presets.cfg
+          grep -Fqx 'package/signed=false' ninja-shobu-godot/export_presets.cfg
+
       - name: Import Godot project
         run: godot --headless --editor --path ninja-shobu-godot --import --quit
 
