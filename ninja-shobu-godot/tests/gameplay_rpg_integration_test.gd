@@ -5,6 +5,8 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	# Keep the autoload session save isolated from the player's normal save.
+	GameSession.configure_save_path("user://ninja_shobu_game_session_integration_test.json")
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	assert(packed != null, "Cena principal do Ninja Shobu ausente")
 	var game := packed.instantiate()
