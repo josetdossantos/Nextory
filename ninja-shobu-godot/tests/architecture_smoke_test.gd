@@ -9,7 +9,7 @@ func _run() -> void:
 	assert(session_script != null, "GameSession não pôde ser carregado")
 	var save_path := "user://ninja_shobu_architecture_test_save.json"
 	_remove_test_save(save_path)
-	var session := session_script.new()
+	var session: Variant = session_script.new()
 	session.configure_save_path(save_path)
 	root.add_child(session)
 	session.add_experience(100)
@@ -22,7 +22,7 @@ func _run() -> void:
 	assert(session.restore_snapshot(snapshot), "Snapshot válido foi rejeitado")
 	assert(not session.restore_snapshot({"schema_version": 999}), "Versão de save incompatível foi aceita")
 
-	var reloaded_session := session_script.new()
+	var reloaded_session: Variant = session_script.new()
 	reloaded_session.configure_save_path(save_path)
 	root.add_child(reloaded_session)
 	assert(reloaded_session.level == 2, "Nível não foi restaurado após recriar a sessão")
@@ -53,6 +53,6 @@ func _run() -> void:
 
 func _remove_test_save(base_path: String) -> void:
 	for suffix in ["", ".bak", ".tmp"]:
-		var path := base_path + suffix
+		var path: String = base_path + suffix
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
