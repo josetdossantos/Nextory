@@ -379,6 +379,11 @@ func _load_rpg_state() -> void:
 		boss_reward_manager.restore_snapshot(boss_snapshot)
 	if progression is Dictionary:
 		character_progression = progression.duplicate(true)
+	var session_snapshot: Variant = payload.get("game_session", null)
+	if session_snapshot is Dictionary:
+		if not GameSession.restore_snapshot(session_snapshot):
+			push_warning("Snapshot da sessão RPG inválido; mantendo progresso atual.")
+		_refresh_derived_stats()
 	current_mana = clampi(int(payload.get("current_mana", current_mana)), 0, max_mana)
 	gold = maxi(0, int(payload.get("gold", gold)))
 
@@ -389,6 +394,7 @@ func _save_rpg_state(_unused = null) -> void:
 		"equipment": equipment_manager.make_snapshot(),
 		"boss_rewards": boss_reward_manager.make_snapshot(),
 		"character_progression": character_progression.duplicate(true),
+		"game_session": GameSession.make_snapshot(),
 		"current_mana": current_mana,
 		"gold": gold
 	})
