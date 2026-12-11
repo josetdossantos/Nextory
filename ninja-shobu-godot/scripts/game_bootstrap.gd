@@ -5,8 +5,8 @@ const MOVE_SPEED := 5.0
 const TURN_SPEED := 12.0
 const PLAYER_MAX_HEALTH := 100
 const ENEMY_MAX_HEALTH := 180
-const CAMERA_HEIGHT := 8.2
-const CAMERA_DISTANCE := 9.0
+const CAMERA_HEIGHT := 10.0
+const CAMERA_DISTANCE := 10.0
 const RPG_RULES = preload("res://scripts/progression/rpg_rules.gd")
 const WEAPON_SKILL_TREE = preload("res://scripts/progression/weapon_skill_tree.gd")
 const CHARACTER_SKILL_TREE = preload("res://scripts/progression/character_skill_tree.gd")
@@ -529,9 +529,10 @@ func _build_camera() -> void:
 	camera_pivot.name = "IsometricCameraPivot"
 	add_child(camera_pivot)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, CAMERA_HEIGHT, CAMERA_DISTANCE)
+	camera.position = Vector3(CAMERA_DISTANCE, CAMERA_HEIGHT, CAMERA_DISTANCE)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 16.0
 	camera.current = true
-	camera.fov = 52.0
 	camera.far = 70.0
 	camera_pivot.add_child(camera)
 	camera.look_at(Vector3(0, 0.8, 0), Vector3.UP)
