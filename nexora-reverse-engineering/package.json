@@ -1,0 +1,12 @@
+{
+  "name": "@nexora/reverse-engineering",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only Android APK static analysis and evidence reports",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/zip.js && node --check src/manifest.js && node --check src/analyzer.js && node --check src/compare.js && node --check src/cli.js"
+  },
+  "engines": { "node": ">=20" }
+}
