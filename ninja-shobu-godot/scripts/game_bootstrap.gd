@@ -469,7 +469,7 @@ func _cast_weapon_skill() -> void:
 func _repair_equipment() -> void:
 	if equipment_manager == null:
 		return
-	var repaired := equipment_manager.repair_all()
+	var repaired: int = int(equipment_manager.repair_all())
 	if rpg_status_label != null:
 		rpg_status_label.text = "Ferreiro: %d peça(s) reparada(s)." % repaired
 	_save_rpg_state()
