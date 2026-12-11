@@ -2,7 +2,7 @@ name: Ninja Shobu Android Validation
 run-name: Ninja Shobu Android • ${{ inputs.project_id || 'game-validation' }} • ${{ inputs.request_id || github.sha }}
 
 concurrency:
-  group: ninja-shobu-android-${{ github.event.pull_request.number || github.ref }}-${{ inputs.project_id || 'pull-request' }}
+  group: ninja-shobu-android-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.project_id || 'pull-request' }}
   cancel-in-progress: true
 
 on:
