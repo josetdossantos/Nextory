@@ -9,7 +9,7 @@ on:
 # Keep only the newest validation for a branch. Push and pull_request events
 # for the same PR head share a group, preventing duplicate queued CI runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
