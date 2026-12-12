@@ -201,7 +201,7 @@ export function createDockerNodeSandbox({
           chunks.push(accepted);
           outputBytes += Buffer.byteLength(accepted, "utf8");
         };
-        const settle = (error, result) => {
+        let timer;\n        const settle = (error, result) => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
@@ -223,7 +223,7 @@ export function createDockerNodeSandbox({
           settle(null, { exitCode, timedOut, signal: signal ?? null });
         });
 
-        const timer = setTimeout(() => {
+        timer = setTimeout(() => {
           timedOut = true;
           try { child.kill("SIGKILL"); } catch {}
           // A process implementation should emit close after kill. This fallback
