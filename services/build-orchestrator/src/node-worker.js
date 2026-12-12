@@ -179,7 +179,7 @@ export function createDockerNodeSandbox({
         "--pids-limit", String(pidsLimit),
         "--memory", memory,
         "--cpus", cpus,
-        "--user=10001:10001",
+        "--user", "10001:10001",
         "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m",
         "--mount", `type=bind,src=${resolved},dst=/workspace,readonly`,
         "--workdir=/workspace",
