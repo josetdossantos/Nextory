@@ -1,0 +1,32 @@
+name: NEXORA Fusion contract validation
+
+on:
+  push:
+    branches:
+      - feat/nexora-fusion-aosp-prototype
+    paths:
+      - "nexora-fusion-aosp/**"
+      - ".github/workflows/nexora-fusion-contracts.yml"
+  pull_request:
+    paths:
+      - "nexora-fusion-aosp/**"
+      - ".github/workflows/nexora-fusion-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-fusion-contracts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate AIDL and service security contract
+        run: |
+          bash -n nexora-fusion-aosp/tools/validate-contracts.sh
+          bash nexora-fusion-aosp/tools/validate-contracts.sh

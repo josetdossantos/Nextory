@@ -1,0 +1,11 @@
+// Starter module for a pinned Android 14 AOSP checkout.
+// This file is not consumed by the existing Android Gradle app build.
+java_library {
+    name: "NexoraSystemService",
+    srcs: [
+        "aidl/**/*.aidl",
+        "java/**/*.java",
+    ],
+    platform_apis: true,
+    installable: false,
+}
