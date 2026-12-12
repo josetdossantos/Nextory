@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { GitHubAppClient } from './github-app.mjs';
 import { SupabaseBuildStore } from './store.mjs';
@@ -9,6 +10,8 @@ const PROJECTS = Object.freeze({
 });
 const REPOSITORY = 'josetdossantos/Nextory';
 const TARGETS = new Set(['android-debug']);
+const ARTIFACT_NAMES = Object.freeze({ nexora: 'NEXORA-Android-debug', 'ninja-shobu-godot': 'Ninja-Shobu-Godot4-Android-debug' });
+const MAX_ARTIFACT_BYTES = 1024 * 1024 * 1024;
 
 function verifyAccessToken(token, secret, issuer, now = Math.floor(Date.now() / 1000)) {
   const parts = String(token || '').split('.');
@@ -135,6 +138,43 @@ export function createHandler({ config, store, github, clock = () => new Date() 
           await store.update(requestId, claims.sub, { dispatch_status: 'failed', status: 'dispatch_failed', error_code: String(error.message).slice(0, 120) });
           return send(response, 502, { requestId, error: 'workflow_dispatch_failed' });
         }
+      }
+
+      const artifactMatch = url.pathname.match(/^\\/v1\\/build-requests\\/([0-9a-f-]{36})\\/artifacts\\/(\\d+)\\/download$/i);
+      if (request.method === 'GET' && artifactMatch) {
+        const record = await store.get(artifactMatch[1], claims.sub);
+        if (!record || record.dispatch_status !== 'dispatched' || !record.github_run_id) {
+          return send(response, 404, { error: 'verified_artifact_not_found' });
+        }
+        const artifactId = Number(artifactMatch[2]);
+        if (!Number.isSafeInteger(artifactId) || artifactId <= 0) return send(response, 400, { error: 'invalid_artifact_id' });
+        const run = await github.findRun({
+          workflowId: record.workflow_id, branch: record.branch,
+          commitSha: record.commit_sha, requestId: record.request_id
+        });
+        if (!run || run.status !== 'completed' || run.conclusion !== 'success' || run.id !== record.github_run_id) {
+          return send(response, 409, { error: 'build_not_successful' });
+        }
+        const artifacts = await github.getRunArtifacts(run.id);
+        const artifact = artifacts.find((item) =>
+          item.id === artifactId && item.name === ARTIFACT_NAMES[record.project_id] &&
+          !item.expired && Number(item.size_in_bytes) > 0 &&
+          Number(item.size_in_bytes) <= MAX_ARTIFACT_BYTES
+        );
+        if (!artifact) return send(response, 404, { error: 'artifact_not_available' });
+        const archive = await github.downloadArtifact(artifact.id);
+        const length = Number(archive.headers.get('content-length') || artifact.size_in_bytes || 0);
+        if (length > MAX_ARTIFACT_BYTES) return send(response, 413, { error: 'artifact_too_large' });
+        response.writeHead(200, {
+          'Content-Type': 'application/zip',
+          ...(length > 0 ? { 'Content-Length': String(length) } : {}),
+          'Content-Disposition': `attachment; filename="nexora-build-${record.project_id}-${record.commit_sha.slice(0, 12)}.zip"`,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        });
+        Readable.fromWeb(archive.body).on('error', () => response.destroy()).pipe(response);
+        return;
       }
 
       const match = url.pathname.match(/^\/v1\/build-requests\/([0-9a-f-]{36})$/i);

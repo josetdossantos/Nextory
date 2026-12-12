@@ -52,12 +52,23 @@ Returns HTTP 202 only after GitHub accepts workflow dispatch. Repeated idempoten
 ### Status
 `GET /v1/build-requests/{requestId}`
 
-Returns the stored request, matching workflow status, sanitized job summaries and artifact metadata (name, size and expiry). The API does not expose GitHub artifact download URLs or credentials.
+Returns the stored request, matching workflow status, sanitized job summaries and artifact metadata (name, size and expiry). GitHub artifact URLs and credentials are never exposed to the app.
 
-## Known first-version limitations
+
+### Download a completed artifact
+`GET /v1/build-requests/{requestId}/artifacts/{artifactId}/download`
+
+Streams the ZIP through the authenticated backend only when:
+- the request belongs to the authenticated subject;
+- the matching workflow run is completed with conclusion `success`;
+- the artifact ID belongs to that exact run and its project-specific allowlisted artifact name;
+- the artifact is not expired and is within the 1 GiB transfer limit.
+
+The API never returns the GitHub signed download URL or installation token. The client must treat the response as an untrusted ZIP, enforce extraction limits, locate only the expected APK/checksum entries, and compare SHA-256 before offering installation. APK signature verification remains a trusted CI responsibility using `apksigner`; the device-side ZIP/SHA-256 inspection is supplementary.
+\n## Known first-version limitations
 
 - Authentication tokens must be issued out-of-band; account linking/OIDC exchange is not yet implemented.
 - Run discovery matches workflow, branch, commit SHA and the request UUID included in the workflow display title. A production multi-tenant deployment should additionally correlate a signed run marker from workflow logs or a callback.
-- Artifact download, checksum/signature verification, installation and retention management are not exposed by this API yet.
+- The authenticated artifact ZIP proxy is implemented, but Android download integration, APK/checksum extraction and comparison, install consent flow, and retention management are not yet connected or end-to-end tested.
 - Cancellation and remote test selection are not exposed in this first API version.
 - This service has not been deployed or connected to the Android app. Do not display remote-build capability as active until deployment and integration tests pass.

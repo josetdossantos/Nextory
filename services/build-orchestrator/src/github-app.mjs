@@ -81,6 +81,25 @@ export class GitHubAppClient {
     return data.artifacts ?? [];
   }
 
+  async downloadArtifact(artifactId) {
+    const token = await this.installationToken();
+    const response = await this.fetch(
+      `https://api.github.com/repos/${this.repository}/actions/artifacts/${encodeURIComponent(artifactId)}/zip`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        },
+        redirect: 'follow'
+      }
+    );
+    if (!response.ok || !response.body) throw new Error(`github_artifact_download_failed_${response.status}`);
+    const contentLength = Number(response.headers.get('content-length') || 0);
+    if (contentLength > 1024 * 1024 * 1024) throw new Error('github_artifact_too_large');
+    return response;
+  }
+
   async cancelRun(runId) {
     await this.request(`/actions/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST' });
   }
