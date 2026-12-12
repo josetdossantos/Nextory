@@ -201,7 +201,8 @@ export function createDockerNodeSandbox({
           chunks.push(accepted);
           outputBytes += Buffer.byteLength(accepted, "utf8");
         };
-        let timer;\n        const settle = (error, result) => {
+        let timer;
+        const settle = (error, result) => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
