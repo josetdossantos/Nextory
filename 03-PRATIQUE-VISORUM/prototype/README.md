@@ -2,7 +2,7 @@
 
 ## Executar
 
-Abra `index.html` em um navegador moderno. O protótipo não usa bibliotecas, fontes, imagens, APIs ou serviços externos. Se o navegador bloquear módulos ES em `file://`, use um servidor HTTP local simples, sem publicar na internet.
+Abra `index.html` diretamente em um navegador moderno, inclusive como arquivo local. O protótipo não usa módulos ES, bibliotecas, fontes, imagens, APIs ou serviços externos; por isso não precisa de servidor nem publicação na internet.
 
 ## Fluxos demonstrados
 
