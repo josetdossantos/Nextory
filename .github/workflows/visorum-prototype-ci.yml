@@ -2,7 +2,7 @@ name: VISORUM Prototype CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/build-orchestrator-node-worker]
     paths:
       - "03-PRATIQUE-VISORUM/prototype/**"
       - "package.json"
