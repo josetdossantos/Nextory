@@ -24,7 +24,7 @@ export function createDockerNodeSandbox({ image, spawnProcess = spawn } = {}) {
       const args = [
         "run", "--rm", "--network=none", "--read-only", "--cap-drop=ALL",
         "--security-opt=no-new-privileges", "--pids-limit", "128", "--memory=512m",
-        "--cpus=1", "--user=10001:10001", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
+        "--cpus=1", "--user", "10001:10001", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
         "--mount", "type=bind,src=" + sourceDirectory + ",dst=/workspace,readonly",
         "--workdir=/workspace", image, "npm", "run", script
       ];
