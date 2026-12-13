@@ -18,7 +18,7 @@
 | Protótipo navegável offline | Catálogo, três unidades, quiz, progresso, rascunho e exportação JSON |
 | Trilha pedagógica demonstrativa | Objetivos, conteúdo, exercício, avaliação, rubrica e indicadores documentados |
 | Revisão inicial de acessibilidade | Melhorias no código e checklist de pendências documentados; sem declaração de conformidade |
-| Testes unitários do protótipo | 4/4 aprovados no workflow dedicado |
+| Testes unitários do protótipo | 4/4 aprovados no workflow dedicado no HEAD atual (run #7) |
 | Curso específico validado para uma organização | Não definido; conteúdo atual é fictício e genérico |
 | Piloto PRATIKA | Não autorizado nem iniciado |
 | Backend, autenticação e banco | Não implementados |
