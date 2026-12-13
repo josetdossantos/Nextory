@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const NODE_TEMPLATE = "node-test-v1";
-const IMAGE_DIGEST = /^[^\\s@]+@sha256:[a-f0-9]{64}$/i;
+const IMAGE_DIGEST = /^[^\s@]+@sha256:[a-f0-9]{64}$/i;
 const SAFE_SCRIPT = /^[a-zA-Z0-9:_-]{1,80}$/;
 const text = (value, name) => {
   if (typeof value !== "string" || !value.trim()) throw new TypeError(name + " is required");
@@ -48,7 +48,7 @@ export function createDockerNodeSandbox({ image, spawnProcess = spawn } = {}) {
         child.once("close", (code, signal) => finish(null, {
           exitCode: timedOut ? 124 : (Number.isInteger(code) ? code : 1),
           timedOut, signal: signal ?? null,
-          output: tail([stdout, stderr].filter(Boolean).join("\\n"))
+          output: tail([stdout, stderr].filter(Boolean).join("\n"))
         }));
         timer = setTimeout(() => {
           timedOut = true;
