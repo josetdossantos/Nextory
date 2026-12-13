@@ -110,7 +110,6 @@ export function createNodeWorker({
         });
         const sourceDirectory = typeof materialized === "string"
           ? materialized : materialized?.sourceDirectory ?? materialized?.path;
-        if (!sourceDirectory) throw Object.assign(new Error("No materialized source directory"), { code: "SOURCE_UNAVAILABLE" });
         const run = await sandbox.run({
           sourceDirectory, script: lease.input?.script ?? "test",
           timeoutSeconds: lease.timeoutSeconds ?? 120,
