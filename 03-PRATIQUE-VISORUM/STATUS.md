@@ -15,7 +15,7 @@
 | Roadmap do MVP | Criado nesta branch |
 | Critérios de aceitação | Criados; testes ainda não executados |
 | Benchmark Articulate 360 | Matriz inicial criada; Articulate permanece apenas referência |
-| Protótipo funcional VISORUM | Não implementado nesta entrega |
+| Protótipo navegável VISORUM | Criado nesta branch; testes automatizados adicionados, CI pendente |
 | Programa de curso específico | Não definido: falta selecionar público, tema e conteúdo-fonte validado |
 | Piloto PRATIKA | Não autorizado nem iniciado |
 | Backend, autenticação e banco | Não implementados |
