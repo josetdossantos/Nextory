@@ -1,4 +1,4 @@
-export const DEMO_COURSE = Object.freeze({
+const DEMO_COURSE = Object.freeze({
   id: "demo-quality-practice",
   title: "Qualidade na prática: observar, executar e comunicar",
   lessons: [
@@ -8,20 +8,20 @@ export const DEMO_COURSE = Object.freeze({
   ]
 });
 
-export function scoreQuiz(answers) {
+function scoreQuiz(answers) {
   const correct = { q1: "b", q2: "a" };
   const total = Object.keys(correct).length;
   const score = Object.entries(correct).filter(([key, value]) => answers?.[key] === value).length;
   return Object.freeze({ score, total, percentage: Math.round(score / total * 100), passed: score === total });
 }
 
-export function calculateProgress(completed, total) {
+function calculateProgress(completed, total) {
   if (!Number.isInteger(total) || total < 1) throw new RangeError("total must be a positive integer");
   const count = Math.min(total, new Set(completed ?? []).size);
   return Object.freeze({ completed: count, total, percentage: Math.round(count / total * 100) });
 }
 
-export function createCourseDraft({ title, description }) {
+function createCourseDraft({ title, description }) {
   const cleanTitle = String(title ?? "").trim();
   const cleanDescription = String(description ?? "").trim();
   if (!cleanTitle || !cleanDescription) throw new TypeError("Title and description are required");
@@ -34,7 +34,7 @@ export function createCourseDraft({ title, description }) {
   });
 }
 
-export function serializeDemoState(state) {
+function serializeDemoState(state) {
   return JSON.stringify({
     product: "VISORUM demo",
     dataClassification: "fictional",
@@ -133,4 +133,5 @@ function init() {
   });
   renderLesson(); updateProgress();
 }
+globalThis.VISORUM = Object.freeze({ DEMO_COURSE, scoreQuiz, calculateProgress, createCourseDraft, serializeDemoState });
 if (typeof document !== "undefined") init();
