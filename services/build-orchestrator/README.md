@@ -17,3 +17,7 @@ The Docker adapter requires an image pinned by SHA-256 digest. It invokes Docker
 ## Important limitations
 
 This is an initial worker adapter, not a production deployment. Before production use, the scheduler and source-provider contracts must be reviewed against their actual implementations; workspace cleanup, lease-loss cancellation, container image provenance, Docker daemon isolation, disk quotas, seccomp/AppArmor policy, and end-to-end tenant isolation require integration tests and operational controls. A read-only mount prevents source mutation but does not by itself make the host or Docker daemon safe from all container-escape risks.
+
+## Validation status
+
+The CI suite is being used as the acceptance gate for this initial adapter. A green unit-test run does not replace the integration and isolation reviews listed above.
