@@ -60,6 +60,8 @@ function init() {
       if (active) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");
     });
+    const heading = document.querySelector("#" + id + " h2");
+    if (heading) heading.focus();
   }
   function updateProgress() {
     const progress = calculateProgress(state.completedLessons, DEMO_COURSE.lessons.length);
@@ -76,13 +78,15 @@ function init() {
     $("#lesson-step").textContent = "Unidade " + (state.lesson + 1) + " de " + DEMO_COURSE.lessons.length;
     $("#lesson-kicker").textContent = "UNIDADE " + (state.lesson + 1);
     $("#lesson-heading").textContent = lesson.heading;
+    $("#lesson-heading").focus();
     $("#lesson-body").textContent = lesson.body;
     $("#lesson-practice").textContent = lesson.practice;
     $("#previous-lesson").disabled = state.lesson === 0;
     $("#next-lesson").disabled = state.lesson === DEMO_COURSE.lessons.length - 1;
     lessonLinks.forEach((link, index) => {
       link.classList.toggle("selected", index === state.lesson);
-      link.setAttribute("aria-current", index === state.lesson ? "step" : "false");
+      if (index === state.lesson) link.setAttribute("aria-current", "step");
+      else link.removeAttribute("aria-current");
     });
     $("#complete-lesson").textContent = state.completedLessons.has(state.lesson) ? "Unidade concluída" : "Marcar unidade como concluída";
   }
