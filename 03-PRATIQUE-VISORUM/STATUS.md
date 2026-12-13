@@ -15,7 +15,7 @@
 | Roadmap do MVP | Criado nesta branch |
 | Critérios de aceitação | Criados; testes ainda não executados |
 | Benchmark Articulate 360 | Matriz inicial criada; Articulate permanece apenas referência |
-| Protótipo navegável VISORUM | Criado nesta branch; testes automatizados adicionados, CI pendente |
+| Protótipo navegável VISORUM | Criado; abre diretamente como arquivo local; CI específico aprovado |
 | Programa de curso específico | Não definido: falta selecionar público, tema e conteúdo-fonte validado |
 | Piloto PRATIKA | Não autorizado nem iniciado |
 | Backend, autenticação e banco | Não implementados |
@@ -40,3 +40,8 @@
 ## Próxima etapa técnica
 
 Construir protótipo navegável offline com dados fictícios: catálogo, curso, unidade, questionário, progresso e estúdio de rascunho. Depois executar testes funcionais e revisar acessibilidade antes de chamar o protótipo de demonstrável.
+
+
+## Validação do protótipo
+
+O workflow independente `VISORUM Prototype CI` passou em checkout, verificação de sintaxe e quatro testes unitários: https://github.com/josetdossantos/Nextory/actions/runs/49053705454. O workflow global ainda depende da correção do Node worker, tratada na PR #37.
