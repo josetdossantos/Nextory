@@ -30,3 +30,9 @@ Este diretório é uma base documental em branch de trabalho. Não existe ainda 
 ## Próxima decisão externa
 
 Para transformar o desenho em piloto real, a PRATIKA deverá indicar uma necessidade, público, responsável, conteúdo-fonte autorizado, condições de participação e critérios de sucesso. Até lá, qualquer trilha é um modelo demonstrativo, não treinamento oficial da empresa.
+
+## Auditoria e demonstração
+
+- [Auditoria inicial e plano de correção](Relatorios/AUDITORIA_INICIAL.md)
+- [Protótipo local VISORUM](prototype/README.md)
+- [Abrir a interface demonstrativa](prototype/index.html)
