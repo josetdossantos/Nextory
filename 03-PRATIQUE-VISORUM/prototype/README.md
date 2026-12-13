@@ -17,6 +17,8 @@ Abra `index.html` diretamente em um navegador moderno, inclusive como arquivo lo
 
 Sem login, backend, banco, armazenamento persistente ou telemetria. Não coleta dados pessoais nem envia informações. Atualizar a página reinicia o estado. Conteúdo é demonstrativo e não representa procedimento, curso aprovado ou orientação técnica da PRATIKA.
 
-## Testes
+## Testes e acessibilidade
 
-Na raiz do repositório, `npm test` executa também os testes puros do protótipo; `npm run check` ainda não inclui os módulos do protótipo e deve ser ampliado em uma alteração posterior. Os testes não substituem revisão visual, acessibilidade com tecnologia assistiva ou teste em dispositivos reais.
+Na raiz do repositório, `npm test` executa os testes puros do protótipo e `npm run check` verifica a sintaxe do aplicativo. O workflow dedicado também executa os testes no GitHub Actions. Os testes automatizados não substituem revisão visual, teste com teclado/leitor de tela ou validação em dispositivos reais.
+
+A inspeção inicial e as pendências de acessibilidade estão em [Revisão de acessibilidade](../Testes/REVISAO_ACESSIBILIDADE_PROTOTIPO.md). A trilha de exemplo e sua rubrica estão em [Qualidade na prática](../Projeto/TRILHA_DEMONSTRATIVA_QUALIDADE_NA_PRATICA.md).
