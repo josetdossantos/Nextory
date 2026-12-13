@@ -5,10 +5,10 @@ The Node worker accepts only the `node-test-v1` template and executes the select
 ## Worker dependencies
 
 - `scheduler`: `registerWorker`, `heartbeatWorker`, `leaseNext`, `heartbeat`, and `finish`.
-- `sourceProvider`: materializes an immutable repository commit. Implementations may return a directory path or an object containing `sourceDirectory` / `path`; implementations that manage a preconfigured workspace may return no value.
+- `sourceProvider`: materializes an immutable repository commit. When paired with `createDockerNodeSandbox`, it **must** return a non-empty directory path or an object containing `sourceDirectory` / `path`; the Docker adapter rejects a missing path. A custom sandbox may use a preconfigured workspace only when its own contract explicitly supports that behavior.
 - `sandbox`: runs a validated job script and returns an exit code, optional timeout flag, and bounded output.
 
-The worker reports unsupported templates, invalid commit SHAs, materialization errors, sandbox errors, and timeouts as failed jobs. Lease tokens are passed only to scheduler calls and are never written to worker logs.
+The worker reports unsupported templates, invalid commit SHAs, materialization errors, sandbox errors, and timeouts as failed jobs. Lease tokens are passed only to scheduler calls and are never written to worker logs. **Current limitation:** a lease-heartbeat failure is logged but does not currently cancel the running materialization or container; do not treat the current adapter as safe for production scheduling until lease-loss cancellation and fencing are implemented and tested.
 
 ## Docker sandbox defaults
 
@@ -16,7 +16,7 @@ The Docker adapter requires an image pinned by SHA-256 digest. It invokes Docker
 
 ## Important limitations
 
-This is an initial worker adapter, not a production deployment. Before production use, the scheduler and source-provider contracts must be reviewed against their actual implementations; workspace cleanup, lease-loss cancellation, container image provenance, Docker daemon isolation, disk quotas, seccomp/AppArmor policy, and end-to-end tenant isolation require integration tests and operational controls. A read-only mount prevents source mutation but does not by itself make the host or Docker daemon safe from all container-escape risks.
+This is an initial worker adapter, not a production deployment. Before production use, the scheduler and source-provider contracts must be reviewed against their actual implementations; workspace cleanup, lease-loss cancellation and stale-lease fencing, guaranteed container termination on timeout, container image provenance, Docker daemon isolation, disk quotas, seccomp/AppArmor policy, and end-to-end tenant isolation require integration tests and operational controls. A read-only mount prevents source mutation but does not by itself make the host or Docker daemon safe from all container-escape risks.
 
 ## Validation status
 
