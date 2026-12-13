@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateProgress, createCourseDraft, scoreQuiz, serializeDemoState } from "../app.js";
+import "../app.js";
+const { calculateProgress, createCourseDraft, scoreQuiz, serializeDemoState } = globalThis.VISORUM;
 
 test("quiz scoring returns exact score and percentage", () => {
   assert.deepEqual(scoreQuiz({ q1: "b", q2: "a" }), { score: 2, total: 2, percentage: 100, passed: true });
