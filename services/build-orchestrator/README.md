@@ -21,3 +21,5 @@ This is an initial worker adapter, not a production deployment. Before productio
 ## Validation status
 
 The CI suite is being used as the acceptance gate for this initial adapter. A green unit-test run does not replace the integration and isolation reviews listed above.
+
+The Docker argument list is intentionally explicit so automated checks can inspect the isolation flags independently.
