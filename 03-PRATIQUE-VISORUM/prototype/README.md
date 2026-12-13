@@ -21,4 +21,4 @@ Sem login, backend, banco, armazenamento persistente ou telemetria. Não coleta 
 
 Na raiz do repositório, `npm test` executa os testes puros do protótipo e `npm run check` verifica a sintaxe do aplicativo. O workflow dedicado também executa os testes no GitHub Actions. Os testes automatizados não substituem revisão visual, teste com teclado/leitor de tela ou validação em dispositivos reais.
 
-A inspeção inicial e as pendências de acessibilidade estão em [Revisão de acessibilidade](../Testes/REVISAO_ACESSIBILIDADE_PROTOTIPO.md). A trilha de exemplo e sua rubrica estão em [Qualidade na prática](../Projeto/TRILHA_DEMONSTRATIVA_QUALIDADE_NA_PRATICA.md).
+A inspeção inicial e as pendências de acessibilidade estão em [Revisão de acessibilidade](../Testes/REVISAO_ACESSIBILIDADE_PROTOTIPO.md). O roteiro de validação manual e seus critérios estão em [Plano de validação](../Testes/PLANO_DE_VALIDACAO_PROTOTIPO.md). A trilha de exemplo e sua rubrica estão em [Qualidade na prática](../Projeto/TRILHA_DEMONSTRATIVA_QUALIDADE_NA_PRATICA.md).
