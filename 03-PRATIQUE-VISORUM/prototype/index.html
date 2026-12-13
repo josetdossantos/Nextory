@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>VISORUM — Protótipo educacional</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">V</span><div><strong>VISORUM</strong><small>Aprender. Praticar. Evoluir.</small></div></div>
+    <span class="status">Protótipo local · dados fictícios</span>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">AMBIENTE DEMONSTRATIVO</p>
+      <h1>Conhecimento que vira prática.</h1>
+      <p>Uma demonstração de como cursos, atividades, avaliações e progresso podem funcionar em uma plataforma de aprendizagem simples e acessível.</p>
+      <p class="notice"><strong>Importante:</strong> este protótipo não é um serviço publicado, não representa treinamento aprovado pela PRATIKA e não coleta nem envia dados.</p>
+    </section>
+
+    <nav class="tabs" aria-label="Áreas do protótipo">
+      <button class="tab active" data-view="catalog" aria-current="page">Catálogo</button>
+      <button class="tab" data-view="learn">Aprender</button>
+      <button class="tab" data-view="progress">Meu progresso</button>
+      <button class="tab" data-view="author">Estúdio</button>
+    </nav>
+
+    <section id="catalog" class="view">
+      <div class="section-heading"><div><p class="eyebrow">BIBLIOTECA DE APRENDIZAGEM</p><h2>Trilhas demonstrativas</h2></div><span class="count">1 curso de exemplo</span></div>
+      <article class="course-card">
+        <div class="course-symbol" aria-hidden="true">✦</div>
+        <div class="course-info">
+          <span class="tag">DEMONSTRAÇÃO · NÍVEL INICIAL</span>
+          <h3>Qualidade na prática: observar, executar e comunicar</h3>
+          <p>Uma trilha genérica para demonstrar como transformar orientações em ações claras, verificar o resultado e comunicar dúvidas ou desvios.</p>
+          <ul class="meta"><li>3 unidades curtas</li><li>2 perguntas de revisão</li><li>Progresso local nesta sessão</li></ul>
+          <button id="start-course" class="primary">Começar demonstração</button>
+        </div>
+      </article>
+      <p class="footnote">Conteúdo original e genérico, criado apenas para demonstrar os fluxos do VISORUM. Não substitui procedimentos técnicos ou treinamentos obrigatórios.</p>
+    </section>
+
+    <section id="learn" class="view" hidden>
+      <div class="section-heading"><div><p class="eyebrow">SALA DE APRENDIZAGEM</p><h2 id="lesson-title">Qualidade na prática</h2></div><span id="lesson-step" class="count">Unidade 1 de 3</span></div>
+      <div class="learning-layout">
+        <aside class="lesson-list" aria-label="Unidades do curso">
+          <button class="lesson-link selected" data-lesson="0"><span>01</span> Entender a orientação</button>
+          <button class="lesson-link" data-lesson="1"><span>02</span> Executar com atenção</button>
+          <button class="lesson-link" data-lesson="2"><span>03</span> Verificar e comunicar</button>
+        </aside>
+        <article class="lesson-panel">
+          <p class="eyebrow" id="lesson-kicker">UNIDADE 1</p>
+          <h3 id="lesson-heading">Antes de começar, entenda o que precisa ser feito.</h3>
+          <p id="lesson-body">Leia a orientação completa, identifique o resultado esperado e confirme se você tem os recursos necessários. Se alguma instrução estiver pouco clara, pergunte antes de improvisar.</p>
+          <div class="practice-box"><strong>Prática rápida</strong><p id="lesson-practice">Imagine que recebeu uma tarefa com uma etapa pouco clara. Qual é a atitude mais segura? Confirmar a orientação antes de continuar.</p></div>
+          <div class="lesson-actions"><button id="previous-lesson" class="secondary" disabled>Anterior</button><button id="complete-lesson" class="primary">Marcar unidade como concluída</button><button id="next-lesson" class="secondary">Próxima</button></div>
+          <p id="lesson-feedback" class="feedback" role="status" aria-live="polite"></p>
+        </article>
+      </div>
+      <section class="quiz">
+        <p class="eyebrow">VERIFICAÇÃO DE APRENDIZAGEM</p><h3>Confira o que você entendeu</h3>
+        <form id="quiz-form">
+          <fieldset><legend>1. Se uma orientação estiver ambígua, o que fazer?</legend>
+            <label><input type="radio" name="q1" value="a" required> Improvisar para ganhar tempo.</label>
+            <label><input type="radio" name="q1" value="b"> Confirmar a orientação com a pessoa responsável.</label>
+          </fieldset>
+          <fieldset><legend>2. Ao identificar um desvio, qual é a melhor atitude?</legend>
+            <label><input type="radio" name="q2" value="a" required> Registrar e comunicar pelo canal definido.</label>
+            <label><input type="radio" name="q2" value="b"> Ignorar se parecer pequeno.</label>
+          </fieldset>
+          <button class="primary" type="submit">Corrigir respostas</button>
+        </form>
+        <p id="quiz-result" class="feedback" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <section id="progress" class="view" hidden>
+      <p class="eyebrow">ACOMPANHAMENTO PESSOAL</p><h2>Seu progresso nesta sessão</h2>
+      <div class="progress-card">
+        <div class="progress-top"><strong>Qualidade na prática</strong><strong id="progress-label">0%</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Progresso das unidades" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar"><span id="progress-fill"></span></div>
+        <p id="progress-detail">Nenhuma unidade concluída.</p>
+        <p id="score-detail" class="muted">Avaliação ainda não realizada.</p>
+      </div>
+      <p class="notice">O progresso existe apenas na memória desta página. Atualizar ou fechar o navegador reinicia a demonstração; não há conta nem armazenamento remoto.</p>
+    </section>
+
+    <section id="author" class="view" hidden>
+      <p class="eyebrow">AUTORIA E ORGANIZAÇÃO DE CONTEÚDO</p><h2>Estúdio de cursos</h2>
+      <p class="muted">Crie um rascunho local para demonstrar o fluxo de autoria. Salvar não publica o curso nem o envia a um servidor.</p>
+      <form id="draft-form" class="draft-form">
+        <label for="draft-title">Título do curso</label><input id="draft-title" name="title" maxlength="100" required placeholder="Ex.: Integração de novos participantes">
+        <label for="draft-description">Objetivo ou descrição</label><textarea id="draft-description" name="description" maxlength="600" rows="4" required placeholder="Descreva o que a pessoa deverá aprender ou conseguir fazer."></textarea>
+        <button class="primary" type="submit">Criar rascunho</button>
+      </form>
+      <div id="draft-output" class="draft-output" aria-live="polite"></div>
+      <button id="export-data" class="secondary" type="button">Exportar dados fictícios em JSON</button>
+      <p id="export-status" class="feedback" role="status"></p>
+    </section>
+    <footer><span>VISORUM · protótipo de conceito</span><span>Sem login · sem backend · sem rede</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
