@@ -1,24 +1,24 @@
 # Status — PRATIQUE / VISORUM
 
-**Atualizado:** 2026-12-13  
-**Branch:** `work/pratique-visorum-foundation`  
-**Pull request:** #36 (draft; aberto; não mesclado)  
-**Dependência:** PR #37 (draft; aberta; não mesclada), atualmente usada como base temporária.
+**Atualizado:** 2026-12-20  
+**Branch:** `release/visorum-0.1-independent`  
+**Pull request:** aguardando abertura e CI.  
+**Base:** `main`; branch criada de forma independente, sem depender da PR #37.
 
 ## Estado verificado
 
 | Entrega | Estado |
 |---|---|
 | Proposta preliminar PRATIQUE | Existe como PDF de 5 páginas na Library |
-| Projeto PRATIQUE consolidado | Documento criado nesta branch |
-| Visão de produto VISORUM | Criada nesta branch |
+| Projeto PRATIQUE consolidado | Documento disponível na base documental; alterações de release isoladas nesta branch |
+| Visão de produto VISORUM | Disponível na base documental; alterações de release isoladas nesta branch |
 | Arquitetura lógica e roadmap do MVP | Criados nesta branch |
 | Critérios de aceitação e benchmark Articulate 360 | Matriz inicial criada; sem contratação ou dependência |
 | Auditoria inicial | 12 achados documentados |
 | Protótipo navegável offline | Catálogo, três unidades, quiz, progresso, rascunho e exportação JSON |
 | Trilha pedagógica demonstrativa | Objetivos, conteúdo, exercício, avaliação, rubrica e indicadores documentados |
 | Revisão inicial de acessibilidade | Melhorias no código e checklist de pendências documentados; sem declaração de conformidade |
-| Testes unitários do protótipo | 4/4 aprovados no workflow dedicado no HEAD atual (run #7) |
+| Testes unitários do protótipo | 4/4 aprovados no histórico da branch anterior; reexecução na branch independente pendente |
 | Curso específico validado para uma organização | Não definido; conteúdo atual é fictício e genérico |
 | Piloto PRATIKA | Não autorizado nem iniciado |
 | Backend, autenticação e banco | Não implementados |
@@ -26,8 +26,8 @@
 
 ## Segurança e escopo
 
-- Alterações limitadas à branch de trabalho e PR #36.
-- `main` preservada; PRs não mescladas.
+- Alterações de release isoladas em `release/visorum-0.1-independent`.
+- `main` preservada; nenhuma mesclagem realizada.
 - Nenhum gasto, contratação, credencial ou dado real de participante.
 - Nenhum uso autorizado de marca ou material interno da PRATIKA.
 - Protótipo funciona localmente, sem backend, telemetria ou envio de dados.
@@ -43,4 +43,4 @@
 
 ## Próxima etapa técnica
 
-Revisar o fluxo de autoria, melhorar a experiência em celular e executar testes manuais de teclado/leitor de tela. A validação global do repositório depende da revisão e eventual integração da PR #37; depois, a PR #36 deve voltar a ter `main` como base e executar todos os checks. Nenhuma mesclagem será automática.
+Executar CI nesta branch independente; revisar o fluxo de autoria e a experiência em celular; executar testes manuais de teclado/leitor de tela. Nenhuma mesclagem será automática.
