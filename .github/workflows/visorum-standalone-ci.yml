@@ -1,0 +1,27 @@
+name: VISORUM standalone CI
+on:
+  push:
+    branches: [release/visorum-0.1-standalone]
+    paths:
+      - "VISORUM/**"
+      - ".github/workflows/visorum-standalone-ci.yml"
+  pull_request:
+    paths:
+      - "VISORUM/**"
+      - ".github/workflows/visorum-standalone-ci.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: VISORUM
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run check
+      - run: npm test

@@ -1,0 +1,10 @@
+{
+  "name": "visorum-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test prototype/test/*.test.js",
+    "check": "node --check prototype/app.js"
+  }
+}
