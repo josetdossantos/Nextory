@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-12-20  
 **Branch:** `release/visorum-0.1-independent`  
-**Pull request:** aguardando abertura e CI.  
+**Pull request:** https://github.com/josetdossantos/Nextory/pull/38 (draft, aberta).  
 **Base:** `main`; branch criada de forma independente, sem depender da PR #37.
 
 ## Estado verificado
@@ -18,11 +18,19 @@
 | Protótipo navegável offline | Catálogo, três unidades, quiz, progresso, rascunho e exportação JSON |
 | Trilha pedagógica demonstrativa | Objetivos, conteúdo, exercício, avaliação, rubrica e indicadores documentados |
 | Revisão inicial de acessibilidade | Melhorias no código e checklist de pendências documentados; sem declaração de conformidade |
-| Testes unitários do protótipo | 4/4 aprovados no histórico da branch anterior; reexecução na branch independente pendente |
+| Testes unitários do protótipo | 4/4 aprovados na execução da branch independente (commit de PR `1b1a014`) |
 | Curso específico validado para uma organização | Não definido; conteúdo atual é fictício e genérico |
 | Piloto PRATIKA | Não autorizado nem iniciado |
 | Backend, autenticação e banco | Não implementados |
 | Validação com participantes e tecnologia assistiva | Pendente |
+
+## Resultado de CI observado
+
+- Workflow `NEXORA Core CI`, execução 303, commit de PR `1b1a014fc36e5bd89e57ef69d59d9bc4acdcd795`.
+- `npm run check`: aprovado.
+- Os quatro testes do protótipo VISORUM: aprovados.
+- `npm test` global: falhou (15 aprovados, 1 falhou de 16). A falha é um import ausente em `services/build-orchestrator/test/node-worker.test.js`, que tenta carregar `services/build-orchestrator/src/node-worker.js`. A falha não está nos testes VISORUM, mas impede declarar a suíte global aprovada.
+- Testes manuais, acessibilidade assistiva e execução em aparelho: pendentes.
 
 ## Segurança e escopo
 
